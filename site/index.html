@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AFK LAN – påmelding</title>
+<meta name="description" content="Påmelding til AFK LAN: gaming, turneringer og god stemning hele helgen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="favicon.png" type="image/png">
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="proto hide" id="demo">Demomodus: påmeldinger lagres ikke ennå, og deltakerne er eksempler.</div>
+<header><div class="wrap">
+<a class="logo" href="#hjem" aria-label="AFK LAN, til forsiden"><img src="afk-logo.png" alt="AFK"><span>LAN</span></a>
+<nav class="top" aria-label="Hovedmeny">
+<a href="#hjem" data-v="hjem">Forside</a>
+<a href="#info" data-v="info">Info og regler</a>
+<a href="#deltakere" data-v="deltakere">Deltakere</a>
+<a href="#admin" data-v="admin">Admin</a>
+<a href="#pamelding" data-v="pamelding" class="cta">Meld deg på</a>
+</nav></div></header>
+
+<main>
+<!-- FORSIDE -->
+<div id="v-hjem" class="view">
+<section class="hero"><div class="wrap">
+<p class="muted" style="font-weight:600;font-size:14px;margin:0 0 18px">LAN-party for BUK</p>
+<h1 style="margin:0"><span class="logo"><img src="afk-logo.png" alt="AFK"><span>LAN</span></span></h1>
+<p class="sub">En helg med gaming, turneringer og god stemning på <b class="e-sted"></b>.</p>
+<div class="facts">
+<div><small>Når</small><b class="e-dato"></b></div>
+<div><small>Pris</small><b><span class="e-pris"></span> kr</b></div>
+<div><small>Påmeldingsfrist</small><b class="e-frist"></b></div>
+<div><small>Plasser igjen</small><b class="e-igjen"></b></div>
+</div>
+<div class="row"><a class="btn red" href="#pamelding">Meld deg på</a><a class="btn" href="#info">Pakkeliste og regler</a></div>
+</div></section>
+<section class="band"><div class="wrap grid">
+<div class="card"><h3>Slik melder du deg på</h3><p class="muted" style="margin:0">Fyll ut skjemaet, og betal <span class="e-pris"></span> kr til AFK-LAN Kassa i Vipps. Når betalingen er registrert, blir du lagt til i info-gruppa.</p></div>
+<div class="card"><h3>Vaskedepositum</h3><p class="muted" style="margin:0"><span class="e-dep"></span> kr av prisen er depositum. Du får dem tilbake når du har vært med på vasken søndag og fått den godkjent.</p></div>
+<div class="card"><h3>Hvem kan bli med?</h3><p class="muted" style="margin:0">LANet er for de i BUK-alder. På vår-LANet må du ha vært på minst én camp.</p></div>
+</div></section>
+</div>
+
+<!-- PÅMELDING -->
+<div id="v-pamelding" class="view hide"><section class="band" style="border:0"><div class="wrap">
+<div id="reg-closed" class="card hide"><h3>Påmeldingen er stengt</h3><p class="muted" style="margin:0">Følg med i info-gruppa for neste LAN.</p></div>
+<div id="reg-form-wrap">
+<h2>Meld deg på</h2>
+<p class="muted" style="max-width:60ch;margin-top:-8px"><span class="e-dato"></span> på <span class="e-sted"></span>. Frist <span class="e-frist"></span>.</p>
+<form id="reg" novalidate>
+<div class="f2">
+<label>Fullt navn<input id="r-navn" autocomplete="name" required></label>
+<label>Alder<input id="r-alder" type="number" inputmode="numeric" min="10" max="30" required></label>
+</div>
+<div class="f2">
+<label>Mobilnummer<input id="r-tlf" type="tel" autocomplete="tel" required></label>
+<label>Hva tar du med?<select id="r-utstyr"><option>PC</option><option>Konsoll</option><option>Begge deler</option></select></label>
+</div>
+<div class="f2">
+<label>Navn på foresatt<input id="r-fnavn" required></label>
+<label>Mobil til foresatt<input id="r-ftlf" type="tel" required></label>
+</div>
+<input id="r-nettside" name="nettside" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+<label>Allergier eller annet vi bør vite<textarea id="r-info" placeholder="Valgfritt"></textarea></label>
+<label class="chk"><input type="checkbox" id="r-camp"><span>Jeg er i BUK-alder og har vært på minst én camp</span></label>
+<label class="chk"><input type="checkbox" id="r-regler"><span>Jeg har lest og godtar <a href="#info">reglene</a></span></label>
+<label class="chk"><input type="checkbox" id="r-vask"><span>Jeg blir med på vasken søndag. Drar jeg før vasken er ferdig, beholdes depositumet på <span class="e-dep"></span> kr.</span></label>
+<p class="err" id="r-err" role="alert"></p>
+<div><button class="btn red" type="submit">Gå videre til betaling</button></div>
+</form>
+</div>
+<div id="reg-done" class="done hide">
+<h2>Nesten ferdig!</h2>
+<p>Takk, <b id="d-navn"></b>. Betal nå for å sikre plassen.</p>
+<div class="amount"><span class="e-pris"></span> kr</div>
+<p class="muted">Skriv navnet ditt i meldingsfeltet i Vipps, så vi ser hvem som har betalt.</p>
+<div class="row"><a class="btn vipps" id="vipps-link" target="_blank" rel="noopener">Betal med Vipps</a></div>
+<p class="muted" style="font-size:14px;margin-top:24px">Plassen din vises som «Venter på betaling» til en admin har bekreftet betalingen. Får ikke lenken opp? Søk etter «AFK-LAN Kassa» i Vipps.</p>
+<div class="row"><a class="btn" href="#deltakere">Se deltakerlista</a></div>
+</div>
+</div></section></div>
+
+<!-- INFO -->
+<div id="v-info" class="view hide">
+<section class="band" style="border:0"><div class="wrap"><h2>Program</h2><div class="agenda" id="agenda"></div><p class="muted" style="font-size:14px">Programmet kan endre seg.</p></div></section>
+<section class="band"><div class="wrap grid">
+<div class="card"><h2 style="font-size:28px">Regler for alle</h2><ol class="rules" id="rules"></ol></div>
+<div class="card"><h2 style="font-size:28px">Pakkeliste</h2><ul id="pack" style="columns:2 160px;margin:0;padding-left:1.2em"></ul></div>
+</div></section>
+</div>
+
+<!-- DELTAKERE -->
+<div id="v-deltakere" class="view hide"><section class="band" style="border:0"><div class="wrap">
+<h2>Deltakere</h2>
+<p style="margin:0"><b id="dl-count"></b> av <span class="e-maks"></span> plasser er tatt</p>
+<div class="meter"><i id="dl-meter"></i></div>
+<p class="muted" style="font-size:14px;margin:0 0 24px">Står du som «Venter på betaling»? Sjekk at du har betalt med navnet ditt i Vipps-meldingen.</p>
+<ul class="plist" id="dl-list"></ul>
+</div></section></div>
+
+<!-- ADMIN -->
+<div id="v-admin" class="view hide"><section class="band" style="border:0"><div class="wrap">
+<div id="a-login" class="card" style="max-width:420px">
+<h2 style="font-size:28px">Admin</h2>
+<form id="login"><label>Admin-kode<input id="a-pin" type="password" autocomplete="current-password"></label><p class="err" id="a-err" role="alert"></p><button class="btn red" type="submit">Logg inn</button></form>
+<p class="muted" style="font-size:13px;margin-bottom:0">Koden står i fanen «Innstillinger» i regnearket. Del den bare med LAN-Masters.</p>
+</div>
+<div id="a-panel" class="hide">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2 style="margin:0">Admin</h2><button class="btn sm" id="logout">Logg ut</button></div>
+<div class="tabs" role="tablist" style="margin-top:16px">
+<button data-t="del" class="on">Deltakere</button><button data-t="mld">Meldinger</button><button data-t="inn">Innstillinger</button>
+</div>
+<div id="t-del">
+<div class="stats" id="stats"></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><input id="a-sok" placeholder="Søk etter navn" style="max-width:280px"><button class="btn sm" id="copy-csv">Kopier som regneark</button><button class="btn sm" id="copy-tlf">Kopier mobilnumre til foresatte</button></div>
+<div class="scroll"><table class="stack"><thead><tr><th>Navn</th><th>Alder</th><th>Mobil</th><th>Foresatt</th><th>Info</th><th>Betalt</th><th>Vask godkjent</th><th></th></tr></thead><tbody id="a-rows"></tbody></table></div>
+<p class="muted" style="font-size:13px" id="copied" aria-live="polite"></p>
+</div>
+<div id="t-mld" class="hide"><p class="muted">Ferdige meldinger med dato, pris og lenke fylt inn. Trykk kopier og lim inn i gruppa.</p><div id="msgs"></div></div>
+<div id="t-inn" class="hide">
+<form id="settings">
+<div class="f2"><label>Navn på LANet<input id="s-navn"></label><label>Sted<input id="s-sted"></label></div>
+<div class="f2"><label>Første dag<input id="s-fra" type="date"></label><label>Siste dag<input id="s-til" type="date"></label></div>
+<div class="f2"><label>Påmeldingsfrist<input id="s-frist" type="date"></label><label>Maks antall deltakere<input id="s-maks" type="number" min="1"></label></div>
+<div class="f2"><label>Pris (kr)<input id="s-pris" type="number" min="0"></label><label>Av dette vaskedepositum (kr)<input id="s-dep" type="number" min="0"></label></div>
+<label>Vipps-lenke<input id="s-vipps" type="url"></label>
+<label class="chk"><input type="checkbox" id="s-open"><span>Påmeldingen er åpen</span></label>
+<div><button class="btn red" type="submit">Lagre</button> <span class="muted" id="s-ok" aria-live="polite"></span></div>
+</form>
+</div>
+</div>
+</div></section></div>
+</main>
+<footer><div class="wrap"><span>© 2026 AFK LAN</span><span>Spørsmål? Ta kontakt med LAN-Masters.</span></div></footer>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

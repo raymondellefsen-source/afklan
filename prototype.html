@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AFK LAN</title>
+<meta name="claude:search" content="Klikkbar prototype av en nettside for et LAN-party med påmelding, deltakerliste, regler, pakkeliste og en egen admin-side. Mørkt design med rød aksentfarge og kraftig kursiv skrift. Deltakere fyller ut et skjema og betaler med en Vipps-lenke, og admin kan krysse av betaling og vask.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:oklch(14% .01 20);--card:oklch(19% .015 20);--sec:oklch(24% .02 20);--ink:oklch(97% .005 20);--mut:oklch(72% .02 20);--line:oklch(30% .03 20);--red:oklch(47% .19 27);--red2:oklch(56% .2 27);--ok:oklch(68% .15 150);--warn:oklch(78% .14 80)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,56px)}
+.disp{font-family:"Archivo Black",Impact,sans-serif;text-transform:uppercase;font-style:italic;line-height:1.05}
+.logo{display:inline-flex;align-items:center;gap:.15em;font-family:"Archivo Black",Impact,sans-serif;font-style:italic;text-transform:uppercase;line-height:1}
+.logo img{height:.82em;width:auto}.logo span{color:var(--red);font-size:1.14em}
+header{border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:18px;flex-wrap:wrap}
+header .logo{font-size:28px;text-decoration:none}
+nav.top{display:flex;gap:4px;flex-wrap:wrap}
+nav.top a{text-decoration:none;font-size:14px;font-weight:600;color:var(--mut);padding:10px 12px;border-radius:4px}
+nav.top a:hover,nav.top a.on{color:var(--ink);background:var(--sec)}
+nav.top a.cta{background:var(--red);color:#fff}
+.proto{background:var(--sec);color:var(--mut);font-size:13px;text-align:center;padding:6px 12px}
+.hero{padding:clamp(48px,9vw,110px) 0 clamp(40px,6vw,72px);text-align:center;background:radial-gradient(ellipse at 50% 0%,oklch(30% .12 27/.55),transparent 65%)}
+.hero .logo{font-size:clamp(56px,14vw,170px)}
+.hero p.sub{color:var(--mut);font-size:clamp(17px,2.2vw,22px);margin:20px auto 0;max-width:40ch}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:6px;overflow:hidden;margin:40px auto 0;max-width:900px;text-align:left}
+.facts div{background:var(--card);padding:16px 20px}.facts b{display:block;font-size:20px}.facts small{color:var(--mut);font-size:13px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:4px;border:1px solid var(--line);background:var(--sec);color:var(--ink);font:600 16px Inter,sans-serif;text-decoration:none;cursor:pointer}
+.btn:hover{border-color:var(--red)}.btn.red{background:var(--red);border-color:var(--red);color:#fff}.btn.red:hover{background:var(--red2)}
+.btn.vipps{background:#ff5b24;border-color:#ff5b24;color:#fff}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+:focus-visible{outline:2px solid var(--red2);outline-offset:2px}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:32px}
+section.band{border-top:1px solid var(--line);padding:48px 0}
+h2{font-family:"Archivo Black",Impact,sans-serif;text-transform:uppercase;font-style:italic;font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0 0 20px}
+h3{margin:0 0 8px;font-size:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:20px}
+.muted{color:var(--mut)}
+ol.rules{margin:0;padding-left:1.4em}ol.rules li{margin:6px 0}
+.agenda{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px}
+.agenda .t{display:grid;grid-template-columns:4em 1fr;gap:4px 10px;font-size:15px}.agenda .t b{color:var(--red2)}
+form{display:grid;gap:16px;max-width:720px}
+.f2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px}
+label{display:grid;gap:6px;font-weight:600;font-size:15px}
+input,select,textarea{font:16px Inter,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:4px;padding:12px;min-height:48px;width:100%}
+textarea{min-height:90px}
+label.chk{display:flex;gap:12px;align-items:flex-start;font-weight:400}label.chk input{width:22px;min-height:22px;height:22px;margin-top:2px;accent-color:var(--red)}
+.err{color:oklch(75% .15 27);font-size:14px;min-height:1em}
+.badge{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;white-space:nowrap}
+.b-ok{background:oklch(68% .15 150/.18);color:var(--ok)}.b-wait{background:oklch(78% .14 80/.16);color:var(--warn)}
+.plist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:8px}
+.plist li{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:12px 14px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.meter{height:12px;background:var(--sec);border-radius:99px;overflow:hidden;margin:10px 0 6px}.meter i{display:block;height:100%;background:var(--red)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:24px}
+.stats div{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px}.stats b{display:block;font-size:30px;font-family:"Archivo Black",sans-serif}.stats small{color:var(--mut)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:24px}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;color:var(--mut);font:600 15px Inter,sans-serif;padding:12px 14px;cursor:pointer;min-height:44px}
+.tabs button.on{color:var(--ink);border-color:var(--red)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mut);font-weight:600}
+td input[type=checkbox]{width:22px;height:22px;min-height:22px;accent-color:var(--red)}
+.msg{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px;font-size:14px;margin:8px 0 12px}
+.done{max-width:640px;margin:0 auto;text-align:center}
+.amount{font-family:"Archivo Black",sans-serif;font-size:56px;color:var(--ink)}
+footer{border-top:1px solid var(--line);color:var(--mut);font-size:13px}footer .wrap{padding-block:24px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.hide{display:none!important}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.btn,nav.top a{transition:background .15s,border-color .15s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="proto">Prototype: påmeldinger og endringer lagres ikke, og deltakerne er eksempler.</div>
+<header><div class="wrap">
+<a class="logo" href="#hjem" aria-label="AFK LAN, til forsiden"><img src="data:image/png;base64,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" alt="AFK"><span>LAN</span></a>
+<nav class="top" aria-label="Hovedmeny">
+<a href="#hjem" data-v="hjem">Forside</a>
+<a href="#info" data-v="info">Info og regler</a>
+<a href="#deltakere" data-v="deltakere">Deltakere</a>
+<a href="#admin" data-v="admin">Admin</a>
+<a href="#pamelding" data-v="pamelding" class="cta">Meld deg på</a>
+</nav></div></header>
+
+<main>
+<!-- FORSIDE -->
+<div id="v-hjem" class="view">
+<section class="hero"><div class="wrap">
+<p class="muted" style="font-weight:600;font-size:14px;margin:0 0 18px">LAN-party for BUK</p>
+<h1 style="margin:0"><span class="logo"><img src="data:image/png;base64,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" alt="AFK"><span>LAN</span></span></h1>
+<p class="sub">En helg med gaming, turneringer og god stemning på <b class="e-sted"></b>.</p>
+<div class="facts">
+<div><small>Når</small><b class="e-dato"></b></div>
+<div><small>Pris</small><b><span class="e-pris"></span> kr</b></div>
+<div><small>Påmeldingsfrist</small><b class="e-frist"></b></div>
+<div><small>Plasser igjen</small><b class="e-igjen"></b></div>
+</div>
+<div class="row"><a class="btn red" href="#pamelding">Meld deg på</a><a class="btn" href="#info">Pakkeliste og regler</a></div>
+</div></section>
+<section class="band"><div class="wrap grid">
+<div class="card"><h3>Slik melder du deg på</h3><p class="muted" style="margin:0">Fyll ut skjemaet, og betal <span class="e-pris"></span> kr til AFK-LAN Kassa i Vipps. Når betalingen er registrert, blir du lagt til i info-gruppa.</p></div>
+<div class="card"><h3>Vaskedepositum</h3><p class="muted" style="margin:0"><span class="e-dep"></span> kr av prisen er depositum. Du får dem tilbake når du har vært med på vasken søndag og fått den godkjent.</p></div>
+<div class="card"><h3>Hvem kan bli med?</h3><p class="muted" style="margin:0">LANet er for de i BUK-alder. På vår-LANet må du ha vært på minst én camp.</p></div>
+</div></section>
+</div>
+
+<!-- PÅMELDING -->
+<div id="v-pamelding" class="view hide"><section class="band" style="border:0"><div class="wrap">
+<div id="reg-closed" class="card hide"><h3>Påmeldingen er stengt</h3><p class="muted" style="margin:0">Følg med i info-gruppa for neste LAN.</p></div>
+<div id="reg-form-wrap">
+<h2>Meld deg på</h2>
+<p class="muted" style="max-width:60ch;margin-top:-8px"><span class="e-dato"></span> på <span class="e-sted"></span>. Frist <span class="e-frist"></span>.</p>
+<form id="reg" novalidate>
+<div class="f2">
+<label>Fullt navn<input id="r-navn" autocomplete="name" required></label>
+<label>Alder<input id="r-alder" type="number" inputmode="numeric" min="10" max="30" required></label>
+</div>
+<div class="f2">
+<label>Mobilnummer<input id="r-tlf" type="tel" autocomplete="tel" required></label>
+<label>Hva tar du med?<select id="r-utstyr"><option>PC</option><option>Konsoll</option><option>Begge deler</option></select></label>
+</div>
+<div class="f2">
+<label>Navn på foresatt<input id="r-fnavn" required></label>
+<label>Mobil til foresatt<input id="r-ftlf" type="tel" required></label>
+</div>
+<label>Allergier eller annet vi bør vite<textarea id="r-info" placeholder="Valgfritt"></textarea></label>
+<label class="chk"><input type="checkbox" id="r-camp"><span>Jeg er i BUK-alder og har vært på minst én camp</span></label>
+<label class="chk"><input type="checkbox" id="r-regler"><span>Jeg har lest og godtar <a href="#info">reglene</a></span></label>
+<label class="chk"><input type="checkbox" id="r-vask"><span>Jeg blir med på vasken søndag. Drar jeg før vasken er ferdig, beholdes depositumet på <span class="e-dep"></span> kr.</span></label>
+<p class="err" id="r-err" role="alert"></p>
+<div><button class="btn red" type="submit">Gå videre til betaling</button></div>
+</form>
+</div>
+<div id="reg-done" class="done hide">
+<h2>Nesten ferdig!</h2>
+<p>Takk, <b id="d-navn"></b>. Betal nå for å sikre plassen.</p>
+<div class="amount"><span class="e-pris"></span> kr</div>
+<p class="muted">Skriv navnet ditt i meldingsfeltet i Vipps, så vi ser hvem som har betalt.</p>
+<div class="row"><a class="btn vipps" id="vipps-link" target="_blank" rel="noopener">Betal med Vipps</a></div>
+<p class="muted" style="font-size:14px;margin-top:24px">Plassen din vises som «Venter på betaling» til en admin har bekreftet betalingen. Får ikke lenken opp? Søk etter «AFK-LAN Kassa» i Vipps.</p>
+<div class="row"><a class="btn" href="#deltakere">Se deltakerlista</a></div>
+</div>
+</div></section></div>
+
+<!-- INFO -->
+<div id="v-info" class="view hide">
+<section class="band" style="border:0"><div class="wrap"><h2>Program</h2><div class="agenda" id="agenda"></div><p class="muted" style="font-size:14px">Programmet kan endre seg.</p></div></section>
+<section class="band"><div class="wrap grid">
+<div class="card"><h2 style="font-size:28px">Regler for alle</h2><ol class="rules" id="rules"></ol></div>
+<div class="card"><h2 style="font-size:28px">Pakkeliste</h2><ul id="pack" style="columns:2 160px;margin:0;padding-left:1.2em"></ul></div>
+</div></section>
+</div>
+
+<!-- DELTAKERE -->
+<div id="v-deltakere" class="view hide"><section class="band" style="border:0"><div class="wrap">
+<h2>Deltakere</h2>
+<p style="margin:0"><b id="dl-count"></b> av <span class="e-maks"></span> plasser er tatt</p>
+<div class="meter"><i id="dl-meter"></i></div>
+<p class="muted" style="font-size:14px;margin:0 0 24px">Står du som «Venter på betaling»? Sjekk at du har betalt med navnet ditt i Vipps-meldingen.</p>
+<ul class="plist" id="dl-list"></ul>
+</div></section></div>
+
+<!-- ADMIN -->
+<div id="v-admin" class="view hide"><section class="band" style="border:0"><div class="wrap">
+<div id="a-login" class="card" style="max-width:420px">
+<h2 style="font-size:28px">Admin</h2>
+<form id="login"><label>Admin-kode<input id="a-pin" type="password" inputmode="numeric" autocomplete="off"></label><p class="err" id="a-err" role="alert"></p><button class="btn red" type="submit">Logg inn</button></form>
+<p class="muted" style="font-size:13px;margin-bottom:0">I prototypen er koden 1234. På den ekte siden får LAN-Masters en egen, hemmelig kode.</p>
+</div>
+<div id="a-panel" class="hide">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2 style="margin:0">Admin</h2><button class="btn sm" id="logout">Logg ut</button></div>
+<div class="tabs" role="tablist" style="margin-top:16px">
+<button data-t="del" class="on">Deltakere</button><button data-t="mld">Meldinger</button><button data-t="inn">Innstillinger</button>
+</div>
+<div id="t-del">
+<div class="stats" id="stats"></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><input id="a-sok" placeholder="Søk etter navn" style="max-width:280px"><button class="btn sm" id="copy-csv">Kopier som regneark</button><button class="btn sm" id="copy-tlf">Kopier mobilnumre til foresatte</button></div>
+<div class="scroll"><table class="stack"><thead><tr><th>Navn</th><th>Alder</th><th>Mobil</th><th>Foresatt</th><th>Info</th><th>Betalt</th><th>Vask godkjent</th><th></th></tr></thead><tbody id="a-rows"></tbody></table></div>
+<p class="muted" style="font-size:13px" id="copied" aria-live="polite"></p>
+</div>
+<div id="t-mld" class="hide"><p class="muted">Ferdige meldinger med dato, pris og lenke fylt inn. Trykk kopier og lim inn i gruppa.</p><div id="msgs"></div></div>
+<div id="t-inn" class="hide">
+<form id="settings">
+<div class="f2"><label>Navn på LANet<input id="s-navn"></label><label>Sted<input id="s-sted"></label></div>
+<div class="f2"><label>Første dag<input id="s-fra" type="date"></label><label>Siste dag<input id="s-til" type="date"></label></div>
+<div class="f2"><label>Påmeldingsfrist<input id="s-frist" type="date"></label><label>Maks antall deltakere<input id="s-maks" type="number" min="1"></label></div>
+<div class="f2"><label>Pris (kr)<input id="s-pris" type="number" min="0"></label><label>Av dette vaskedepositum (kr)<input id="s-dep" type="number" min="0"></label></div>
+<label>Vipps-lenke<input id="s-vipps" type="url"></label>
+<label class="chk"><input type="checkbox" id="s-open"><span>Påmeldingen er åpen</span></label>
+<div><button class="btn red" type="submit">Lagre</button> <span class="muted" id="s-ok" aria-live="polite"></span></div>
+</form>
+</div>
+</div>
+</div></section></div>
+</main>
+<footer><div class="wrap"><span>© 2026 AFK LAN</span><span>Spørsmål? Ta kontakt med LAN-Masters.</span></div></footer>
+<script>
+{
+const S={ev:{navn:"AFK LAN Vår 2027",sted:"Dal Gård",fra:"2027-04-23",til:"2027-04-25",frist:"2027-04-16",maks:40,pris:300,dep:200,vipps:"https://qr.vipps.no/box/47bf0e97-e51d-4305-9a24-9f7ddb8983e3/pay-in",open:true},
+p:[["Ola Nordmann",16,"900 11 111","Kari Nordmann","911 11 111","",1,0],["Sara Hansen",15,"900 22 222","Per Hansen","922 22 222","Nøtteallergi",1,0],["Jonas Berg",17,"900 33 333","Lise Berg","933 33 333","",1,0],["Emil Johansen",14,"900 44 444","Tone Johansen","944 44 444","",0,0],["Nora Larsen",16,"900 55 555","Geir Larsen","955 55 555","Vegetar",1,0],["Mathias Olsen",15,"900 66 666","Hilde Olsen","966 66 666","",0,0],["Ingrid Moe",18,"900 77 777","Anne Moe","977 77 777","",1,0]].map((a,i)=>({id:i+1,navn:a[0],alder:a[1],tlf:a[2],fnavn:a[3],ftlf:a[4],info:a[5],betalt:!!a[6],vask:!!a[7]})),admin:false,tab:"del"};
+const $=i=>document.getElementById(i),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const M=["januar","februar","mars","april","mai","juni","juli","august","september","oktober","november","desember"];
+const d=s=>{const[y,m,dd]=s.split("-").map(Number);return{y,m,d:dd}};
+const fd=s=>{if(!s)return"";const x=d(s);return x.d+". "+M[x.m-1]};
+const range=()=>{const a=d(S.ev.fra),b=d(S.ev.til);return a.m===b.m?a.d+".–"+b.d+". "+M[b.m-1]:fd(S.ev.fra)+" – "+fd(S.ev.til)};
+const RULES=["Hør på mentorers beskjeder.","Rydd opp etter deg.","Lager du mat, vask alt etter deg.","Legg deg til tida.","Følg romfordelingene (grunnet brannsikkerhet).","Ikke last ned unødvendig. Last ned alt du trenger første kvelden.","Ikke «lån» andres PC uten å spørre.","Ikke løp ved PC-ene.","Alle deltakere skal betale full pris for LAN. Ingen unntak.","Ikke ta stoler utenom de som er tildelt, eller hvis du har med egen.","Alle må bli med å rydde og vaske før man drar.","Alle må ha eget liggeunderlag eller madrass. Ikke bruk det på Dal."];
+const PACK=["PC eller konsoll","Skjerm, mus, tastatur, headset","Skjøteledning med nok uttak","Nettverkskabel (minst 5 m)","Mobillader","Deodorant","Dusjsåpe","Håndkle","Boxer og sokker","Toalettsaker","Liggeunderlag eller madrass","Dyne eller sovepose","Pute","Snacks","Pynt","LAN-outfit","Klær til søndagsmøtet"];
+const AG=[["Fredag",[["18:00","Opprigg"],["18:30","Oppstart"],["02:00","Leggetid"]]],["Lørdag",[["10:00","Frokost"],["16:00","Turnering"],["18:00","Middag"],["18:15","Premieutdeling"],["20:00","Counter-Strike"],["02:00","Leggetid"]]],["Søndag",[["10:00","Frokost"],["16:00","Vask starter"],["18:00","Slutt og henting"]]]];
+$("rules").innerHTML=RULES.map(r=>"<li>"+esc(r)+"</li>").join("");
+$("pack").innerHTML=PACK.map(r=>"<li>"+esc(r)+"</li>").join("");
+$("agenda").innerHTML=AG.map(([dag,l])=>'<div class="card"><h3>'+dag+'</h3><div class="t">'+l.map(([t,x])=>"<b>"+t+"</b><span>"+esc(x)+"</span>").join("")+"</div></div>").join("");
+const set=(c,v)=>document.querySelectorAll(c).forEach(e=>e.textContent=v);
+function ev(){const e=S.ev;set(".e-sted",e.sted);set(".e-dato",range());set(".e-frist",fd(e.frist));set(".e-pris",e.pris);set(".e-dep",e.dep);set(".e-maks",e.maks);set(".e-igjen",Math.max(0,e.maks-S.p.length));$("vipps-link").href=e.vipps;$("reg-closed").classList.toggle("hide",e.open);$("reg-form-wrap").classList.toggle("hide",!e.open)}
+function list(){const n=S.p.length;$("dl-count").textContent=n;$("dl-meter").style.width=Math.min(100,n/S.ev.maks*100)+"%";
+$("dl-list").innerHTML=S.p.map(p=>{const[f,...r]=p.navn.split(" ");return"<li><span>"+esc(f+(r.length?" "+r[r.length-1][0]+".":""))+'</span><span class="badge '+(p.betalt?"b-ok":"b-wait")+'">'+(p.betalt?"Betalt":"Venter på betaling")+"</span></li>"}).join("")}
+function admin(){$("a-login").classList.toggle("hide",S.admin);$("a-panel").classList.toggle("hide",!S.admin);if(!S.admin)return;
+document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===S.tab));["del","mld","inn"].forEach(t=>$("t-"+t).classList.toggle("hide",t!==S.tab));
+const b=S.p.filter(p=>p.betalt).length,v=S.p.filter(p=>p.vask).length;
+$("stats").innerHTML=[["Påmeldt",S.p.length],["Betalt",b],["Venter",S.p.length-b],["Innbetalt",b*S.ev.pris+" kr"],["Depositum å betale tilbake",v*S.ev.dep+" kr"]].map(([l,x])=>"<div><b>"+x+"</b><small>"+l+"</small></div>").join("");
+const q=$("a-sok").value.toLowerCase();
+$("a-rows").innerHTML=S.p.filter(p=>p.navn.toLowerCase().includes(q)).map(p=>"<tr><td><b>"+esc(p.navn)+"</b></td><td>"+p.alder+"</td><td>"+esc(p.tlf)+"</td><td>"+esc(p.fnavn)+"<br><span class=muted>"+esc(p.ftlf)+"</span></td><td>"+esc(p.info)+'</td><td><input type="checkbox" aria-label="Betalt" data-id="'+p.id+'" data-k="betalt"'+(p.betalt?" checked":"")+'></td><td><input type="checkbox" aria-label="Vask godkjent" data-id="'+p.id+'" data-k="vask"'+(p.vask?" checked":"")+'></td><td><button class="btn sm" data-del="'+p.id+'">Fjern</button></td></tr>').join("");
+const e=S.ev;MS=[["Påmelding",`Hjertelig velkommen til LAN-party!\n\nHelgen ${range()} blir det LAN på ${e.sted}.\n\nMeld deg på her: ${location.href.split("#")[0]}#pamelding\nDu betaler ${e.pris} kr til AFK-LAN Kassa i Vipps når du har fylt ut skjemaet. Etter du har betalt blir du lagt til i info-gruppa.\n\nPåmeldingsfristen er ${fd(e.frist)}, men ingen grunn til å vente.\n\nObs! LANet er for de som er i BUK-alder.`],["Påminnelse om frist",`VIKTIG!\nI kveld er fristen for å melde seg på LAN.\nHvis du fortsatt vil være med, men ikke har meldt deg på, så gjør det nå: ${location.href.split("#")[0]}#pamelding`],["Til foreldre om vask",`Hei alle foreldre!\n\nNeste helg er det LAN, og vi vil bare presisere et par ting, mest fordi enkelte ungdommer har ninja-evner når det kommer til å snike seg unna vasking.\n\n- Vi gir beskjed når vasken er ferdig og det er klart for henting.\n- Hvis noen blir hentet før vi er ferdige med vask, beholdes depositumet på ${e.dep} kr.\n\nTakk for forståelsen!`]];
+$("msgs").innerHTML=MS.map((m,i)=>"<h3>"+m[0]+'</h3><div class="msg">'+esc(m[1])+'</div><button class="btn sm" data-copy="'+i+'">Kopier</button>').join('<div style="height:20px"></div>');
+for(const k of["navn","sted","fra","til","frist","maks","pris","dep","vipps"])$("s-"+k).value=e[k];$("s-open").checked=e.open}
+let MS=[];
+function view(){const v=(location.hash.slice(1)||"hjem");const ok=["hjem","pamelding","info","deltakere","admin"].includes(v)?v:"hjem";
+document.querySelectorAll(".view").forEach(x=>x.classList.toggle("hide",x.id!=="v-"+ok));document.querySelectorAll("nav.top a").forEach(a=>a.classList.toggle("on",a.dataset.v===ok));
+if(ok==="pamelding"&&!S.done){$("reg-done").classList.add("hide");}render()}
+function render(){ev();list();admin()}
+const copy=(t,msg)=>{navigator.clipboard?.writeText(t).then(()=>$("copied").textContent=msg,()=>$("copied").textContent="Kopiering ble stoppet av nettleseren.")};
+$("reg").addEventListener("submit",x=>{x.preventDefault();const g=k=>$("r-"+k).value.trim();
+const miss=["navn","alder","tlf","fnavn","ftlf"].filter(k=>!g(k));
+if(miss.length){$("r-err").textContent="Fyll ut navn, alder og mobilnumre.";$("r-"+miss[0]).focus();return}
+if(!$("r-camp").checked||!$("r-regler").checked||!$("r-vask").checked){$("r-err").textContent="Du må krysse av for alle tre punktene.";return}
+if(S.p.length>=S.ev.maks){$("r-err").textContent="LANet er dessverre fullt.";return}
+S.p.push({id:Date.now(),navn:g("navn"),alder:+g("alder"),tlf:g("tlf"),fnavn:g("fnavn"),ftlf:g("ftlf"),info:g("info"),betalt:false,vask:false});
+$("d-navn").textContent=g("navn");$("reg").reset();$("r-err").textContent="";$("reg-form-wrap").classList.add("hide");$("reg-done").classList.remove("hide");render();$("reg-done").scrollIntoView()});
+$("login").addEventListener("submit",x=>{x.preventDefault();if($("a-pin").value==="1234"){S.admin=true;$("a-pin").value="";$("a-err").textContent="";render()}else $("a-err").textContent="Feil kode."});
+$("logout").addEventListener("click",()=>{S.admin=false;render()});
+document.querySelector(".tabs").addEventListener("click",x=>{const t=x.target.dataset.t;if(t){S.tab=t;render()}});
+$("a-sok").addEventListener("input",admin);
+$("a-rows").addEventListener("change",x=>{const c=x.target;if(c.dataset.id){const p=S.p.find(p=>p.id==c.dataset.id);p[c.dataset.k]=c.checked;render()}});
+$("a-rows").addEventListener("click",x=>{const id=x.target.dataset.del;if(id){S.p=S.p.filter(p=>p.id!=id);render()}});
+$("msgs").addEventListener("click",x=>{const i=x.target.dataset.copy;if(i!=null){navigator.clipboard?.writeText(MS[i][1]).then(()=>x.target.textContent="Kopiert",()=>x.target.textContent="Kunne ikke kopiere")}});
+$("copy-csv").addEventListener("click",()=>copy(["Navn\tAlder\tMobil\tForesatt\tForesatt mobil\tInfo\tBetalt\tVask godkjent",...S.p.map(p=>[p.navn,p.alder,p.tlf,p.fnavn,p.ftlf,p.info,p.betalt?"Ja":"Nei",p.vask?"Ja":"Nei"].join("\t"))].join("\n"),"Kopiert. Lim inn i Google Sheets."));
+$("copy-tlf").addEventListener("click",()=>copy(S.p.map(p=>p.ftlf).join(", "),"Mobilnumrene er kopiert."));
+$("settings").addEventListener("submit",x=>{x.preventDefault();const e=S.ev;for(const k of["navn","sted","fra","til","frist","vipps"])e[k]=$("s-"+k).value;for(const k of["maks","pris","dep"])e[k]=+$("s-"+k).value;e.open=$("s-open").checked;render();$("s-ok").textContent="Lagret."});
+const H=window.claude?.hot;H?.snapshot?.(()=>({p:S.p,ev:S.ev,tab:S.tab}));
+const boot=dt=>{if(dt?.p){S.p=dt.p;S.ev=dt.ev;S.tab=dt.tab||"del"}addEventListener("hashchange",view);view()};
+H?.ready?H.ready(boot):boot(H?.data??{});
+}
+</script>
+</body>
+</html>
