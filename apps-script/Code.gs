@@ -8,7 +8,8 @@
  *    Kjør som: Meg.  Hvem har tilgang: Alle.
  * 3. Kopier nettapp-URL-en (slutter på /exec) og gi den til Claude.
  *
- * Etter endringer i koden: Distribuer > Administrer distribusjoner > rediger > Ny versjon.
+ * Etter endringer i koden: Distribuer > Administrer distribusjoner > blyanten > Versjon: Ny versjon > Distribuer.
+ * Da beholdes samme URL.
  */
 
 const ARK_DELTAKERE = 'Deltakere';
@@ -114,8 +115,8 @@ function lagreInnstillinger(ny) {
 function lesDeltakere() {
   const s = ark(ARK_DELTAKERE);
   const rader = s.getDataRange().getValues();
-  return rader.slice(1).filter(r => r[0]).map((r, i) => ({
-    rad: i + 2,
+  return rader.map((r, i) => ({ r, rad: i + 1 })).slice(1).filter(x => x.r[0]).map(({ r, rad }) => ({
+    rad: rad,
     id: String(r[0]),
     registrert: r[1] instanceof Date ? Utilities.formatDate(r[1], TZ, 'yyyy-MM-dd HH:mm') : tilTekst(r[1]),
     navn: tilTekst(r[2]),
@@ -170,8 +171,10 @@ function registrer(d) {
     const finnes = liste.some(p => p.navn.toLowerCase() === navn.toLowerCase() && p.tlf.replace(/\D/g, '') === tlf.replace(/\D/g, ''));
     if (finnes) throw new Error('Du er allerede påmeldt.');
     const id = Utilities.getUuid().slice(0, 8);
-    ark(ARK_DELTAKERE).appendRow([id, new Date(), navn, alder, tlf, rens(d.utstyr, 30), fnavn, ftlf,
+    const s = ark(ARK_DELTAKERE);
+    s.appendRow([id, new Date(), navn, alder, tlf, rens(d.utstyr, 30), fnavn, ftlf,
       rens(d.info, 500), false, false, '']);
+    s.getRange(s.getLastRow(), 10, 1, 2).insertCheckboxes();
     return { ok: true, id: id, navn: navn };
   } finally {
     lock.releaseLock();
