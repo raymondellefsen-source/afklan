@@ -128,7 +128,7 @@ function lesDeltakere() {
     id: String(r[0]),
     registrert: r[1] instanceof Date ? Utilities.formatDate(r[1], TZ, 'yyyy-MM-dd HH:mm') : tilTekst(r[1]),
     navn: tilTekst(r[2]),
-    alder: Number(r[3]) || '',
+    alder: tilAlder(r[3]),
     tlf: tilTekst(r[4]),
     utstyr: tilTekst(r[5]),
     fnavn: tilTekst(r[6]),
@@ -138,6 +138,16 @@ function lesDeltakere() {
     vask: r[10] === true || /^(ja|true)$/i.test(String(r[10])),
     kommentar: tilTekst(r[11])
   }));
+}
+
+/** Lagrer bare «Under 18» eller «18+». Gamle tall gjøres om. */
+function tilAlder(v) {
+  const s = String(v == null ? '' : v).trim();
+  if (!s) return '';
+  if (/under|u18/i.test(s)) return 'Under 18';
+  if (/18\+|over|o18|voksen/i.test(s)) return '18+';
+  const n = Number(s);
+  return n ? (n < 18 ? 'Under 18' : '18+') : '';
 }
 
 function kortNavn(navn) {
@@ -186,9 +196,12 @@ function registrer(d, admin) {
   const st = status(ev, lesDeltakere().length);
   if (!admin && st === 'snart') throw new Error('Påmeldingen har ikke åpnet ennå.');
   if (!admin && st === 'stengt') throw new Error('Påmeldingen er stengt.');
-  const navn = rens(d.navn, 80), tlf = rens(d.tlf, 30), fnavn = rens(d.fnavn, 80), ftlf = rens(d.ftlf, 30);
-  const alder = Number(d.alder);
-  if (!navn || !tlf || !fnavn || !ftlf || !alder) throw new Error('Fyll ut navn, alder og mobilnumre.');
+  const alder = tilAlder(d.alder);
+  const u18 = alder === 'Under 18';
+  const navn = rens(d.navn, 80), tlf = rens(d.tlf, 30);
+  const fnavn = u18 ? rens(d.fnavn, 80) : '', ftlf = u18 ? rens(d.ftlf, 30) : '';
+  if (!navn || !tlf || !alder) throw new Error('Fyll ut navn, mobilnummer og alder.');
+  if (u18 && (!fnavn || !ftlf)) throw new Error('Under 18 år: fyll ut navn og mobil til en foresatt.');
   if (!admin && (!d.camp || !d.regler || !d.vask)) throw new Error('Du må krysse av for alle tre punktene.');
 
   const lock = LockService.getScriptLock();

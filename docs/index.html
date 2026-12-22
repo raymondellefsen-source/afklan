@@ -117,15 +117,18 @@
       <form id="reg" novalidate>
         <div class="f2">
           <label>Fullt navn<input id="r-navn" autocomplete="name" maxlength="80" placeholder="F.eks. Ola Nordmann" required></label>
-          <label>Alder<input id="r-alder" type="number" inputmode="numeric" min="10" max="40" required></label>
+          <label>Mobilnummer<input id="r-tlf" type="tel" autocomplete="tel" maxlength="20" required></label>
         </div>
         <div class="f2">
-          <label>Mobilnummer<input id="r-tlf" type="tel" autocomplete="tel" maxlength="20" required></label>
+          <label>Alder<select id="r-alder" required><option value="">Velg</option><option>Under 18</option><option>18+</option></select></label>
           <label>Hva tar du med?<select id="r-utstyr"><option>PC</option><option>Konsoll</option><option>Begge deler</option></select></label>
         </div>
-        <div class="f2">
-          <label>Navn på foresatt<input id="r-fnavn" maxlength="80" required></label>
-          <label>Mobil til foresatt<input id="r-ftlf" type="tel" maxlength="20" required></label>
+        <div id="r-foresatt" class="hide">
+          <p class="note">Under 18 år: skriv inn en foresatt vi kan kontakte under LANet.</p>
+          <div class="f2">
+            <label>Navn på foresatt<input id="r-fnavn" maxlength="80"></label>
+            <label>Mobil til foresatt<input id="r-ftlf" type="tel" maxlength="20"></label>
+          </div>
         </div>
         <input id="r-nettside" name="nettside" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
         <label>Allergier eller annet vi bør vite<textarea id="r-info" maxlength="500" placeholder="La stå tomt hvis ingen"></textarea></label>
@@ -135,7 +138,7 @@
         <label class="chk"><input type="checkbox" id="r-vask"><span>Jeg blir med å rydde og vaske søndag før jeg drar</span></label>
         <p class="err" id="r-err" role="alert"></p>
         <button class="red block" type="submit" id="r-btn">Gå videre til betaling</button>
-        <p class="privacy"><b>Personvern:</b> Vi lagrer navn, alder, mobilnummer, foresatt og det du skriver om allergier. Det brukes bare til å gjennomføre LANet, og bare LAN-Masters ser det. På deltakerlista vises bare fornavn og forbokstaven i etternavnet. Telefonnumre, foresatte og allergier slettes når LANet avsluttes.</p>
+        <p class="privacy"><b>Personvern:</b> Vi lagrer navn, om du er under eller over 18, mobilnummer, foresatt (for under 18) og det du skriver om allergier. Det brukes bare til å gjennomføre LANet, og bare LAN-Masters ser det. På deltakerlista vises bare fornavn og forbokstaven i etternavnet. Telefonnumre, foresatte og allergier slettes når LANet avsluttes.</p>
       </form>
     </div>
     <div id="reg-done" class="card done hide">
@@ -197,16 +200,16 @@
           <h3>Meld på en deltaker</h3>
           <p class="muted">For dem som vil melde seg på etter fristen, eller som har gitt beskjed på annen måte. Virker også når påmeldingen er stengt.</p>
           <form id="add">
-            <div class="f2"><label>Fullt navn<input id="m-navn" maxlength="80"></label><label>Alder<input id="m-alder" type="number" min="5" max="99"></label></div>
-            <div class="f2"><label>Mobil<input id="m-tlf" type="tel" maxlength="20"></label><label>Utstyr<select id="m-utstyr"><option>PC</option><option>Konsoll</option><option>Begge deler</option></select></label></div>
-            <div class="f2"><label>Navn på foresatt<input id="m-fnavn" maxlength="80"></label><label>Mobil til foresatt<input id="m-ftlf" type="tel" maxlength="20"></label></div>
+            <div class="f2"><label>Fullt navn<input id="m-navn" maxlength="80"></label><label>Mobil<input id="m-tlf" type="tel" maxlength="20"></label></div>
+            <div class="f2"><label>Alder<select id="m-alder"><option>Under 18</option><option>18+</option></select></label><label>Utstyr<select id="m-utstyr"><option>PC</option><option>Konsoll</option><option>Begge deler</option></select></label></div>
+            <div class="f2" id="m-foresatt"><label>Navn på foresatt<input id="m-fnavn" maxlength="80"></label><label>Mobil til foresatt<input id="m-ftlf" type="tel" maxlength="20"></label></div>
             <label>Allergier eller annet<input id="m-info" maxlength="500"></label>
             <label class="chk"><input type="checkbox" id="m-betalt"><span>Har allerede betalt</span></label>
             <div class="actions"><button class="red" type="submit">Meld på</button><span class="muted small" id="m-msg" aria-live="polite"></span></div>
           </form>
         </div>
         <div class="panel">
-          <h3>Allergier og foresatte</h3>
+          <h3>Allergier og foresatte (under 18)</h3>
           <p class="muted">Bare admin ser dette. Slettes når LANet avsluttes.</p>
           <h4>Allergier (til kjøkkenet)</h4><ul id="allergier" class="mini"></ul>
           <button class="sm" id="copy-allergi">Kopier til kjøkkenet</button>
