@@ -14,6 +14,8 @@
 
 const ARK_DELTAKERE = 'Deltakere';
 const ARK_INNSTILLINGER = 'Innstillinger';
+const ARK_LAN = 'LAN';
+const ARK_ARKIV = 'Arkiv';
 const KOLONNER = ['ID', 'Registrert', 'Navn', 'Alder', 'Mobil', 'Utstyr', 'Foresatt',
   'Foresatt mobil', 'Info', 'Betalt', 'Vask godkjent', 'Kommentar'];
 const TZ = 'Europe/Oslo';
@@ -42,6 +44,9 @@ function doPost(e) {
       case 'update': sjekkKode(b.kode); return svar(oppdater(b.id, b.felt, b.verdi));
       case 'delete': sjekkKode(b.kode); return svar(slett(b.id));
       case 'settings': sjekkKode(b.kode); return svar(lagreInnstillinger(b.ev || {}));
+      case 'lanSave': sjekkKode(b.kode); return svar(lagreLan(b.lan || {}));
+      case 'lanDelete': sjekkKode(b.kode); return svar(slettLan(b.id));
+      case 'avslutt': sjekkKode(b.kode); return svar(avsluttLan());
       default: return svar({ feil: 'Ukjent handling' });
     }
   } catch (err) {
@@ -77,6 +82,7 @@ function lesInnstillinger() {
     fra: ev.fra || '',
     til: ev.til || '',
     frist: ev.frist || '',
+    apner: ev.apner || '',
     maks: Number(ev.maks) || 0,
     pris: Number(ev.pris) || 0,
     dep: Number(ev.dep) || 0,
@@ -95,14 +101,14 @@ function offentligeInnstillinger() {
 function lagreInnstillinger(ny) {
   const s = ark(ARK_INNSTILLINGER);
   const rader = s.getDataRange().getValues();
-  const tillatt = ['navn', 'sted', 'fra', 'til', 'frist', 'maks', 'pris', 'dep', 'vipps', 'open'];
+  const tillatt = ['navn', 'sted', 'fra', 'til', 'frist', 'apner', 'maks', 'pris', 'dep', 'vipps', 'open'];
   tillatt.forEach(k => {
     if (!(k in ny)) return;
     let v = ny[k];
     if (k === 'open') v = v ? 'JA' : 'NEI';
     else if (['maks', 'pris', 'dep'].includes(k)) v = Number(v) || 0;
     else v = String(v).slice(0, 300);
-    if (['fra', 'til', 'frist'].includes(k)) v = "'" + v; // hold datoer som tekst
+    if (['fra', 'til', 'frist', 'apner'].includes(k)) v = v ? "'" + v : ''; // hold datoer som tekst
     const i = rader.findIndex(r => String(r[0]).trim() === k);
     if (i >= 0) s.getRange(i + 1, 2).setValue(v);
     else s.appendRow([k, v, '']);
@@ -138,10 +144,28 @@ function kortNavn(navn) {
   return d[0] + ' ' + d[d.length - 1][0] + '.';
 }
 
+function idag() {
+  return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+}
+
+/** Påmeldingsstatus: 'apen', 'snart', 'stengt' eller 'fullt'. */
+function status(ev, antall) {
+  const d = idag();
+  if (!ev.open) return 'stengt';
+  if (ev.apner && d < ev.apner) return 'snart';
+  if (ev.frist && d > ev.frist) return 'stengt';
+  if (ev.maks && antall >= ev.maks) return 'fullt';
+  return 'apen';
+}
+
 function offentlig() {
   const liste = lesDeltakere();
+  const ev = offentligeInnstillinger();
   return {
-    ev: offentligeInnstillinger(),
+    ev: ev,
+    status: status(ev, liste.length),
+    idag: idag(),
+    lan: lesLan(),
     antall: liste.length,
     deltakere: liste.map(p => ({ navn: kortNavn(p.navn), betalt: p.betalt }))
   };
@@ -157,7 +181,9 @@ function rens(v, maks) {
 function registrer(d) {
   if (d.nettside) return { ok: true }; // honningkrukke mot spam-roboter
   const ev = lesInnstillinger();
-  if (!ev.open) throw new Error('Påmeldingen er stengt.');
+  const st = status(ev, lesDeltakere().length);
+  if (st === 'snart') throw new Error('Påmeldingen har ikke åpnet ennå.');
+  if (st === 'stengt') throw new Error('Påmeldingen er stengt.');
   const navn = rens(d.navn, 80), tlf = rens(d.tlf, 30), fnavn = rens(d.fnavn, 80), ftlf = rens(d.ftlf, 30);
   const alder = Number(d.alder);
   if (!navn || !tlf || !fnavn || !ftlf || !alder) throw new Error('Fyll ut navn, alder og mobilnumre.');
@@ -195,7 +221,90 @@ function sjekkKode(kode) {
 }
 
 function adminData() {
-  return { ok: true, ev: offentligeInnstillinger(), deltakere: lesDeltakere() };
+  const liste = lesDeltakere();
+  const ev = offentligeInnstillinger();
+  return { ok: true, ev: ev, status: status(ev, liste.length), idag: idag(), lan: lesLan(), deltakere: liste };
+}
+
+/* ---------- Tidligere og kommende LAN ---------- */
+
+const LAN_KOL = ['ID', 'Status', 'Navn', 'Periode', 'Fra', 'Til', 'Sted', 'Deltakere', 'Notat'];
+
+function lanArk() {
+  const ss = SpreadsheetApp.getActive();
+  let s = ss.getSheetByName(ARK_LAN);
+  if (!s) { s = ss.insertSheet(ARK_LAN); s.appendRow(LAN_KOL); s.setFrozenRows(1); }
+  return s;
+}
+
+function lesLan() {
+  const rader = lanArk().getDataRange().getValues();
+  return rader.map((r, i) => ({ r, rad: i + 1 })).slice(1).filter(x => x.r[0]).map(({ r, rad }) => ({
+    rad: rad,
+    id: String(r[0]),
+    status: /komm/i.test(String(r[1])) ? 'kommende' : 'tidligere',
+    navn: tilTekst(r[2]),
+    periode: tilTekst(r[3]),
+    fra: tilTekst(r[4]),
+    til: tilTekst(r[5]),
+    sted: tilTekst(r[6]),
+    deltakere: Number(r[7]) || '',
+    notat: tilTekst(r[8])
+  }));
+}
+
+function lanRad(l, id) {
+  const dato = v => (v ? "'" + String(v).slice(0, 10) : '');
+  return [id, l.status === 'kommende' ? 'Kommende' : 'Tidligere', rens(l.navn, 80), rens(l.periode, 40),
+    dato(l.fra), dato(l.til), rens(l.sted, 80), Number(l.deltakere) || '', rens(l.notat, 300)];
+}
+
+function lagreLan(l) {
+  if (!String(l.navn || '').trim()) throw new Error('LANet må ha et navn.');
+  const s = lanArk();
+  if (l.id) {
+    const f = lesLan().find(x => x.id === String(l.id));
+    if (!f) throw new Error('Fant ikke LANet.');
+    s.getRange(f.rad, 1, 1, LAN_KOL.length).setValues([lanRad(l, f.id)]);
+  } else {
+    s.appendRow(lanRad(l, Utilities.getUuid().slice(0, 8)));
+  }
+  return { ok: true, lan: lesLan() };
+}
+
+function slettLan(id) {
+  const f = lesLan().find(x => x.id === String(id));
+  if (!f) throw new Error('Fant ikke LANet.');
+  lanArk().deleteRow(f.rad);
+  return { ok: true, lan: lesLan() };
+}
+
+/**
+ * Avslutter det aktive LANet: legger det i «Tidligere», flytter deltakerne til «Arkiv»
+ * uten telefonnumre, foresatte og allergier, tømmer «Deltakere» og stenger påmeldingen.
+ */
+function avsluttLan() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const ev = lesInnstillinger();
+    const liste = lesDeltakere();
+    lanArk().appendRow(lanRad({ status: 'tidligere', navn: ev.navn, fra: ev.fra, til: ev.til, sted: ev.sted, deltakere: liste.length }, Utilities.getUuid().slice(0, 8)));
+    const ss = SpreadsheetApp.getActive();
+    let a = ss.getSheetByName(ARK_ARKIV);
+    if (!a) { a = ss.insertSheet(ARK_ARKIV); a.appendRow(['LAN', 'Navn', 'Alder', 'Betalt', 'Vask godkjent', 'Arkivert']); }
+    const naa = new Date();
+    if (liste.length) {
+      a.getRange(a.getLastRow() + 1, 1, liste.length, 6)
+        .setValues(liste.map(p => [ev.navn, p.navn, p.alder, p.betalt ? 'Ja' : 'Nei', p.vask ? 'Ja' : 'Nei', naa]));
+    }
+    const d = ark(ARK_DELTAKERE);
+    if (d.getLastRow() > 1) d.deleteRows(2, d.getLastRow() - 1);
+    lagreInnstillinger({ open: false });
+    return { ok: true, arkivert: liste.length };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function finnRad(id) {
