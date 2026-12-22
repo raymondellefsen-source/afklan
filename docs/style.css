@@ -303,3 +303,8 @@ body.tvmode main{padding:0}
 @keyframes pop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
 @media (max-aspect-ratio:1/1){.tv-grid{grid-template-columns:1fr}}
 .tv-card .b-rname{font-size:2vh}
+.b-fast rect{fill:oklch(30% .005 20);stroke:oklch(50% .01 20);stroke-width:.05;stroke-dasharray:.2 .12}
+.b-fast text{fill:var(--mut);text-anchor:middle;dominant-baseline:central;font-family:Inter,sans-serif;font-weight:700;pointer-events:none}
+.b-tekst rect{fill:transparent;stroke:oklch(60% .03 20);stroke-dasharray:.15 .1}
+.b-sopp rect{rx:.5}
+.printing-bord .b-fast rect{fill:#eee}.printing-bord .b-fast text{fill:#333}

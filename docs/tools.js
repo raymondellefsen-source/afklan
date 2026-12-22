@@ -7,20 +7,47 @@ const r1 = n => Math.round(n * 10) / 10;
 
 /* =================== BORDOPPSETT =================== */
 const TYPES = {
-  bord:  { navn: "Bord", w: 1.8, h: 0.8 },
-  stol:  { navn: "Stol", w: 0.5, h: 0.5 },
-  sopp:  { navn: "Søppelkasse", w: 0.5, h: 0.5 },
-  pant:  { navn: "Pant", w: 0.6, h: 0.4 },
-  tv:    { navn: "TV", w: 1.2, h: 0.25 },
-  sofa:  { navn: "Sofa", w: 2, h: 0.9 },
+  bord:  { navn: "Bord", w: 1.8, h: 0.9 },
+  stol:  { navn: "Stol", w: 0.6, h: 0.6 },
+  sopp:  { navn: "Søppelkasse", w: 1, h: 1 },
+  pant:  { navn: "Pant", w: 0.7, h: 0.5 },
+  tv:    { navn: "TV", w: 2, h: 0.35 },
+  sofa:  { navn: "Sofa", w: 1.9, h: 0.6 },
   strom: { navn: "Strøm", w: 0.4, h: 0.4 },
-  boks:  { navn: "Egen boks", w: 1, h: 1 }
+  tekst: { navn: "Tekst", w: 3, h: 0.8 },
+  boks:  { navn: "Egen boks", w: 1.4, h: 1.4 }
 };
-const DEFAULT = () => ({ rooms: [
-  { id: uid(), navn: "Salen", w: 20, h: 14, items: [] },
-  { id: uid(), navn: "Foajéen", w: 12, h: 8, items: [] },
-  { id: uid(), navn: "Gymsalen", w: 20, h: 12, items: [] }
-] });
+// Standardoppsett for opprigg (fra den gamle planleggingssiden). 52 enheter = 1,8 m.
+const K = 1.8 / 52, m = v => Math.round(v * K * 100) / 100;
+const STD = {
+  salen: { navn: "Salen", w: 885, h: 576,
+    fixed: [["Scene", 267, 0, 350, 40], ["Miksebord", 435, 520, 290, 56]],
+    items: () => [
+      ...[110,162,214,266,318,370].map(y => ["bord", 175, y, 26, 52]),
+      ...[201,253,305].flatMap(x => [["bord", x, 110], ["bord", x, 251], ["bord", x, 396]]),
+      ...[110,162,214,266,318,370].map(y => ["bord", 717, y, 26, 52]),
+      ...[561,613,665].flatMap(x => [["bord", x, 110], ["bord", x, 251], ["bord", x, 396]]),
+      ...[[444,164],[444,194],[444,307],[444,337]].map(([x, y]) => ["sopp", x, y, 30, 30])
+    ] },
+  foajeen: { navn: "Foajéen", w: 900, h: 300,
+    fixed: [["Kafé", 0, 64, 72, 136], ["Salen", 623, 0, 185, 18], ["Inngang", 663, 282, 144, 18]],
+    items: () => [
+      ...[67,132].flatMap(y => [141,193,245,297,349,401].map(x => ["bord", x, y])),
+      ...[56,108,160].map(y => ["bord", 541, y, 26, 52]),
+      ["tekst", 573, 122, 82, 24, "Buffébord"]
+    ] },
+  gymsalen: { navn: "Gymsalen", w: 472, h: 310,
+    fixed: [["Garderober", 115, 0, 90, 20], ["Inngang/utgang", 347, 0, 110, 20], ["Dør", 423, 290, 44, 20]],
+    items: () => {
+      const h = (x, y) => ["bord", x, y], v = (x, y) => ["bord", x, y, 26, 52];
+      return [h(80,55),h(158,55),h(210,55),h(288,55),h(340,55),v(54,81),v(132,81),v(262,81),v(392,81),h(275,133),h(355,133),
+        v(55,190),v(133,190),v(263,190),v(392,190),h(81,242),h(159,242),h(211,242),h(289,242),h(341,242),["tekst", 292, 94, 96, 24, "Mentor-Hub"]];
+    } }
+};
+const stdFixed = k => STD[k].fixed.map(([label, x, y, w, h]) => ({ label, x: m(x), y: m(y), w: m(w), h: m(h) }));
+const stdItems = k => STD[k].items().map(([t, x, y, w = 52, h = 26, label = ""]) => ({ id: uid(), t, x: m(x), y: m(y), w: m(w), h: m(h), r: 0, label }));
+const stdRoom = k => ({ id: uid(), std: k, navn: STD[k].navn, w: m(STD[k].w), h: m(STD[k].h), fixed: stdFixed(k), items: stdItems(k) });
+const DEFAULT = () => ({ rooms: Object.keys(STD).map(stdRoom) });
 const B = { data: null, room: 0, sel: null, undo: [], dirty: false, zoom: 1, loaded: false };
 const room = () => B.data.rooms[B.room];
 
@@ -30,6 +57,7 @@ function dirty() { B.dirty = true; $("b-unsaved").classList.remove("hide"); }
 async function loadBord() {
   try { const j = await api("dataGet", { kode: S.kode, key: "bordoppsett" }); B.data = j.verdi && j.verdi.rooms ? j.verdi : DEFAULT(); }
   catch (e) { toast(e.message); B.data = DEFAULT(); }
+  for (const r of B.data.rooms) if (r.std && STD[r.std]) r.fixed = stdFixed(r.std);
   B.loaded = true; B.room = 0; B.sel = null; B.undo = []; B.dirty = false; $("b-unsaved").classList.add("hide");
   $("b-palette").innerHTML = Object.entries(TYPES).map(([k, t]) => '<button class="sm" data-add="' + k + '">+ ' + t.navn + "</button>").join("");
   renderBord();
@@ -41,17 +69,16 @@ function renderBord() {
   $("b-rooms").innerHTML = B.data.rooms.map((r, i) => '<button class="sm' + (i === B.room ? " on" : "") + '" data-room="' + i + '">' + esc(r.navn) + "</button>").join("") + '<button class="sm" data-room="ny">+ Nytt rom</button>';
   $("b-rname").value = R.navn; $("b-rw").value = R.w; $("b-rh").value = R.h;
   const svg = $("b-svg");
-  const px = Math.max(16, Math.min(60, ($("b-stage").clientWidth - 4) / R.w)) * B.zoom;
-  svg.setAttribute("viewBox", "0 0 " + R.w + " " + R.h);
-  svg.style.width = R.w * px + "px"; svg.style.height = R.h * px + "px";
+  svg.setAttribute("viewBox", "0 0 " + R.w + " " + R.h); sizeSvg();
   let g = '<rect class="b-floor" x="0" y="0" width="' + R.w + '" height="' + R.h + '"/>';
   for (let x = 1; x < R.w; x++) g += '<line class="b-grid" x1="' + x + '" y1="0" x2="' + x + '" y2="' + R.h + '"/>';
   for (let y = 1; y < R.h; y++) g += '<line class="b-grid" x1="0" y1="' + y + '" x2="' + R.w + '" y2="' + y + '"/>';
+  for (const f of R.fixed || []) g += '<g class="b-fast" transform="translate(' + f.x + " " + f.y + ')"><rect width="' + f.w + '" height="' + f.h + '"/><text x="' + f.w / 2 + '" y="' + f.h / 2 + '" font-size="' + Math.min(0.5, Math.max(0.2, Math.min(f.w, f.h) * 0.45)) + '"' + (f.h > f.w * 1.6 ? ' transform="rotate(-90 ' + f.w / 2 + " " + f.h / 2 + ')"' : "") + ">" + esc(f.label) + "</text></g>";
   const nr = {};
   for (const it of R.items) {
     const t = TYPES[it.t] || TYPES.boks; nr[it.t] = (nr[it.t] || 0) + 1;
     const rot = it.r % 180 !== 0, w = rot ? it.h : it.w, h = rot ? it.w : it.h;
-    const txt = it.label || (it.t === "bord" ? t.navn + " " + nr[it.t] : it.t === "boks" ? "" : t.navn);
+    const txt = it.label || (it.t === "bord" ? t.navn + " " + nr[it.t] : ["boks", "sopp", "stol", "strom", "pant"].includes(it.t) ? "" : t.navn);
     const fs = Math.min(0.32, Math.max(0.14, Math.min(w, h) * 0.38));
     g += '<g class="b-it b-' + it.t + (B.sel === it.id ? " sel" : "") + '" data-id="' + it.id + '" transform="translate(' + it.x + " " + it.y + ')">' +
       '<rect width="' + w + '" height="' + h + '" rx="0.06"/>' +
@@ -66,6 +93,10 @@ function renderBord() {
   $("b-names").innerHTML = (S.adm?.deltakere || []).map(p => '<option value="' + esc(p.navn) + '">').join("");
 }
 
+function sizeSvg() {
+  const R = room(), svg = $("b-svg"), px = ($("b-stage").clientWidth - 6) / R.w * B.zoom;
+  svg.style.width = R.w * px + "px"; svg.style.height = R.h * px + "px";
+}
 function addItem(t, x, y) {
   const T = TYPES[t], R = room();
   snapshot();
@@ -78,7 +109,7 @@ $("b-rooms").addEventListener("click", e => {
   const r = e.target.dataset.room; if (r == null) return;
   if (r === "ny") { snapshot(); B.data.rooms.push({ id: uid(), navn: "Nytt rom", w: 10, h: 8, items: [] }); B.room = B.data.rooms.length - 1; dirty(); }
   else B.room = +r;
-  B.sel = null; renderBord();
+  B.sel = null; B.zoom = 1; renderBord();
 });
 $("b-row").addEventListener("click", () => {
   const n = Math.max(1, Math.min(60, +$("b-n").value || 1)), R = room(), T = TYPES.bord;
@@ -93,8 +124,14 @@ $("b-row").addEventListener("click", () => {
   B.sel = null; dirty(); renderBord(); toast(n + " bord lagt til");
 });
 $("b-undo").addEventListener("click", () => { const u = B.undo.pop(); if (u) { B.data = u; B.room = Math.min(B.room, u.rooms.length - 1); B.sel = null; dirty(); renderBord(); } });
-$("b-zoomin").addEventListener("click", () => { B.zoom = Math.min(3, B.zoom * 1.25); renderBord(); });
-$("b-zoomout").addEventListener("click", () => { B.zoom = Math.max(0.4, B.zoom / 1.25); renderBord(); });
+$("b-zoomin").addEventListener("click", () => { B.zoom = Math.min(5, B.zoom * 1.25); sizeSvg(); });
+$("b-zoomout").addEventListener("click", () => { B.zoom = Math.max(1, B.zoom / 1.25); sizeSvg(); });
+$("b-reset").addEventListener("click", async () => {
+  const R = room();
+  if (!R.std) { toast("Bare Salen, Foajéen og Gymsalen har standardoppsett."); return; }
+  if (!await ask("Tilbakestille " + R.navn + "?", "Rommet får standardoppsettet for opprigg. Det du har flyttet eller lagt til forsvinner.")) return;
+  snapshot(); B.data.rooms[B.room] = { ...stdRoom(R.std), id: R.id, navn: R.navn }; B.sel = null; dirty(); renderBord();
+});
 const selItem = () => room().items.find(i => i.id === B.sel);
 $("b-rot").addEventListener("click", () => { const s = selItem(); if (!s) return; snapshot(); s.r = (s.r + 90) % 360; dirty(); renderBord(); });
 $("b-dup").addEventListener("click", () => { const s = selItem(); if (!s) return; snapshot(); const n = { ...clone(s), id: uid(), x: r1(s.x + 0.3), y: r1(s.y + 0.3), label: "" }; room().items.push(n); B.sel = n.id; dirty(); renderBord(); });
@@ -122,18 +159,42 @@ $("b-list").addEventListener("click", () => {
   copy(lines.join("\n") || "Ingen plasser har navn ennå.", "Plasseringslista er kopiert.");
 });
 
-// Dra og slipp (mus og berøring)
-let drag = null;
+// Dra og slipp, panorering med én finger og zoom med to fingre
+let drag = null, pan = null, pinch = null;
+const ptrs = new Map(), stage = $("b-stage");
 const pt = e => { const svg = $("b-svg"), p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
+function startPinch() {
+  const [a, b] = [...ptrs.values()], rc = stage.getBoundingClientRect();
+  const mx = (a.x + b.x) / 2 - rc.left, my = (a.y + b.y) / 2 - rc.top, svg = $("b-svg");
+  pinch = { d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, z0: B.zoom, fx: (stage.scrollLeft + mx) / svg.clientWidth, fy: (stage.scrollTop + my) / svg.clientHeight };
+}
 $("b-svg").addEventListener("pointerdown", e => {
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  $("b-svg").setPointerCapture(e.pointerId); e.preventDefault();
+  if (ptrs.size === 2) { if (drag) { drag = null; renderBord(); } pan = null; startPinch(); return; }
+  if (ptrs.size > 2) return;
   const g = e.target.closest(".b-it");
-  if (!g) { B.sel = null; renderBord(); return; }
+  if (!g) { pan = { x: e.clientX, y: e.clientY, sl: stage.scrollLeft, st: stage.scrollTop, moved: false }; return; }
   const it = room().items.find(i => i.id === g.dataset.id); if (!it) return;
   B.sel = it.id; const p = pt(e);
   drag = { it, dx: p.x - it.x, dy: p.y - it.y, moved: false, pid: e.pointerId };
-  $("b-svg").setPointerCapture(e.pointerId); e.preventDefault(); renderBord();
+  renderBord();
 });
 $("b-svg").addEventListener("pointermove", e => {
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinch && ptrs.size >= 2) {
+    const [a, b] = [...ptrs.values()], rc = stage.getBoundingClientRect();
+    B.zoom = Math.max(1, Math.min(5, pinch.z0 * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d0)); sizeSvg();
+    const svg = $("b-svg");
+    stage.scrollLeft = pinch.fx * svg.clientWidth - ((a.x + b.x) / 2 - rc.left);
+    stage.scrollTop = pinch.fy * svg.clientHeight - ((a.y + b.y) / 2 - rc.top);
+    return;
+  }
+  if (pan) {
+    if (Math.abs(e.clientX - pan.x) + Math.abs(e.clientY - pan.y) > 6) pan.moved = true;
+    stage.scrollLeft = pan.sl - (e.clientX - pan.x); stage.scrollTop = pan.st - (e.clientY - pan.y); return;
+  }
   if (!drag || e.pointerId !== drag.pid) return;
   const p = pt(e), R = room(), it = drag.it, rot = it.r % 180 !== 0, w = rot ? it.h : it.w, h = rot ? it.w : it.h;
   const x = r1(Math.max(0, Math.min(R.w - w, p.x - drag.dx))), y = r1(Math.max(0, Math.min(R.h - h, p.y - drag.dy)));
@@ -142,8 +203,20 @@ $("b-svg").addEventListener("pointermove", e => {
   it.x = x; it.y = y; dirty();
   const g = $("b-svg").querySelector('[data-id="' + it.id + '"]'); if (g) g.setAttribute("transform", "translate(" + x + " " + y + ")");
 });
-const end = () => { if (drag) { drag = null; renderBord(); } };
+const end = e => {
+  ptrs.delete(e.pointerId);
+  if (pinch) { if (ptrs.size < 2) pinch = null; return; }
+  if (pan) { if (!pan.moved && B.sel) { B.sel = null; renderBord(); } pan = null; return; }
+  if (drag) { drag = null; renderBord(); }
+};
 $("b-svg").addEventListener("pointerup", end); $("b-svg").addEventListener("pointercancel", end);
+stage.addEventListener("wheel", e => {
+  if (!e.ctrlKey) return; e.preventDefault();
+  const rc = stage.getBoundingClientRect(), svg = $("b-svg"), mx = e.clientX - rc.left, my = e.clientY - rc.top;
+  const fx = (stage.scrollLeft + mx) / svg.clientWidth, fy = (stage.scrollTop + my) / svg.clientHeight;
+  B.zoom = Math.max(1, Math.min(5, B.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); sizeSvg();
+  stage.scrollLeft = fx * svg.clientWidth - mx; stage.scrollTop = fy * svg.clientHeight - my;
+}, { passive: false });
 addEventListener("keydown", e => {
   if (S.tab !== "bord" || !B.sel || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return;
   const s = selItem(); if (!s) return;

@@ -323,7 +323,7 @@
           <button class="sm" id="b-zoomout" aria-label="Zoom ut">–</button><button class="sm" id="b-zoomin" aria-label="Zoom inn">+</button>
         </div>
         <div class="b-stage" id="b-stage"><svg id="b-svg" role="img" aria-label="Bordoppsett"></svg></div>
-        <p class="hint" id="b-sum" style="margin:8px 0 0"></p>
+        <p class="hint" id="b-sum" style="margin:8px 0 0"></p><p class="hint" style="margin:2px 0 0">Bruk to fingre for å zoome, og én finger på tomt gulv for å flytte utsnittet. Grå felt som scenen ligger fast.</p>
         <div id="b-sel" class="b-sel hide">
           <div class="f2">
             <label>Navn / tekst<input id="b-label" maxlength="40" list="b-names"></label>
@@ -337,7 +337,7 @@
       <div class="panel">
         <h3>Rommet</h3>
         <div class="f2"><label>Navn<input id="b-rname" maxlength="40"></label><label>Bredde (m)<input id="b-rw" type="number" min="2" max="80" step="0.5"></label><label>Lengde (m)<input id="b-rh" type="number" min="2" max="80" step="0.5"></label></div>
-        <div class="actions" style="margin-top:12px"><button class="sm danger" id="b-rdel">Slett rommet</button></div>
+        <div class="actions" style="margin-top:12px"><button class="sm" id="b-reset">Tilbakestill til standardoppsett</button><button class="sm danger" id="b-rdel">Slett rommet</button></div>
       </div>
       <p class="unsaved hide" id="b-unsaved">Ikke lagret ennå.</p>
       <div class="actions" style="margin-top:12px"><button class="red" id="b-save">Lagre bordoppsett</button><button id="b-print">Skriv ut</button><button id="b-list">Kopier plasseringsliste</button><span class="muted small" id="bo-msg"></span></div>
