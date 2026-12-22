@@ -16,6 +16,7 @@ const ARK_DELTAKERE = 'Deltakere';
 const ARK_INNSTILLINGER = 'Innstillinger';
 const ARK_LAN = 'LAN';
 const ARK_ARKIV = 'Arkiv';
+const ARK_DATA = 'Data';
 const KOLONNER = ['ID', 'Registrert', 'Navn', 'Alder', 'Mobil', 'Utstyr', 'Foresatt',
   'Foresatt mobil', 'Info', 'Betalt', 'Vask godkjent', 'Kommentar'];
 const TZ = 'Europe/Oslo';
@@ -49,6 +50,8 @@ function doPost(e) {
       case 'avslutt': sjekkKode(b.kode); return svar(avsluttLan());
       case 'adminRegister': sjekkKode(b.kode); return svar(registrer(b.data || {}, true));
       case 'backup': sjekkKode(b.kode); return svar(sikkerhetskopi());
+      case 'dataGet': sjekkKode(b.kode); return svar({ ok: true, verdi: lesData(b.key) });
+      case 'dataSet': sjekkKode(b.kode); return svar(skrivData(b.key, b.verdi));
       default: return svar({ feil: 'Ukjent handling' });
     }
   } catch (err) {
@@ -181,6 +184,9 @@ function offentlig() {
     status: status(ev, liste.length),
     idag: idag(),
     lan: lesLan(),
+    turneringer: (lesData('turneringer') || []).filter(t => t && t.publisert),
+    premier: offentligePremier(),
+    naa: Date.now(),
     antall: liste.length,
     deltakere: liste.map(p => ({ navn: kortNavn(p.navn), betalt: p.betalt }))
   };
@@ -297,6 +303,54 @@ function slettLan(id) {
   return { ok: true, lan: lesLan() };
 }
 
+/* ---------- Bordoppsett og turneringer (JSON i fanen «Data») ---------- */
+
+const DATA_NOKLER = ['bordoppsett', 'turneringer', 'premier'];
+
+function dataArk() {
+  const ss = SpreadsheetApp.getActive();
+  let s = ss.getSheetByName(ARK_DATA);
+  if (!s) { s = ss.insertSheet(ARK_DATA); s.appendRow(['Nøkkel', 'JSON (ikke rediger for hånd)', 'Oppdatert']); s.setFrozenRows(1); }
+  return s;
+}
+
+function lesData(key) {
+  if (!DATA_NOKLER.includes(key)) throw new Error('Ukjent nøkkel');
+  const rader = dataArk().getDataRange().getValues();
+  const r = rader.find(x => x[0] === key);
+  if (!r || !r[1]) return null;
+  try { return JSON.parse(r[1]); } catch (e) { return null; }
+}
+
+function skrivData(key, verdi) {
+  if (!DATA_NOKLER.includes(key)) throw new Error('Ukjent nøkkel');
+  if (key === 'premier' && verdi && verdi.trekning && verdi.trekning.ny) { verdi.trekning.tid = Date.now(); delete verdi.trekning.ny; }
+  const json = JSON.stringify(verdi == null ? null : verdi);
+  if (json.length > 45000) throw new Error('For mye data til å lagre (maks ca. 45 000 tegn).');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const s = dataArk();
+    const rader = s.getDataRange().getValues();
+    const i = rader.findIndex(x => x[0] === key);
+    if (i >= 0) s.getRange(i + 1, 2, 1, 2).setValues([[json, new Date()]]);
+    else s.appendRow([key, json, new Date()]);
+  } finally {
+    lock.releaseLock();
+  }
+  return { ok: true };
+}
+
+/** Premier og storskjerm: bare vinnere som er vist, og siste trekning med korte navn. */
+function offentligePremier() {
+  const p = lesData('premier') || {};
+  const liste = (p.liste || []).filter(x => x && x.vist && x.vinner).map(x => ({ navn: x.navn, vinner: kortNavn(String(x.vinner)) }));
+  const t = p.trekning;
+  const trekning = t && t.id ? { id: t.id, premie: t.premie || '', tid: t.tid || 0, vinner: kortNavn(String(t.vinner || '')), widx: Number(t.widx) || 0,
+    kandidater: (t.kandidater || []).slice(0, 80).map(n => kortNavn(String(n))) } : null;
+  return { liste: liste, trekning: trekning, melding: String(p.melding || '').slice(0, 300) };
+}
+
 /** Lager en kopi av hele regnearket i mappen «Sikkerhetskopier» ved siden av arket. */
 function sikkerhetskopi() {
   const ss = SpreadsheetApp.getActive();
@@ -333,6 +387,8 @@ function avsluttLan() {
     const d = ark(ARK_DELTAKERE);
     if (d.getLastRow() > 1) d.deleteRows(2, d.getLastRow() - 1);
     lagreInnstillinger({ open: false, agenda: '' });
+    skrivData('turneringer', []);
+    skrivData('premier', null);
     return { ok: true, arkivert: liste.length };
   } finally {
     lock.releaseLock();

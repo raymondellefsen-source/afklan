@@ -3,7 +3,7 @@ const API = (window.AFK_API_URL || "").trim();
 const DEMO = !API;
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const S = { ev: null, status: "stengt", lan: [], pub: [], antall: 0, adm: null, kode: "", tab: "del", filter: "alle", dirty: false, done: false, loaded: false };
+const S = { tur: [], ev: null, status: "stengt", lan: [], pub: [], antall: 0, adm: null, kode: "", tab: "del", filter: "alle", dirty: false, done: false, loaded: false };
 
 /* ---------- Dato og status ---------- */
 const M = ["januar","februar","mars","april","mai","juni","juli","august","september","oktober","november","desember"];
@@ -46,13 +46,19 @@ function statusInfo() {
 const plus = n => { const d = new Date(); d.setDate(d.getDate()+n); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0") };
 const demoEv = { agenda: "Fredag\n18:00 Opprigg\n18:30 Oppstart\n\nLørdag\n10:00 Frokost\n18:00 Middag\n\nSøndag\n10:00 Frokost\n16:00 Vask", navn: "AFK LAN Vår 2027", sted: "Dal Gård", fra: plus(40), til: plus(42), apner: "", frist: plus(30), pris: 300, vipps: "https://qr.vipps.no/box/47bf0e97-e51d-4305-9a24-9f7ddb8983e3/pay-in", open: true };
 let demoLan = [{id:"t1",status:"tidligere",navn:"LAN Vår 2024",periode:"Vår 2024",fra:"",til:"",sted:"Dal Gård",deltakere:"",notat:""},{id:"t4",status:"tidligere",navn:"LAN Høst 2025",periode:"",fra:"2025-11-21",til:"2025-11-23",sted:"Dal Gård",deltakere:35,notat:""},{id:"k1",status:"kommende",navn:"LAN Høst 2027",periode:"Høst 2027",fra:"",til:"",sted:"Dal Gård",deltakere:"",notat:""}];
+const demoData = { bordoppsett: null, turneringer: [], premier: null };
 let demoP = [["Ola Nordmann",16,"Kari Nordmann",1],["Sara Hansen",15,"Per Hansen",1],["Jonas Berg",19,"",1],["Emil Johansen",14,"Tone Johansen",0],["Nora Larsen",16,"Geir Larsen",1]]
   .map((a,i) => ({ id:"d"+i, navn:a[0], alder:a[1] < 18 ? "Under 18" : "18+", tlf:"900 00 00"+i, utstyr:"PC", fnavn:a[2], ftlf:"911 00 00"+i, info:"", betalt:!!a[3], vask:false }));
 const kort = n => { const d = n.split(/\s+/).filter(Boolean); return d.length < 2 ? (d[0]||"") : d[0]+" "+d[d.length-1][0]+"." };
+function demoPrem() {
+  const p = demoData.premier || {}, t = p.trekning;
+  return { liste: (p.liste || []).filter(x => x.vist && x.vinner).map(x => ({ navn: x.navn, vinner: kort(x.vinner) })), melding: p.melding || "",
+    trekning: t ? { id: t.id, premie: t.premie, tid: t.tid, widx: t.widx, vinner: kort(t.vinner), kandidater: t.kandidater.map(kort) } : null };
+}
 async function demo(a, b) {
   await new Promise(r => setTimeout(r, 150));
   const base = () => ({ ev: demoEv, status: calcStatus(demoEv, demoP.length), lan: demoLan });
-  if (a === "public") return { ...base(), antall: demoP.length, deltakere: demoP.map(p => ({ navn: kort(p.navn), betalt: p.betalt })) };
+  if (a === "public") return { ...base(), turneringer: (demoData.turneringer || []).filter(t => t.publisert), premier: demoPrem(), naa: Date.now(), antall: demoP.length, deltakere: demoP.map(p => ({ navn: kort(p.navn), betalt: p.betalt })) };
   if (a === "register") { const d = b.data; demoP.push({ id:"d"+Date.now(), ...d, betalt:false, vask:false }); return { ok:true, navn:d.navn }; }
   if (b.kode !== "demo") throw new Error("Feil kode. I demomodus er koden «demo».");
   if (a === "admin") return { ok:true, ...base(), deltakere: demoP };
@@ -61,6 +67,8 @@ async function demo(a, b) {
   if (a === "settings") { Object.assign(demoEv, b.ev); return { ok:true, ev: demoEv }; }
   if (a === "lanSave") { const l = b.lan; if (l.id) Object.assign(demoLan.find(x => x.id === l.id), l); else demoLan.push({ ...l, id:"n"+Date.now() }); return { ok:true, lan: demoLan }; }
   if (a === "lanDelete") { demoLan = demoLan.filter(x => x.id !== b.id); return { ok:true, lan: demoLan }; }
+  if (a === "dataGet") return { ok:true, verdi: demoData[b.key] ?? null };
+  if (a === "dataSet") { const v = JSON.parse(JSON.stringify(b.verdi)); if (v && v.trekning && v.trekning.ny) { v.trekning.tid = Date.now(); delete v.trekning.ny; } demoData[b.key] = v; return { ok:true }; }
   if (a === "avslutt") { demoLan.push({ id:"a"+Date.now(), status:"tidligere", navn:demoEv.navn, fra:demoEv.fra, til:demoEv.til, sted:demoEv.sted, deltakere:demoP.length, periode:"", notat:"" }); const n = demoP.length; demoP = []; demoEv.open = false; return { ok:true, arkivert:n }; }
 }
 
@@ -163,7 +171,7 @@ function renderAdmin() {
   $("a-login").classList.toggle("hide", !!A); $("a-panel").classList.toggle("hide", !A);
   if (!A) return;
   document.querySelectorAll(".admin-nav button").forEach(b => b.classList.toggle("on", b.dataset.t === S.tab));
-  ["del","neste","lan","mld"].forEach(t => $("t-" + t).classList.toggle("hide", t !== S.tab));
+  ["del","neste","lan","bord","turn","prem","mld"].forEach(t => $("t-" + t).classList.toggle("hide", t !== S.tab));
   const P = A.deltakere, e = S.ev, b = P.filter(p => p.betalt).length;
   const pc = P.filter(p => /pc|begge/i.test(p.utstyr)).length, ko = P.filter(p => /konsoll|begge/i.test(p.utstyr)).length, u = P.filter(p => p.alder === "Under 18").length;
   $("stats").innerHTML = [["Påmeldt",P.length],["Betalt",b],["Ikke betalt",P.length-b],["Innbetalt",b*e.pris+" kr"],["Under 18 / 18+",u+" / "+(P.length-u)],["PC / konsoll",pc+" / "+ko]].map(([l,x]) => "<div><b>" + x + "</b><small>" + l + "</small></div>").join("");
@@ -191,14 +199,15 @@ function renderAdmin() {
     ["Søndag morgen til foreldre",`God morgen! I dag avslutter vi LANet. Alle ungdommene er med på rydding og vask før de drar. Vi sier fra når det er klart for henting.`]];
   $("msgs").innerHTML = MS.map((m,i) => '<div class="panel"><h3>' + m[0] + '</h3><div class="msg">' + esc(m[1]) + '</div><button class="sm" data-copy="' + i + '">Kopier</button></div>').join("");
 }
-function render() { renderEv(); renderLan(); renderList(); renderAdmin(); }
-function apply(j) { if (j.ev) S.ev = j.ev; if (j.lan) S.lan = j.lan; if (j.deltakere && !j.ok) S.pub = j.deltakere; if (j.antall != null) S.antall = j.antall; S.status = S.ev ? calcStatus(S.ev, S.antall) : "stengt"; S.loaded = true; }
+function render() { renderEv(); renderLan(); renderList(); renderAdmin(); window.AFK_T?.renderPublic(); }
+function apply(j) { if (j.turneringer) S.tur = j.turneringer; if (j.premier) S.prem = j.premier; if (j.naa) S.skew = j.naa - Date.now(); if (j.ev) S.ev = j.ev; if (j.lan) S.lan = j.lan; if (j.deltakere && !j.ok) S.pub = j.deltakere; if (j.antall != null) S.antall = j.antall; S.status = S.ev ? calcStatus(S.ev, S.antall) : "stengt"; S.loaded = true; }
 
 function view() {
   const v = location.hash.slice(1) || "hjem";
-  const ok = ["hjem","lan","pamelding","info","deltakere","admin"].includes(v) ? v : "hjem";
+  const ok = ["hjem","lan","pamelding","info","deltakere","admin","turneringer","skjerm"].includes(v) ? v : "hjem";
   document.querySelectorAll(".view").forEach(x => x.classList.toggle("hide", x.id !== "v-" + ok));
   $("back").classList.toggle("hide", ok === "hjem");
+  document.body.classList.toggle("tvmode", ok === "skjerm");
   if (ok !== "pamelding") S.done = false;
   loadPublic();
   window.scrollTo(0, 0);
@@ -319,6 +328,9 @@ $("backup").addEventListener("click", async x => {
   try { const j = await api("backup", { kode:S.kode }); $("b-msg").textContent = "Lagret som «" + j.navn + "»."; } catch (err) { $("b-msg").textContent = err.message; }
   finally { x.target.disabled = false; }
 });
+
+window.AFK_apply = j => { apply(j); render(); };
+window.AFK = { api, S, $, esc, toast, ask, copy, renderAdmin, parseAgenda, AG_STD };
 
 /* ---------- Oppstart ---------- */
 if (DEMO) $("demo").classList.remove("hide");
