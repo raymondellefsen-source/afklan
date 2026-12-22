@@ -44,7 +44,7 @@ function statusInfo() {
 
 /* ---------- Demo-data ---------- */
 const plus = n => { const d = new Date(); d.setDate(d.getDate()+n); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0") };
-const demoEv = { navn: "AFK LAN Vår 2027", sted: "Dal Gård", fra: plus(40), til: plus(42), apner: "", frist: plus(30), pris: 300, vipps: "https://qr.vipps.no/box/47bf0e97-e51d-4305-9a24-9f7ddb8983e3/pay-in", open: true };
+const demoEv = { agenda: "Fredag\n18:00 Opprigg\n18:30 Oppstart\n\nLørdag\n10:00 Frokost\n18:00 Middag\n\nSøndag\n10:00 Frokost\n16:00 Vask", navn: "AFK LAN Vår 2027", sted: "Dal Gård", fra: plus(40), til: plus(42), apner: "", frist: plus(30), pris: 300, vipps: "https://qr.vipps.no/box/47bf0e97-e51d-4305-9a24-9f7ddb8983e3/pay-in", open: true };
 let demoLan = [{id:"t1",status:"tidligere",navn:"LAN Vår 2024",periode:"Vår 2024",fra:"",til:"",sted:"Dal Gård",deltakere:"",notat:""},{id:"t4",status:"tidligere",navn:"LAN Høst 2025",periode:"",fra:"2025-11-21",til:"2025-11-23",sted:"Dal Gård",deltakere:35,notat:""},{id:"k1",status:"kommende",navn:"LAN Høst 2027",periode:"Høst 2027",fra:"",til:"",sted:"Dal Gård",deltakere:"",notat:""}];
 let demoP = [["Ola Nordmann",16,"Kari Nordmann",1],["Sara Hansen",15,"Per Hansen",1],["Jonas Berg",19,"",1],["Emil Johansen",14,"Tone Johansen",0],["Nora Larsen",16,"Geir Larsen",1]]
   .map((a,i) => ({ id:"d"+i, navn:a[0], alder:a[1] < 18 ? "Under 18" : "18+", tlf:"900 00 00"+i, utstyr:"PC", fnavn:a[2], ftlf:"911 00 00"+i, info:"", betalt:!!a[3], vask:false }));
@@ -81,11 +81,21 @@ function toast(t) { const el = $("toast"); el.textContent = t; el.classList.remo
 /* ---------- Statisk innhold ---------- */
 const RULES = ["Hør på mentorers beskjeder.","Rydd opp etter deg.","Lager du mat, vask alt etter deg.","Legg deg til tida.","Følg romfordelingene (grunnet brannsikkerhet).","Ikke last ned unødvendig. Last ned alt du trenger første kvelden.","Ikke «lån» andres PC uten å spørre.","Ikke løp ved PC-ene.","Alle deltakere skal betale full pris for LAN. Ingen unntak.","Ikke ta stoler utenom de som er tildelt, eller hvis du har med egen.","Alle må bli med å rydde og vaske før man drar.","Alle må ha eget liggeunderlag eller madrass. Ikke bruk det på Dal."];
 const PACK = ["PC eller konsoll","Skjerm, mus, tastatur, headset","Skjøteledning med nok uttak","Nettverkskabel (minst 5 m)","Mobillader","Deodorant","Dusjsåpe","Håndkle","Boxer og sokker","Toalettsaker","Liggeunderlag eller madrass","Dyne eller sovepose","Pute","Snacks","Pynt","LAN-outfit","Klær til søndagsmøtet"];
-const AG = [["Fredag",[["18:00","Opprigg"],["18:30","Oppstart"],["02:00","Leggetid"]]],["Lørdag",[["10:00","Frokost"],["16:00","Turnering"],["18:00","Middag"],["18:15","Premieutdeling"],["20:00","Counter-Strike"],["02:00","Leggetid"]]],["Søndag",[["10:00","Frokost"],["16:00","Vask starter"],["18:00","Slutt og henting"]]]];
+const AG_STD = "Fredag\n18:00 Opprigg\n18:30 Oppstart\n02:00 Leggetid\n\nLørdag\n10:00 Frokost\n16:00 Turnering\n18:00 Middag\n18:15 Premieutdeling\n20:00 Counter-Strike\n02:00 Leggetid\n\nSøndag\n10:00 Frokost\n16:00 Vask starter\n18:00 Slutt og henting";
+// «Fredag» på egen linje, så «18:00 Opprigg» under
+function parseAgenda(t) {
+  const days = [];
+  for (const raw of String(t || "").split(/\r?\n/)) {
+    const l = raw.trim(); if (!l) continue;
+    const m = l.match(/^(\d{1,2}[:.]\d{2}(?:\s*[-–]\s*\d{1,2}[:.]\d{2})?)\s*[-–:]?\s*(.*)$/);
+    if (m) { if (!days.length) days.push([" ", []]); days[days.length-1][1].push([m[1].replace(".", ":"), m[2]]); }
+    else days.push([l, []]);
+  }
+  return days;
+}
 const rulesHtml = RULES.map(r => "<li>" + esc(r) + "</li>").join("");
 $("rules").innerHTML = rulesHtml; $("rules-decl").innerHTML = rulesHtml;
 $("pack").innerHTML = PACK.map(r => "<li>" + esc(r) + "</li>").join("");
-$("agenda").innerHTML = AG.map(([d,l]) => '<div class="card"><h3>' + d + '</h3><div class="t">' + l.map(([t,x]) => "<b>" + t + "</b><span>" + esc(x) + "</span>").join("") + "</div></div>").join("");
 $("year").textContent = new Date().getFullYear();
 
 /* ---------- Visning ---------- */
@@ -113,6 +123,9 @@ function renderEv() {
   set(".e-navn", e.navn); set(".e-sted", e.sted || "Dal Gård"); set(".e-dato", range()); set(".e-frist", fd(e.frist)); set(".e-apner", e.apner ? fd(e.apner) : "Nå");
   set(".e-pris", e.pris ?? 300);
   $("h-navn").textContent = e.navn;
+  const ag = parseAgenda(e.agenda);
+  $("n-agenda-wrap").classList.toggle("hide", !ag.length);
+  $("agenda").innerHTML = ag.map(([d,l]) => '<div class="card"><h3>' + esc(d) + '</h3><div class="t">' + l.map(([t,x]) => "<b>" + esc(t) + "</b><span>" + esc(x) + "</span>").join("") + "</div></div>").join("");
   $("vipps-link").href = e.vipps;
   // Statusindikatorer
   for (const [p, t] of [["h-pill","h-status"],["n-pill","n-status"],["p-pill","p-status"],["sb-pill","sb-title"]]) { pill(p, i.st); $(t).textContent = i.title; }
@@ -165,7 +178,7 @@ function renderAdmin() {
   $("foresatte").innerHTML = F.length ? F.map(p => "<li>" + esc(p.fnavn) + " (" + esc(p.ftlf) + ") – " + esc(p.navn) + "</li>").join("") : '<li class="muted">Ingen under 18 påmeldt.</li>';
   $("s-link").value = location.href.split("#")[0] + "#pamelding";
   // Neste LAN
-  if (!S.dirty) { for (const k of ["navn","sted","fra","til","frist","apner","pris","vipps"]) $("s-" + k).value = e[k] ?? ""; $("s-open").checked = e.open; }
+  if (!S.dirty) { for (const k of ["navn","sted","fra","til","frist","apner","pris","vipps","agenda"]) $("s-" + k).value = e[k] ?? ""; $("s-open").checked = e.open; }
   $("s-unsaved").classList.toggle("hide", !S.dirty);
   $("s-status").textContent = "Status nå: " + statusInfo().title + ".";
   // LAN-liste
@@ -249,7 +262,7 @@ $("msgs").addEventListener("click", x => { const i = x.target.dataset.copy; if (
 $("copy-tlf").addEventListener("click", () => copy(S.adm.deltakere.map(p => p.ftlf).filter(Boolean).join(", "), "Mobilnumrene er kopiert."));
 $("settings").addEventListener("submit", async x => {
   x.preventDefault(); const ev = {};
-  for (const k of ["navn","sted","fra","til","frist","apner","vipps"]) ev[k] = $("s-" + k).value;
+  for (const k of ["navn","sted","fra","til","frist","apner","vipps","agenda"]) ev[k] = $("s-" + k).value;
   ev.pris = $("s-pris").value === "" ? 300 : +$("s-pris").value;
   ev.open = $("s-open").checked; $("s-ok").textContent = "Lagrer …";
   try { const j = await api("settings", { kode:S.kode, ev }); S.dirty = false; apply({ ev: j.ev }); render(); $("s-ok").textContent = ""; toast("Lagret"); }
@@ -292,6 +305,7 @@ $("copy-foresatte").addEventListener("click", () => copy(S.adm.deltakere.filter(
 $("copy-link").addEventListener("click", () => copy($("s-link").value, "Lenken er kopiert."));
 const togF = () => { $("r-foresatt").classList.toggle("hide", $("r-alder").value !== "Under 18"); $("m-foresatt").classList.toggle("hide", $("m-alder").value !== "Under 18"); };
 $("r-alder").addEventListener("change", togF); $("m-alder").addEventListener("change", togF); $("reg").addEventListener("reset", () => setTimeout(togF)); $("add").addEventListener("reset", () => setTimeout(togF)); togF();
+$("agenda-std").addEventListener("click", () => { $("s-agenda").value = AG_STD; S.dirty = true; $("s-unsaved").classList.remove("hide"); });
 $("settings").addEventListener("input", () => { S.dirty = true; $("s-unsaved").classList.remove("hide"); });
 $("add").addEventListener("submit", async x => {
   x.preventDefault(); const g = k => $("m-" + k).value.trim();

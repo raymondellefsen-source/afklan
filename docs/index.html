@@ -19,9 +19,8 @@
     <nav class="top" aria-label="Hovedmeny">
       <a href="#hjem" data-v="hjem">Forside</a>
       <a href="#lan" data-v="lan">LAN</a>
-      <a href="#info" data-v="info">Info og regler</a>
+      <a href="#info" data-v="info">Regler</a>
       <a href="#deltakere" data-v="deltakere">Deltakere</a>
-      <a href="#admin" data-v="admin">Admin</a>
       <a href="#pamelding" data-v="pamelding" class="cta" id="nav-cta">Meld deg på</a>
     </nav>
   </div>
@@ -35,27 +34,16 @@
 <main>
 <!-- FORSIDE -->
 <div id="v-hjem" class="view">
-  <section class="hero"><div class="wrap">
-    <p class="muted" style="font-weight:600;font-size:14px;margin:0 0 18px" id="h-navn">AFK LAN</p>
+  <section class="hero home"><div class="wrap">
     <h1 style="margin:0"><span class="logo"><img src="afk-logo.png" alt="AFK"><span>LAN</span></span></h1>
-    <p class="sub">En helg med gaming, turneringer og god stemning på <b class="e-sted">Dal Gård</b>.</p>
+    <p class="next-name" id="h-navn">&nbsp;</p>
+    <p class="sub" style="margin-top:6px"><span class="e-dato">&nbsp;</span> · <span class="e-sted"></span></p>
     <div class="meta"><span class="pill" id="h-pill"><span class="dot"></span><span id="h-status">Laster …</span></span></div>
     <div id="h-count-wrap" class="hide">
       <div class="count" id="h-count" aria-live="off"></div>
       <p class="count-label" id="h-count-label"></p>
     </div>
-    <div class="facts">
-      <div><small>Når</small><b class="e-dato">–</b></div>
-      <div><small>Pris</small><b><span class="e-pris">–</span> kr</b></div>
-      <div><small>Påmelding åpner</small><b class="e-apner">–</b></div>
-      <div><small>Påmeldingsfrist</small><b class="e-frist">–</b></div>
-    </div>
-    <div class="row"><a class="btn red" href="#pamelding" id="h-cta">Meld deg på</a><a class="btn" href="#lan">Alle LAN</a></div>
-  </div></section>
-  <section class="band"><div class="wrap grid">
-    <div class="card"><h3>Slik melder du deg på</h3><p class="muted">Fyll ut skjemaet og betal <span class="e-pris"></span> kr til AFK-LAN Kassa i Vipps. Når betalingen er registrert, blir du lagt til i info-gruppa.</p></div>
-    <div class="card"><h3>Alle blir med på vasken</h3><p class="muted">Søndag rydder og vasker vi sammen før vi drar. Vi sier fra til foreldrene når det er klart for henting.</p></div>
-    <div class="card"><h3>Hvem kan bli med?</h3><p class="muted">LANet er for de i BUK-alder. På vår-LANet må du ha vært på minst én camp.</p></div>
+    <div class="row"><a class="btn red" href="#pamelding" id="h-cta">Meld deg på</a><a class="btn" href="#lan">Mer om LANet</a></div>
   </div></section>
 </div>
 
@@ -73,6 +61,16 @@
         <p style="margin:0 0 12px" id="n-text"></p>
         <a class="btn red block" href="#pamelding" id="n-cta">Meld deg på</a>
       </div>
+    </div>
+    <div class="grid" style="margin-top:16px">
+      <div class="card"><h3>Pris</h3><p class="muted"><span class="e-pris"></span> kr, betales med Vipps når du melder deg på. Frist <span class="e-frist"></span>.</p></div>
+      <div class="card"><h3>Hvem kan bli med?</h3><p class="muted">De i BUK-alder. På vår-LANet må du ha vært på minst én camp.</p></div>
+      <div class="card"><h3>Vask søndag</h3><p class="muted">Alle rydder og vasker sammen før vi drar. Foreldrene får beskjed når det er klart for henting.</p></div>
+    </div>
+    <div id="n-agenda-wrap" class="hide" style="margin-top:28px">
+      <h3 style="font-size:22px">Program</h3>
+      <div class="agenda" id="agenda"></div>
+      <p class="muted small">Programmet kan endre seg.</p>
     </div>
   </div></section>
   <section class="band"><div class="wrap">
@@ -155,7 +153,6 @@
 
 <!-- INFO -->
 <div id="v-info" class="view hide">
-  <section class="band"><div class="wrap"><h2>Program</h2><div class="agenda" id="agenda"></div><p class="muted small">Programmet kan endre seg.</p></div></section>
   <section class="band"><div class="wrap grid">
     <div class="card"><h2 style="font-size:28px">Regler for alle</h2><ol class="rules" id="rules"></ol></div>
     <div class="card"><h2 style="font-size:28px">Pakkeliste</h2><ul id="pack" style="columns:2 160px;margin:0;padding-left:1.2em"></ul></div>
@@ -237,6 +234,12 @@
           <div class="f2" style="margin-top:14px"><label>Første dag<input id="s-fra" type="date"></label><label>Siste dag<input id="s-til" type="date"></label></div>
         </div>
         <div class="panel">
+          <h3>Program</h3>
+          <p class="muted" style="margin-top:0">Vises på LAN-siden for dette LANet. Skriv dagen på én linje, og klokkeslett og aktivitet på linjene under. La stå tomt for å skjule programmet.</p>
+          <textarea id="s-agenda" rows="12" placeholder="Fredag&#10;18:00 Opprigg&#10;18:30 Oppstart&#10;&#10;Lørdag&#10;10:00 Frokost"></textarea>
+          <div class="actions" style="margin-top:10px"><button type="button" class="sm" id="agenda-std">Fyll inn standardprogram</button></div>
+        </div>
+        <div class="panel">
           <h3>Pris og betaling</h3>
           <div class="f2"><label>Pris (kr)<input id="s-pris" type="number" min="0"></label></div>
           <label style="margin-top:14px">Vipps-lenke<input id="s-vipps" type="url"><span class="hint">Vises etter påmeldingen. Når noen har betalt, krysser du av «Betalt» under Deltakere.</span></label>
@@ -292,7 +295,7 @@
   </div>
 </div></section></div>
 </main>
-<footer><div class="wrap"><span>© <span id="year">2026</span> AFK LAN</span><span>Spørsmål? Ta kontakt med LAN-Masters.</span></div></footer>
+<footer><div class="wrap"><span>© <span id="year">2026</span> AFK LAN</span><span>Spørsmål? Ta kontakt med LAN-Masters. · <a href="#admin">Admin</a></span></div></footer>
 <div class="toast hide" id="toast" role="status" aria-live="polite"></div>
 <div class="modal hide" id="modal" role="dialog" aria-modal="true" aria-labelledby="mo-title"><div class="card">
   <h3 id="mo-title">Er du sikker?</h3><p class="muted" id="mo-text"></p>
