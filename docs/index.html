@@ -49,13 +49,12 @@
       <div><small>Pris</small><b><span class="e-pris">–</span> kr</b></div>
       <div><small>Påmelding åpner</small><b class="e-apner">–</b></div>
       <div><small>Påmeldingsfrist</small><b class="e-frist">–</b></div>
-      <div><small>Plasser igjen</small><b class="e-igjen">–</b></div>
     </div>
     <div class="row"><a class="btn red" href="#pamelding" id="h-cta">Meld deg på</a><a class="btn" href="#lan">Alle LAN</a></div>
   </div></section>
   <section class="band"><div class="wrap grid">
     <div class="card"><h3>Slik melder du deg på</h3><p class="muted">Fyll ut skjemaet og betal <span class="e-pris"></span> kr til AFK-LAN Kassa i Vipps. Når betalingen er registrert, blir du lagt til i info-gruppa.</p></div>
-    <div class="card"><h3>Vaskedepositum</h3><p class="muted"><span class="e-dep"></span> kr av prisen er depositum. Du får dem tilbake når du har vært med på vasken søndag og fått den godkjent.</p></div>
+    <div class="card"><h3>Alle blir med på vasken</h3><p class="muted">Søndag rydder og vasker vi sammen før vi drar. Vi sier fra til foreldrene når det er klart for henting.</p></div>
     <div class="card"><h3>Hvem kan bli med?</h3><p class="muted">LANet er for de i BUK-alder. På vår-LANet må du ha vært på minst én camp.</p></div>
   </div></section>
 </div>
@@ -93,7 +92,7 @@
       <span class="pill" id="p-pill"><span class="dot"></span><span id="p-status"></span></span>
       <h3 style="margin-top:14px" class="e-navn"></h3>
       <p class="muted" style="margin:0"><span class="e-dato"></span> på <span class="e-sted"></span></p>
-      <p class="muted" style="margin:6px 0 0">Frist <span class="e-frist"></span> · <span class="e-igjen"></span> plasser igjen</p>
+      <p class="muted" style="margin:6px 0 0">Frist <span class="e-frist"></span> · <span class="e-pris"></span> kr</p>
     </div>
     <div class="card">
       <h3>Slik fungerer det</h3>
@@ -101,7 +100,7 @@
         <li><span>Fyll ut skjemaet. Det tar under ett minutt.</span></li>
         <li><span>Betal <b><span class="e-pris"></span> kr</b> i Vipps med navnet ditt i meldingen.</span></li>
         <li><span>Vi bekrefter betalingen og legger deg til i info-gruppa.</span></li>
-        <li><span>Bli med på vasken søndag og få <span class="e-dep"></span> kr tilbake.</span></li>
+        <li><span>Bli med på rydding og vask søndag før du drar.</span></li>
       </ol>
     </div>
   </aside>
@@ -133,7 +132,7 @@
         <details class="decl"><summary>Regler for LANet – les før du godtar</summary><ol class="rules" id="rules-decl" style="margin-top:10px"></ol></details>
         <label class="chk"><input type="checkbox" id="r-camp"><span>Jeg er i BUK-alder og har vært på minst én camp</span></label>
         <label class="chk"><input type="checkbox" id="r-regler"><span>Jeg har lest og godtar reglene</span></label>
-        <label class="chk"><input type="checkbox" id="r-vask"><span>Jeg blir med på vasken søndag. Drar jeg før vasken er ferdig, beholdes depositumet på <span class="e-dep"></span> kr.</span></label>
+        <label class="chk"><input type="checkbox" id="r-vask"><span>Jeg blir med å rydde og vaske søndag før jeg drar</span></label>
         <p class="err" id="r-err" role="alert"></p>
         <button class="red block" type="submit" id="r-btn">Gå videre til betaling</button>
         <p class="privacy"><b>Personvern:</b> Vi lagrer navn, alder, mobilnummer, foresatt og det du skriver om allergier. Det brukes bare til å gjennomføre LANet, og bare LAN-Masters ser det. På deltakerlista vises bare fornavn og forbokstaven i etternavnet. Telefonnumre, foresatte og allergier slettes når LANet avsluttes.</p>
@@ -163,8 +162,7 @@
 <!-- DELTAKERE -->
 <div id="v-deltakere" class="view hide"><section class="band"><div class="wrap">
   <h2>Deltakere</h2>
-  <p style="margin:0"><b id="dl-count">0</b> av <span class="e-maks"></span> plasser er tatt</p>
-  <div class="meter"><i id="dl-meter"></i></div>
+  <p style="margin:0 0 6px"><b id="dl-count">0</b> påmeldte</p>
   <p class="muted small" style="margin:0 0 24px">Står du som «Venter på betaling»? Sjekk at du har betalt med navnet ditt i Vipps-meldingen.</p>
   <ul class="plist" id="dl-list"></ul>
 </div></section></div>
@@ -188,8 +186,34 @@
     <div id="t-del">
       <div class="page-head"><h3>Deltakere</h3><p>Kryss av når betalingen er kommet i Vipps, og når vasken er godkjent.</p></div>
       <div class="stats" id="stats"></div>
-      <div class="actions" style="margin-bottom:12px"><input id="a-sok" placeholder="Søk etter navn" style="max-width:280px"><button class="sm" id="copy-csv">Kopier som regneark</button><button class="sm" id="copy-tlf">Kopier mobilnumre til foresatte</button></div>
-      <div class="panel scroll" style="padding:8px 16px"><table class="stack"><thead><tr><th>Navn</th><th>Alder</th><th>Mobil</th><th>Foresatt</th><th>Info</th><th>Betalt</th><th>Vask godkjent</th><th></th></tr></thead><tbody id="a-rows"></tbody></table></div>
+      <div class="actions" style="margin-bottom:10px"><input id="a-sok" placeholder="Søk etter navn" style="flex:1 1 220px;max-width:320px">
+        <div class="chips" role="group" aria-label="Vis"><button class="sm on" data-f="alle">Alle</button><button class="sm" data-f="ikke">Ikke betalt</button><button class="sm" data-f="betalt">Betalt</button></div>
+      </div>
+      <div class="actions" style="margin-bottom:12px"><button class="sm" id="refresh">Oppdater</button><button class="sm" id="export-csv">Eksporter CSV</button><button class="sm" id="copy-tlf">Kopier mobilnumre til foresatte</button><button class="sm" id="print">Skriv ut deltakerliste</button></div>
+      <p class="hint" style="margin:0 0 8px">Rød strek til venstre = ikke betalt.</p>
+      <div class="panel scroll" style="padding:8px 16px" id="print-area"><table class="stack"><thead><tr><th>Navn</th><th>Alder</th><th>Mobil</th><th>Foresatt</th><th>Info</th><th>Betalt</th><th>Vasket</th><th class="np"></th></tr></thead><tbody id="a-rows"></tbody></table></div>
+      <div class="cols">
+        <div class="panel">
+          <h3>Meld på en deltaker</h3>
+          <p class="muted">For dem som vil melde seg på etter fristen, eller som har gitt beskjed på annen måte. Virker også når påmeldingen er stengt.</p>
+          <form id="add">
+            <div class="f2"><label>Fullt navn<input id="m-navn" maxlength="80"></label><label>Alder<input id="m-alder" type="number" min="5" max="99"></label></div>
+            <div class="f2"><label>Mobil<input id="m-tlf" type="tel" maxlength="20"></label><label>Utstyr<select id="m-utstyr"><option>PC</option><option>Konsoll</option><option>Begge deler</option></select></label></div>
+            <div class="f2"><label>Navn på foresatt<input id="m-fnavn" maxlength="80"></label><label>Mobil til foresatt<input id="m-ftlf" type="tel" maxlength="20"></label></div>
+            <label>Allergier eller annet<input id="m-info" maxlength="500"></label>
+            <label class="chk"><input type="checkbox" id="m-betalt"><span>Har allerede betalt</span></label>
+            <div class="actions"><button class="red" type="submit">Meld på</button><span class="muted small" id="m-msg" aria-live="polite"></span></div>
+          </form>
+        </div>
+        <div class="panel">
+          <h3>Allergier og foresatte</h3>
+          <p class="muted">Bare admin ser dette. Slettes når LANet avsluttes.</p>
+          <h4>Allergier (til kjøkkenet)</h4><ul id="allergier" class="mini"></ul>
+          <button class="sm" id="copy-allergi">Kopier til kjøkkenet</button>
+          <h4 style="margin-top:18px">Foresatte</h4><ul id="foresatte" class="mini"></ul>
+          <button class="sm" id="copy-foresatte">Kopier liste over foresatte</button>
+        </div>
+      </div>
     </div>
 
     <div id="t-neste" class="hide">
@@ -210,15 +234,21 @@
           <div class="f2" style="margin-top:14px"><label>Første dag<input id="s-fra" type="date"></label><label>Siste dag<input id="s-til" type="date"></label></div>
         </div>
         <div class="panel">
-          <h3>Pris og plasser</h3>
-          <div class="f2"><label>Pris (kr)<input id="s-pris" type="number" min="0"></label><label>Av dette vaskedepositum (kr)<input id="s-dep" type="number" min="0"></label><label>Maks antall deltakere<input id="s-maks" type="number" min="1"></label></div>
-          <label style="margin-top:14px">Vipps-lenke<input id="s-vipps" type="url"></label>
+          <h3>Pris og betaling</h3>
+          <div class="f2"><label>Pris (kr)<input id="s-pris" type="number" min="0"></label></div>
+          <label style="margin-top:14px">Vipps-lenke<input id="s-vipps" type="url"><span class="hint">Vises etter påmeldingen. Når noen har betalt, krysser du av «Betalt» under Deltakere.</span></label>
         </div>
+        <p class="unsaved hide" id="s-unsaved">Ikke lagret ennå. Endringene gjelder først når du trykker «Lagre».</p>
         <div class="actions"><button class="red" type="submit">Lagre</button><span class="muted small" id="s-ok" aria-live="polite"></span></div>
       </form>
       <div class="panel" style="margin-top:24px">
+        <h3>Påmeldingslenke</h3>
+        <p class="muted">Del lenken i info-gruppene, på Facebook eller på SMS.</p>
+        <div class="actions"><input id="s-link" readonly style="flex:1 1 260px"><button class="sm" id="copy-link">Kopier lenken</button><a class="btn sm" href="#pamelding" target="_blank" rel="noopener">Åpne påmeldingen</a></div>
+      </div>
+      <div class="panel" style="margin-top:24px">
         <h3>Avslutt LANet</h3>
-        <p class="muted">Når LANet er over, avslutter du det her. Det flyttes til «Tidligere LAN» med antall deltakere, deltakerlista flyttes til fanen «Arkiv» uten telefonnumre, foresatte og allergier, og påmeldingen stenges. Deretter legger du inn neste LAN over.</p>
+        <p class="muted">Når LANet er over, avslutter du det her. Først tas det en sikkerhetskopi av regnearket. Så flyttes LANet til «Tidligere LAN» med antall deltakere, deltakerlista flyttes til fanen «Arkiv» uten telefonnumre, foresatte og allergier, og påmeldingen stenges. Deretter legger du inn neste LAN over.</p>
         <button class="danger" id="avslutt">Avslutt LANet</button> <span class="muted small" id="avslutt-msg"></span>
       </div>
     </div>
@@ -245,6 +275,11 @@
         <div class="actions"><button class="red" type="submit" id="l-save">Legg til</button><button type="button" class="hide" id="l-cancel">Avbryt</button><span class="muted small" id="l-msg" aria-live="polite"></span></div>
       </form>
       <div class="panel scroll" style="padding:8px 16px"><table class="stack"><thead><tr><th>Type</th><th>Navn</th><th>Når</th><th>Sted</th><th>Deltakere</th><th></th></tr></thead><tbody id="l-rows"></tbody></table></div>
+      <div class="panel">
+        <h3>Sikkerhetskopi</h3>
+        <p class="muted">Lager en kopi av hele regnearket i mappen «Sikkerhetskopier» i Drive. Det tas også en kopi automatisk når du avslutter et LAN.</p>
+        <div class="actions"><button class="sm" id="backup">Ta sikkerhetskopi nå</button><span class="muted small" id="b-msg" aria-live="polite"></span></div>
+      </div>
     </div>
 
     <div id="t-mld" class="hide">
@@ -256,6 +291,10 @@
 </main>
 <footer><div class="wrap"><span>© <span id="year">2026</span> AFK LAN</span><span>Spørsmål? Ta kontakt med LAN-Masters.</span></div></footer>
 <div class="toast hide" id="toast" role="status" aria-live="polite"></div>
+<div class="modal hide" id="modal" role="dialog" aria-modal="true" aria-labelledby="mo-title"><div class="card">
+  <h3 id="mo-title">Er du sikker?</h3><p class="muted" id="mo-text"></p>
+  <div class="actions" style="justify-content:flex-end"><button id="mo-no">Avbryt</button><button class="red" id="mo-yes">Fortsett</button></div>
+</div></div>
 <script src="config.js"></script>
 <script src="app.js"></script>
 </body>

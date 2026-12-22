@@ -47,6 +47,8 @@ function doPost(e) {
       case 'lanSave': sjekkKode(b.kode); return svar(lagreLan(b.lan || {}));
       case 'lanDelete': sjekkKode(b.kode); return svar(slettLan(b.id));
       case 'avslutt': sjekkKode(b.kode); return svar(avsluttLan());
+      case 'adminRegister': sjekkKode(b.kode); return svar(registrer(b.data || {}, true));
+      case 'backup': sjekkKode(b.kode); return svar(sikkerhetskopi());
       default: return svar({ feil: 'Ukjent handling' });
     }
   } catch (err) {
@@ -84,7 +86,7 @@ function lesInnstillinger() {
     frist: ev.frist || '',
     apner: ev.apner || '',
     maks: Number(ev.maks) || 0,
-    pris: Number(ev.pris) || 0,
+    pris: ev.pris === '' || ev.pris == null ? 300 : Number(ev.pris) || 0,
     dep: Number(ev.dep) || 0,
     vipps: ev.vipps || '',
     open: /^(ja|true|1)$/i.test(ev.open || ''),
@@ -178,28 +180,28 @@ function rens(v, maks) {
   return s;
 }
 
-function registrer(d) {
+function registrer(d, admin) {
   if (d.nettside) return { ok: true }; // honningkrukke mot spam-roboter
   const ev = lesInnstillinger();
   const st = status(ev, lesDeltakere().length);
-  if (st === 'snart') throw new Error('Påmeldingen har ikke åpnet ennå.');
-  if (st === 'stengt') throw new Error('Påmeldingen er stengt.');
+  if (!admin && st === 'snart') throw new Error('Påmeldingen har ikke åpnet ennå.');
+  if (!admin && st === 'stengt') throw new Error('Påmeldingen er stengt.');
   const navn = rens(d.navn, 80), tlf = rens(d.tlf, 30), fnavn = rens(d.fnavn, 80), ftlf = rens(d.ftlf, 30);
   const alder = Number(d.alder);
   if (!navn || !tlf || !fnavn || !ftlf || !alder) throw new Error('Fyll ut navn, alder og mobilnumre.');
-  if (!d.camp || !d.regler || !d.vask) throw new Error('Du må krysse av for alle tre punktene.');
+  if (!admin && (!d.camp || !d.regler || !d.vask)) throw new Error('Du må krysse av for alle tre punktene.');
 
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
   try {
     const liste = lesDeltakere();
-    if (ev.maks && liste.length >= ev.maks) throw new Error('LANet er dessverre fullt.');
+    if (!admin && ev.maks && liste.length >= ev.maks) throw new Error('LANet er dessverre fullt.');
     const finnes = liste.some(p => p.navn.toLowerCase() === navn.toLowerCase() && p.tlf.replace(/\D/g, '') === tlf.replace(/\D/g, ''));
     if (finnes) throw new Error('Du er allerede påmeldt.');
     const id = Utilities.getUuid().slice(0, 8);
     const s = ark(ARK_DELTAKERE);
     s.appendRow([id, new Date(), navn, alder, tlf, rens(d.utstyr, 30), fnavn, ftlf,
-      rens(d.info, 500), false, false, '']);
+      rens(d.info, 500), !!(admin && d.betalt), false, '']);
     s.getRange(s.getLastRow(), 10, 1, 2).insertCheckboxes();
     return { ok: true, id: id, navn: navn };
   } finally {
@@ -279,6 +281,19 @@ function slettLan(id) {
   return { ok: true, lan: lesLan() };
 }
 
+/** Lager en kopi av hele regnearket i mappen «Sikkerhetskopier» ved siden av arket. */
+function sikkerhetskopi() {
+  const ss = SpreadsheetApp.getActive();
+  const fil = DriveApp.getFileById(ss.getId());
+  const foreldre = fil.getParents();
+  const mor = foreldre.hasNext() ? foreldre.next() : DriveApp.getRootFolder();
+  const it = mor.getFoldersByName('Sikkerhetskopier');
+  const mappe = it.hasNext() ? it.next() : mor.createFolder('Sikkerhetskopier');
+  const navn = ss.getName() + ' – ' + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH.mm');
+  const kopi = fil.makeCopy(navn, mappe);
+  return { ok: true, navn: navn, url: kopi.getUrl() };
+}
+
 /**
  * Avslutter det aktive LANet: legger det i «Tidligere», flytter deltakerne til «Arkiv»
  * uten telefonnumre, foresatte og allergier, tømmer «Deltakere» og stenger påmeldingen.
@@ -287,6 +302,7 @@ function avsluttLan() {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
+    sikkerhetskopi();
     const ev = lesInnstillinger();
     const liste = lesDeltakere();
     lanArk().appendRow(lanRad({ status: 'tidligere', navn: ev.navn, fra: ev.fra, til: ev.til, sted: ev.sted, deltakere: liste.length }, Utilities.getUuid().slice(0, 8)));
