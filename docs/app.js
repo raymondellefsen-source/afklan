@@ -95,8 +95,8 @@ function parseAgenda(t) {
 }
 const rulesHtml = RULES.map(r => "<li>" + esc(r) + "</li>").join("");
 $("rules").innerHTML = rulesHtml; $("rules-decl").innerHTML = rulesHtml;
-$("pack").innerHTML = PACK.map(r => "<li>" + esc(r) + "</li>").join("");
 $("year").textContent = new Date().getFullYear();
+$("s-pakkeliste").placeholder = "Tomt = standardlista:\n" + PACK.join("\n");
 
 /* ---------- Visning ---------- */
 const set = (c, v) => document.querySelectorAll(c).forEach(e => e.textContent = v);
@@ -123,6 +123,8 @@ function renderEv() {
   set(".e-navn", e.navn); set(".e-sted", e.sted || "Dal Gård"); set(".e-dato", range()); set(".e-frist", fd(e.frist)); set(".e-apner", e.apner ? fd(e.apner) : "Nå");
   set(".e-pris", e.pris ?? 300);
   $("h-navn").textContent = e.navn;
+  const pk = String(e.pakkeliste || "").split(/\r?\n/).map(x => x.replace(/^[-•*]\s*/, "").trim()).filter(Boolean);
+  $("pack").innerHTML = (pk.length ? pk : PACK).map(r => "<li>" + esc(r) + "</li>").join("");
   const ag = parseAgenda(e.agenda);
   $("n-agenda-wrap").classList.toggle("hide", !ag.length);
   $("agenda").innerHTML = ag.map(([d,l]) => '<div class="card"><h3>' + esc(d) + '</h3><div class="t">' + l.map(([t,x]) => "<b>" + esc(t) + "</b><span>" + esc(x) + "</span>").join("") + "</div></div>").join("");
@@ -178,7 +180,7 @@ function renderAdmin() {
   $("foresatte").innerHTML = F.length ? F.map(p => "<li>" + esc(p.fnavn) + " (" + esc(p.ftlf) + ") – " + esc(p.navn) + "</li>").join("") : '<li class="muted">Ingen under 18 påmeldt.</li>';
   $("s-link").value = location.href.split("#")[0] + "#pamelding";
   // Neste LAN
-  if (!S.dirty) { for (const k of ["navn","sted","fra","til","frist","apner","pris","vipps","agenda"]) $("s-" + k).value = e[k] ?? ""; $("s-open").checked = e.open; }
+  if (!S.dirty) { for (const k of ["navn","sted","fra","til","frist","apner","pris","vipps","agenda","pakkeliste"]) $("s-" + k).value = e[k] ?? ""; $("s-open").checked = e.open; }
   $("s-unsaved").classList.toggle("hide", !S.dirty);
   $("s-status").textContent = "Status nå: " + statusInfo().title + ".";
   // LAN-liste
@@ -262,7 +264,7 @@ $("msgs").addEventListener("click", x => { const i = x.target.dataset.copy; if (
 $("copy-tlf").addEventListener("click", () => copy(S.adm.deltakere.map(p => p.ftlf).filter(Boolean).join(", "), "Mobilnumrene er kopiert."));
 $("settings").addEventListener("submit", async x => {
   x.preventDefault(); const ev = {};
-  for (const k of ["navn","sted","fra","til","frist","apner","vipps","agenda"]) ev[k] = $("s-" + k).value;
+  for (const k of ["navn","sted","fra","til","frist","apner","vipps","agenda","pakkeliste"]) ev[k] = $("s-" + k).value;
   ev.pris = $("s-pris").value === "" ? 300 : +$("s-pris").value;
   ev.open = $("s-open").checked; $("s-ok").textContent = "Lagrer …";
   try { const j = await api("settings", { kode:S.kode, ev }); S.dirty = false; apply({ ev: j.ev }); render(); $("s-ok").textContent = ""; toast("Lagret"); }
@@ -305,6 +307,7 @@ $("copy-foresatte").addEventListener("click", () => copy(S.adm.deltakere.filter(
 $("copy-link").addEventListener("click", () => copy($("s-link").value, "Lenken er kopiert."));
 const togF = () => { $("r-foresatt").classList.toggle("hide", $("r-alder").value !== "Under 18"); $("m-foresatt").classList.toggle("hide", $("m-alder").value !== "Under 18"); };
 $("r-alder").addEventListener("change", togF); $("m-alder").addEventListener("change", togF); $("reg").addEventListener("reset", () => setTimeout(togF)); $("add").addEventListener("reset", () => setTimeout(togF)); togF();
+$("pack-std").addEventListener("click", () => { $("s-pakkeliste").value = PACK.join("\n"); S.dirty = true; $("s-unsaved").classList.remove("hide"); });
 $("agenda-std").addEventListener("click", () => { $("s-agenda").value = AG_STD; S.dirty = true; $("s-unsaved").classList.remove("hide"); });
 $("settings").addEventListener("input", () => { S.dirty = true; $("s-unsaved").classList.remove("hide"); });
 $("add").addEventListener("submit", async x => {

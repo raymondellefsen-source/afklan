@@ -72,6 +72,10 @@
       <div class="agenda" id="agenda"></div>
       <p class="muted small">Programmet kan endre seg.</p>
     </div>
+    <div class="card" style="margin-top:28px">
+      <h3 style="font-size:22px">Pakkeliste</h3>
+      <ul id="pack" style="columns:3 180px;margin:0;padding-left:1.2em"></ul>
+    </div>
   </div></section>
   <section class="band"><div class="wrap">
     <h2>Kommende LAN</h2>
@@ -155,7 +159,6 @@
 <div id="v-info" class="view hide">
   <section class="band"><div class="wrap grid">
     <div class="card"><h2 style="font-size:28px">Regler for alle</h2><ol class="rules" id="rules"></ol></div>
-    <div class="card"><h2 style="font-size:28px">Pakkeliste</h2><ul id="pack" style="columns:2 160px;margin:0;padding-left:1.2em"></ul></div>
   </div></section>
 </div>
 
@@ -238,6 +241,12 @@
           <p class="muted" style="margin-top:0">Vises på LAN-siden for dette LANet. Skriv dagen på én linje, og klokkeslett og aktivitet på linjene under. La stå tomt for å skjule programmet.</p>
           <textarea id="s-agenda" rows="12" placeholder="Fredag&#10;18:00 Opprigg&#10;18:30 Oppstart&#10;&#10;Lørdag&#10;10:00 Frokost"></textarea>
           <div class="actions" style="margin-top:10px"><button type="button" class="sm" id="agenda-std">Fyll inn standardprogram</button></div>
+        </div>
+        <div class="panel">
+          <h3>Pakkeliste</h3>
+          <p class="muted" style="margin-top:0">Én ting per linje. La stå tomt for å bruke standardlista.</p>
+          <textarea id="s-pakkeliste" rows="10"></textarea>
+          <div class="actions" style="margin-top:10px"><button type="button" class="sm" id="pack-std">Fyll inn standardlista for å endre den</button></div>
         </div>
         <div class="panel">
           <h3>Pris og betaling</h3>

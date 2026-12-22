@@ -90,6 +90,7 @@ function lesInnstillinger() {
     dep: Number(ev.dep) || 0,
     vipps: ev.vipps || '',
     agenda: ev.agenda || '',
+    pakkeliste: ev.pakkeliste || '',
     open: /^(ja|true|1)$/i.test(ev.open || ''),
     _kode: ev.admin_kode || ''
   };
@@ -104,13 +105,13 @@ function offentligeInnstillinger() {
 function lagreInnstillinger(ny) {
   const s = ark(ARK_INNSTILLINGER);
   const rader = s.getDataRange().getValues();
-  const tillatt = ['navn', 'sted', 'fra', 'til', 'frist', 'apner', 'maks', 'pris', 'dep', 'vipps', 'open', 'agenda'];
+  const tillatt = ['navn', 'sted', 'fra', 'til', 'frist', 'apner', 'maks', 'pris', 'dep', 'vipps', 'open', 'agenda', 'pakkeliste'];
   tillatt.forEach(k => {
     if (!(k in ny)) return;
     let v = ny[k];
     if (k === 'open') v = v ? 'JA' : 'NEI';
     else if (['maks', 'pris', 'dep'].includes(k)) v = Number(v) || 0;
-    else if (k === 'agenda') v = rens(v, 3000);
+    else if (k === 'agenda' || k === 'pakkeliste') v = rens(v, 3000);
     else v = String(v).slice(0, 300);
     if (['fra', 'til', 'frist', 'apner'].includes(k)) v = v ? "'" + v : ''; // hold datoer som tekst
     const i = rader.findIndex(r => String(r[0]).trim() === k);
