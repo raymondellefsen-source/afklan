@@ -130,12 +130,9 @@ function renderEv() {
   $("agenda").innerHTML = ag.map(([d,l]) => '<div class="card"><h3>' + esc(d) + '</h3><div class="t">' + l.map(([t,x]) => "<b>" + esc(t) + "</b><span>" + esc(x) + "</span>").join("") + "</div></div>").join("");
   $("vipps-link").href = e.vipps;
   // Statusindikatorer
-  for (const [p, t] of [["h-pill","h-status"],["n-pill","n-status"],["p-pill","p-status"],["sb-pill","sb-title"]]) { pill(p, i.st); $(t).textContent = i.title; }
-  $("statusbar").className = "statusbar sb-" + i.st;
-  $("sb-text").textContent = i.text; $("n-text").textContent = i.text;
-  $("sb-cta").classList.toggle("hide", !open || location.hash === "#pamelding");
+  for (const [p, t] of [["h-pill","h-status"],["p-pill","p-status"]]) { pill(p, i.st); $(t).textContent = i.title; }
+  $("n-text").textContent = i.text; $("h-antall").textContent = S.antall;
   for (const id of ["h-cta","n-cta"]) { const b = $(id); b.textContent = open ? "Meld deg på" : i.st === "snart" ? "Åpner " + fd(e.apner) : "Påmeldingen er stengt"; b.classList.toggle("red", open); }
-  $("nav-cta").classList.toggle("closed", !open);
   // Påmeldingsskjema
   $("reg-closed").classList.toggle("hide", open || S.done);
   $("reg-form-wrap").classList.toggle("hide", !open || S.done);
@@ -152,7 +149,7 @@ const sortKey = l => l.fra || (l.periode || "").replace(/.*?(\d{4}).*/, "$1") + 
 function renderLan() {
   const k = S.lan.filter(l => l.status === "kommende").sort((a,b) => sortKey(a) < sortKey(b) ? -1 : 1);
   const t = S.lan.filter(l => l.status === "tidligere").sort((a,b) => sortKey(a) > sortKey(b) ? -1 : 1);
-  $("lan-kommende").innerHTML = k.length ? k.map(lanItem).join("") : '<li class="empty" style="display:block">Ingen flere LAN er planlagt ennå.</li>';
+  $("lan-kommende").innerHTML = k.length ? k.map(lanItem).join("") : '<li class="empty" style="display:block">Ingen flere LAN er planlagt ennå. Følg med!</li>';
   $("lan-tidligere").innerHTML = t.length ? t.map(lanItem).join("") : '<li class="empty" style="display:block">Ingen tidligere LAN registrert.</li>';
 }
 function renderList() {
@@ -201,14 +198,13 @@ function view() {
   const v = location.hash.slice(1) || "hjem";
   const ok = ["hjem","lan","pamelding","info","deltakere","admin"].includes(v) ? v : "hjem";
   document.querySelectorAll(".view").forEach(x => x.classList.toggle("hide", x.id !== "v-" + ok));
-  document.querySelectorAll("nav.top a").forEach(a => a.classList.toggle("on", a.dataset.v === ok));
-  $("statusbar").classList.toggle("hide", ok === "admin" || ok === "hjem" || !S.loaded);
+  $("back").classList.toggle("hide", ok === "hjem");
   if (ok !== "pamelding") S.done = false;
   loadPublic();
   window.scrollTo(0, 0);
 }
 async function loadPublic() {
-  try { apply(await api("public")); render(); const v = location.hash.slice(1) || "hjem"; $("statusbar").classList.toggle("hide", v === "admin" || v === "hjem"); }
+  try { apply(await api("public")); render(); }
   catch (err) { $("h-status").textContent = err.message; $("dl-list").innerHTML = '<li class="muted">' + esc(err.message) + '</li>'; }
 }
 async function loadAdmin() { const j = await api("admin", { kode: S.kode }); S.adm = j; S.antall = j.deltakere.length; apply({ ev: j.ev, lan: j.lan, antall: j.deltakere.length }); render(); }

@@ -16,53 +16,51 @@
 <header>
   <div class="wrap">
     <a class="logo" href="#hjem" aria-label="AFK LAN, til forsiden"><img src="afk-logo.png" alt="AFK"><span>LAN</span></a>
-    <nav class="top" aria-label="Hovedmeny">
-      <a href="#hjem" data-v="hjem">Forside</a>
-      <a href="#lan" data-v="lan">LAN</a>
-      <a href="#info" data-v="info">Regler</a>
-      <a href="#deltakere" data-v="deltakere">Deltakere</a>
-      <a href="#pamelding" data-v="pamelding" class="cta" id="nav-cta">Meld deg på</a>
-    </nav>
+    <a class="back hide" id="back" href="#hjem">← Til forsiden</a>
   </div>
-  <div class="statusbar hide" id="statusbar" role="status"><div class="wrap">
-    <span class="pill" id="sb-pill"><span class="dot"></span><span id="sb-title"></span></span>
-    <span id="sb-text"></span>
-    <a class="btn sm red hide" id="sb-cta" href="#pamelding">Meld deg på</a>
-  </div></div>
 </header>
 
 <main>
 <!-- FORSIDE -->
 <div id="v-hjem" class="view">
-  <section class="hero home"><div class="wrap">
-    <h1 style="margin:0"><span class="logo"><img src="afk-logo.png" alt="AFK"><span>LAN</span></span></h1>
-    <p class="next-name" id="h-navn">&nbsp;</p>
-    <p class="sub" style="margin-top:6px"><span class="e-dato">&nbsp;</span> · <span class="e-sted"></span></p>
-    <div class="meta"><span class="pill" id="h-pill"><span class="dot"></span><span id="h-status">Laster …</span></span></div>
-    <div id="h-count-wrap" class="hide">
-      <div class="count" id="h-count" aria-live="off"></div>
-      <p class="count-label" id="h-count-label"></p>
+  <section class="home"><div class="wrap narrow">
+    <p class="label">Neste LAN</p>
+    <div class="card next-card">
+      <span class="pill" id="h-pill"><span class="dot"></span><span id="h-status">Laster …</span></span>
+      <p class="next-name" id="h-navn">&nbsp;</p>
+      <p class="muted" style="margin:0"><span class="e-dato">&nbsp;</span> · <span class="e-sted"></span></p>
+      <div id="h-count-wrap" class="hide">
+        <div class="count" id="h-count" aria-live="off"></div>
+        <p class="count-label" id="h-count-label"></p>
+      </div>
+      <a class="btn red block" href="#pamelding" id="h-cta" style="margin-top:18px">Meld deg på</a>
+      <p class="muted small" id="n-text" style="margin:10px 0 0;text-align:center"></p>
+      <div class="kv">
+        <div><small>Pris</small><b><span class="e-pris">–</span> kr</b></div>
+        <a href="#deltakere"><small>Påmeldte</small><b><span id="h-antall">0</span> ›</b></a>
+      </div>
     </div>
-    <div class="row"><a class="btn red" href="#pamelding" id="h-cta">Meld deg på</a><a class="btn" href="#lan">Mer om LANet</a></div>
+    <nav class="tiles" aria-label="Mer om LANet">
+      <a href="#lan"><b>Program og pakkeliste</b><span class="muted">Hva skjer, og hva du skal ha med</span></a>
+      <a href="#info"><b>Regler</b><span class="muted">Gjelder alle på LAN</span></a>
+      <a href="#deltakere"><b>Deltakerliste</b><span class="muted">Se hvem som kommer</span></a>
+    </nav>
+    <h2 class="sec">Kommende LAN</h2>
+    <ul class="timeline" id="lan-kommende"></ul>
+    <details class="past">
+      <summary><h2 class="sec" style="display:inline">Tidligere LAN</h2></summary>
+      <ul class="timeline" id="lan-tidligere" style="margin-top:14px"></ul>
+    </details>
   </div></section>
 </div>
 
-<!-- LAN-OVERSIKT -->
+<!-- OM NESTE LAN -->
 <div id="v-lan" class="view hide">
   <section class="band"><div class="wrap">
-    <h2>Neste LAN</h2>
-    <div class="card next">
-      <div>
-        <span class="pill" id="n-pill"><span class="dot"></span><span id="n-status"></span></span>
-        <p class="big e-navn"></p>
-        <p class="muted" style="margin:0"><span class="e-dato"></span> · <span class="e-sted"></span></p>
-      </div>
-      <div>
-        <p style="margin:0 0 12px" id="n-text"></p>
-        <a class="btn red block" href="#pamelding" id="n-cta">Meld deg på</a>
-      </div>
-    </div>
-    <div class="grid" style="margin-top:16px">
+    <p class="label">Neste LAN</p>
+    <h2 class="e-navn" style="margin-bottom:6px"></h2>
+    <p class="muted" style="margin:0 0 20px"><span class="e-dato"></span> · <span class="e-sted"></span></p>
+    <div class="grid">
       <div class="card"><h3>Pris</h3><p class="muted"><span class="e-pris"></span> kr, betales med Vipps når du melder deg på. Frist <span class="e-frist"></span>.</p></div>
       <div class="card"><h3>Hvem kan bli med?</h3><p class="muted">De i BUK-alder. På vår-LANet må du ha vært på minst én camp.</p></div>
       <div class="card"><h3>Vask søndag</h3><p class="muted">Alle rydder og vasker sammen før vi drar. Foreldrene får beskjed når det er klart for henting.</p></div>
@@ -76,14 +74,7 @@
       <h3 style="font-size:22px">Pakkeliste</h3>
       <ul id="pack" style="columns:3 180px;margin:0;padding-left:1.2em"></ul>
     </div>
-  </div></section>
-  <section class="band"><div class="wrap">
-    <h2>Kommende LAN</h2>
-    <ul class="timeline" id="lan-kommende"></ul>
-  </div></section>
-  <section class="band"><div class="wrap">
-    <h2>Tidligere LAN</h2>
-    <ul class="timeline" id="lan-tidligere"></ul>
+    <div class="row"><a class="btn red" href="#pamelding" id="n-cta">Meld deg på</a></div>
   </div></section>
 </div>
 
