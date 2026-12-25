@@ -41,8 +41,11 @@ function statusInfo() {
   if (!e) return { st: "stengt", title: "Laster …", text: "" };
   if (st === "apen") {
     const n = e.frist ? daysTo(e.frist) : null;
-    const when = n === null ? "" : n === 0 ? "Fristen er i dag!" : n === 1 ? "Frist i morgen." : "Frist " + fd(e.frist) + ", om " + n + " dager.";
-    return { st, title: "Påmeldingen er åpen", text: when, target: e.frist ? at(e.frist, 1) : null, tlabel: "til påmeldingen stenger" };
+    // Den siste uken blir fristen tydeligere (haster 1), fra tre dager før kommer linjen øverst (2), og siste dag er alt rødt (3)
+    const haster = n === null || n > 7 ? 0 : n > 3 ? 1 : n > 0 ? 2 : 3;
+    const when = n === null ? "" : n === 0 ? "Påmeldingen stenger i kveld ved midnatt." : n === 1 ? "Fristen er i morgen, " + fd(e.frist) + "." : "Frist " + fd(e.frist) + ", om " + n + " dager.";
+    const title = haster === 3 ? "Siste dag for påmelding!" : n === 1 ? "Påmeldingen stenger i morgen" : haster ? "Bare " + n + " dager til fristen" : "Påmeldingen er åpen";
+    return { st, haster, title, text: when, target: e.frist ? at(e.frist, 1) : null, tlabel: "til påmeldingen stenger" };
   }
   if (st === "snart") return { st, title: "Påmeldingen åpner " + fd(e.apner), text: "Sett av datoen. Påmeldingen åpner om " + daysTo(e.apner) + " dager.", target: at(e.apner), tlabel: "til påmeldingen åpner" };
   const past = e.frist && today() > e.frist;
@@ -99,7 +102,15 @@ async function demo(a, b) {
 }
 
 /* ---------- API ---------- */
+// Telegram-gruppa for LANet ligger som siste linje i «info» i arket. Da tømmes den når LANet avsluttes, og Code.gs trenger ikke et eget felt.
+const TG = /^https:\/\/(t|telegram)\.me\/\S+$/i, TG_LINJE = /(?:^|\r?\n)Telegram-gruppe: *(\S*)[ \t]*$/i;
+const delInfo = ev => { const m = String(ev.info || "").match(TG_LINJE); return { ...ev, info: m ? ev.info.slice(0, m.index).trimEnd() : ev.info || "", telegram: m && TG.test(m[1]) ? m[1] : "" }; };
+const samleInfo = ({ telegram, ...ev }) => telegram == null ? ev : { ...ev, info: [ev.info, telegram && "Telegram-gruppe: " + telegram].filter(Boolean).join("\n") };
 async function api(a, body) {
+  const j = await kall(a, body?.ev ? { ...body, ev: samleInfo(body.ev) } : body);
+  return j.ev ? { ...j, ev: delInfo(j.ev) } : j;
+}
+async function kall(a, body) {
   if (DEMO) return demo(a, body || {});
   let r;
   if (a === "public") r = await fetch(API + "?a=public");
@@ -165,7 +176,7 @@ const pill = (id, st) => { $(id).className = "pill p-" + st; };
 function countdown(el, target) {
   const ms = Math.max(0, target - Date.now());
   const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24, m = Math.floor(ms / 6e4) % 60;
-  el.innerHTML = [[d,"dager"],[h,"timer"],[m,"min"]].map(([n,l]) => "<div><b>" + n + "</b><small>" + l + "</small></div>").join("");
+  el.innerHTML = [[d, d === 1 ? "dag" : "dager"],[h, h === 1 ? "time" : "timer"],[m,"min"]].slice(d ? 0 : 1).map(([n,l]) => "<div><b>" + n + "</b><small>" + l + "</small></div>").join("");
 }
 function tick() {
   const i = statusInfo();
@@ -190,10 +201,13 @@ function renderEv() {
   $("agenda").innerHTML = ag.map(([d,l]) => '<div class="card"><h3>' + esc(d) + '</h3><div class="t">' + l.map(([t,x]) => "<b>" + esc(t) + "</b><span>" + esc(x) + "</span>").join("") + "</div></div>").join("");
   $("vipps-link").href = e.vipps;
   // Statusindikatorer
-  for (const [p, t] of [["h-pill","h-status"],["p-pill","p-status"]]) { pill(p, i.st); $(t).textContent = i.title; }
+  for (const [p, t] of [["h-pill","h-status"],["p-pill","p-status"]]) { pill(p, i.haster === 3 ? "siste" : i.haster ? "snart" : i.st); $(t).textContent = i.title; }
+  $("h-card").dataset.haster = $("p-kort").dataset.haster = i.haster || 0;
+  $("siste-t").textContent = i.haster === 3 ? "Siste dag for påmelding! Stenger ved midnatt." : i.title + ". " + (i.haster ? "Husk å melde deg på." : "");
+  $("siste").dataset.haster = i.haster || 0; visning();
   $("n-info").textContent = e.info || ""; $("n-info-wrap").classList.toggle("hide", !e.info);
   $("n-text").textContent = i.text; $("h-antall").textContent = S.antall;
-  for (const id of ["h-cta","n-cta"]) { const b = $(id); b.textContent = open ? "Meld deg på" : i.st === "snart" ? "Åpner " + fd(e.apner) : "Påmeldingen er stengt"; b.classList.toggle("red", open); }
+  for (const id of ["h-cta","n-cta"]) { const b = $(id); b.textContent = open ? (i.haster === 3 ? "Meld deg på i dag" : "Meld deg på") : i.st === "snart" ? "Åpner " + fd(e.apner) : "Påmeldingen er stengt"; b.classList.toggle("red", open); }
   // Påmeldingsskjema
   $("reg-closed").classList.toggle("hide", open || S.done);
   $("reg-form-wrap").classList.toggle("hide", !open || S.done);
@@ -235,6 +249,8 @@ function renderContact() {
   const gen = genKontakt(), hvem = linjer(lanKontakt()) || linjer({ ...gen, gruppe: "" });
   // Sammen med infoen om LANet: kontakten for LANet, eller den generelle når LANet ikke har noen
   document.querySelectorAll(".sporsmal").forEach(n => { n.classList.toggle("hide", !hvem); n.querySelector(".kontakt").innerHTML = hvem; });
+  const tg = S.ev?.telegram || "";
+  document.querySelectorAll(".tg").forEach(n => { n.classList.toggle("hide", !tg); if (tg) n.querySelector("a").href = tg; });
   $("kontakt").innerHTML = linjer(gen) || "<span>Spørsmål? Ta kontakt med LAN-Masters.</span>";
 }
 function comingCard(l) {
@@ -295,6 +311,7 @@ try { forside = localStorage.getItem("afk-forside") !== "skjul"; } catch {}
 function visning() {
   const inne = !!S.adm, admin = side === "admin";
   $("adm-bar").classList.toggle("hide", !inne || admin || side === "skjerm");
+  $("siste").classList.toggle("hide", !(+$("siste").dataset.haster >= 2) || S.done || !["hjem", "lan", "info", "deltakere"].includes(side) || phase() !== "kommer");
   for (const i of ["pub-mark", "adm-mark"]) $(i).classList.toggle("hide", !inne || !admin);
   $("v-hjem").classList.toggle("hide", !(side === "hjem" || inne && admin && forside));
   $("v-hjem").classList.toggle("i-admin", inne && admin);
@@ -429,7 +446,7 @@ $("backup").addEventListener("click", async x => {
 
 window.AFK_apply = j => { apply(j); render(); };
 const lastScript = src => new Promise((ok, feil) => { if (window.qrcode) return ok(); const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => feil(new Error("Fikk ikke hentet QR-koden. Prøv igjen.")); document.head.append(s); });
-window.AFK = { erRed, lanKontakt, genKontakt, PACK, daysTo, TEKSTER, RULES, rules, sortKey, renderTexts, dateTile, lastScript, at, api, S, $, esc, toast, ask, copy, renderAdmin, parseAgenda, AG_STD, SERVER, DEMO, apply, render, loadAdmin, phase, today, span, range, fd };
+window.AFK = { TG, erRed, lanKontakt, genKontakt, PACK, daysTo, TEKSTER, RULES, rules, sortKey, renderTexts, dateTile, lastScript, at, api, S, $, esc, toast, ask, copy, renderAdmin, parseAgenda, AG_STD, SERVER, DEMO, apply, render, loadAdmin, phase, today, span, range, fd };
 
 /* ---------- Oppstart ---------- */
 if (DEMO) $("demo").classList.remove("hide");

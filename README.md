@@ -24,6 +24,7 @@ Når noen er logget inn, vises forsiden øverst på adminsiden, og deltakersiden
 ## Data
 Regnearket har disse fanene:
 - **Deltakere** – én rad per påmelding. Møtt, betalt og vask kan krysses av her eller på admin-siden.
+- Telegram-gruppa for ett LAN lagres som siste linje i `info` («Telegram-gruppe: https://t.me/…») og deles ut i `delInfo()` i `docs/app.js`. Den tømmes når LANet avsluttes.
 - Kontakt: den for ett LAN ligger i «Innstillinger» og tømmes når LANet avsluttes. Den generelle er e-post og info-gruppe i «Innstillinger» og navn og telefon (`gnavn`, `gtlf`) under `tekster` i «Data».
 - **Innstillinger** – neste LAN, påmelding, kontaktinformasjon og de to kodene.
 - **LAN** – tidligere og kommende LAN.
