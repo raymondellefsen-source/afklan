@@ -428,12 +428,12 @@
       <div class="cols">
         <form id="signup" class="panel" data-seen="alle" data-where="på forsiden og påmeldingssiden">
           <h3>Åpning og pris</h3>
-          <label class="switch-row"><span><strong>Påmeldingen er på</strong><small>Må være på for at påmeldingen skal åpne på datoen under. Slå av for å stenge med en gang.</small></span><input type="checkbox" class="switch" id="s-open"></label>
           <div class="f2">
-            <label>Påmelding åpner<input id="s-apner" type="date"><span class="hint">Tom = åpen med en gang. Deltakerne ser nedtelling.</span></label>
+            <label>Påmelding åpner<input id="s-apner" type="date"><span class="hint">La stå tom for å åpne med en gang.</span></label>
             <label>Påmeldingsfrist<input id="s-frist" type="date"><span class="hint">Stenger automatisk etter denne dagen.</span></label>
           </div>
-          <p class="note" id="s-status" style="margin:0"></p>
+          <label class="switch-row"><span><strong id="s-open-t">Ta imot påmeldinger</strong><small id="s-open-h"></small></span><input type="checkbox" class="switch" id="s-open"></label>
+          <p class="note" id="s-status" style="margin:0" role="status"></p>
           <label>Pris (kr)<input id="s-pris" type="number" min="0" inputmode="numeric"></label>
           <label>Vipps-lenke<input id="s-vipps" type="url"><span class="hint" id="vipps-hint"></span></label>
           <div class="actions"><button class="red" type="submit">Lagre påmelding</button></div>

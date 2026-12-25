@@ -324,7 +324,6 @@ function renderAdmin() {
   $("foresatte").innerHTML = F.length ? F.map(p => "<li>" + esc(p.fnavn) + " (" + esc(p.ftlf) + ") – " + esc(p.navn) + "</li>").join("") : '<li class="muted">Ingen under 18 påmeldt.</li>';
   $("s-link").value = location.href.split("#")[0] + "#pamelding";
   // Neste LAN
-  $("s-status").textContent = "Status nå: " + statusInfo().title + ".";
   $("now-state").textContent = phase() === "pagar" ? "Pågår nå" : phase() === "ingen" ? "Ikke planlagt" : statusInfo().title;
   $("now-state").classList.toggle("open", phase() === "pagar" || S.status === "apen");
   // LAN-liste
