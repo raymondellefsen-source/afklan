@@ -174,7 +174,7 @@ function renderHusk() {
     if (!e.agenda) add("Programmet er ikke lagt inn.", "neste");
     if (S.versjon >= SERVER && !e.ansvarlige) add("Ingen er satt opp som ansvarlige.", "neste");
     if (ph === "kommer") {
-      if (!e.open) add("Påmeldingen er slått av.", "pam");
+      if (!e.open) add("Påmeldingen er slått av" + (e.apner && e.apner > today() ? ", så den åpner ikke av seg selv " + fd(e.apner) : "") + ".", "pam");
       else if (S.status === "snart") add("Påmeldingen åpner " + om(dager(e.apner)) + ". Del meldingen «Påmeldingen åpner snart».", "pam");
       if (!e.frist) add("Påmeldingen har ingen frist.", "pam");
       else if (S.status === "apen" && f <= 3) add("Fristen går ut " + om(f) + ". Send påminnelsen.", "pam");

@@ -47,9 +47,12 @@ function statusInfo() {
     const title = haster === 3 ? "Siste dag for påmelding!" : n === 1 ? "Påmeldingen stenger i morgen" : haster ? "Bare " + n + " dager til fristen" : "Påmeldingen er åpen";
     return { st, haster, title, text: when, target: e.frist ? at(e.frist, 1) : null, tlabel: "til påmeldingen stenger" };
   }
-  if (st === "snart") return { st, title: "Påmeldingen åpner " + fd(e.apner), text: "Sett av datoen. Påmeldingen åpner om " + daysTo(e.apner) + " dager.", target: at(e.apner), tlabel: "til påmeldingen åpner" };
-  const past = e.frist && today() > e.frist;
-  return { st, title: "Påmeldingen er stengt", text: past ? "Fristen var " + fd(e.frist) + "." : "Følg med i info-gruppa for neste LAN." };
+  if (st === "snart") return { st, title: "Påmeldingen åpner " + fd(e.apner), text: "Sett av datoen. Påmeldingen åpner " + (daysTo(e.apner) === 1 ? "i morgen." : "om " + daysTo(e.apner) + " dager."), target: at(e.apner), tlabel: "til påmeldingen åpner" };
+  // Slått av, men har ikke vært åpen: si når den åpner. «Stengt» er bare for når fristen er ute, eller admin har stengt den underveis.
+  const past = e.frist && today() > e.frist, senere = e.apner && today() < e.apner;
+  if (!past && senere) return { st: "snart", title: "Påmeldingen åpner " + fd(e.apner), text: "Sett av datoen." };
+  if (!past && !e.apner && !S.antall) return { st: "venter", title: "Påmeldingen er ikke åpnet ennå", text: "Datoen for når den åpner, kommer her." };
+  return { st, title: "Påmeldingen er stengt", text: (past ? "Fristen var " + fd(e.frist) + ". " : "") + "Vil du fortsatt være med? Ta kontakt med " + (lanKontakt().navn || genKontakt().navn || "LAN-Masters") + "." };
 }
 
 /* ---------- Demo-data ---------- */
@@ -183,8 +186,8 @@ function tick() {
   const show = !!i.target && S.loaded && phase() === "kommer";
   $("h-count-wrap").classList.toggle("hide", !show);
   if (show) { countdown($("h-count"), i.target); $("h-count-label").textContent = i.tlabel; }
-  const rc = $("rc-count"); rc.classList.toggle("hide", i.st !== "snart");
-  if (i.st === "snart") countdown(rc, i.target);
+  const rc = $("rc-count"); rc.classList.toggle("hide", i.st !== "snart" || !i.target);
+  if (i.st === "snart" && i.target) countdown(rc, i.target);
 }
 setInterval(tick, 30000);
 
@@ -201,13 +204,13 @@ function renderEv() {
   $("agenda").innerHTML = ag.map(([d,l]) => '<div class="card"><h3>' + esc(d) + '</h3><div class="t">' + l.map(([t,x]) => "<b>" + esc(t) + "</b><span>" + esc(x) + "</span>").join("") + "</div></div>").join("");
   $("vipps-link").href = e.vipps;
   // Statusindikatorer
-  for (const [p, t] of [["h-pill","h-status"],["p-pill","p-status"]]) { pill(p, i.haster === 3 ? "siste" : i.haster ? "snart" : i.st); $(t).textContent = i.title; }
+  for (const [p, t] of [["h-pill","h-status"],["p-pill","p-status"]]) { pill(p, i.haster === 3 ? "siste" : i.haster || i.st === "venter" ? "snart" : i.st); $(t).textContent = i.title; }
   $("h-card").dataset.haster = $("p-kort").dataset.haster = i.haster || 0;
   $("siste-t").textContent = i.haster === 3 ? "Siste dag for påmelding! Stenger ved midnatt." : i.title + ". " + (i.haster ? "Husk å melde deg på." : "");
   $("siste").dataset.haster = i.haster || 0; visning();
   $("n-info").textContent = e.info || ""; $("n-info-wrap").classList.toggle("hide", !e.info);
   $("n-text").textContent = i.text; $("h-antall").textContent = S.antall;
-  for (const id of ["h-cta","n-cta"]) { const b = $(id); b.textContent = open ? (i.haster === 3 ? "Meld deg på i dag" : "Meld deg på") : i.st === "snart" ? "Åpner " + fd(e.apner) : "Påmeldingen er stengt"; b.classList.toggle("red", open); }
+  for (const id of ["h-cta","n-cta"]) { const b = $(id); b.textContent = open ? (i.haster === 3 ? "Meld deg på i dag" : "Meld deg på") : i.st === "snart" ? "Åpner " + fd(e.apner) : i.title; b.classList.toggle("red", open); b.classList.toggle("hide", i.st === "venter" || id === "h-cta" && i.st === "stengt"); }
   // Påmeldingsskjema
   $("reg-closed").classList.toggle("hide", open || S.done);
   $("reg-form-wrap").classList.toggle("hide", !open || S.done);
@@ -249,6 +252,10 @@ function renderContact() {
   const gen = genKontakt(), hvem = linjer(lanKontakt()) || linjer({ ...gen, gruppe: "" });
   // Sammen med infoen om LANet: kontakten for LANet, eller den generelle når LANet ikke har noen
   document.querySelectorAll(".sporsmal").forEach(n => { n.classList.toggle("hide", !hvem); n.querySelector(".kontakt").innerHTML = hvem; });
+  // Er påmeldingen stengt, står kontakten der skjemaet ellers er, og ikke en gang til i kortet ved siden av
+  const stengt = statusInfo().st === "stengt";
+  if (stengt) $("p-kort").querySelector(".sporsmal").classList.add("hide");
+  $("rc-kontakt").innerHTML = stengt ? hvem : "";
   const tg = S.ev?.telegram || "";
   document.querySelectorAll(".tg").forEach(n => { n.classList.toggle("hide", !tg); if (tg) n.querySelector("a").href = tg; });
   $("kontakt").innerHTML = linjer(gen) || "<span>Spørsmål? Ta kontakt med LAN-Masters.</span>";

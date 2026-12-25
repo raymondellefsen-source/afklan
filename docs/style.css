@@ -50,6 +50,7 @@ header .logo{font-size:26px}
 #h-card[data-haster="1"],#h-card[data-haster="2"],#p-kort[data-haster="1"],#p-kort[data-haster="2"]{border-color:oklch(82% .15 80/.6)}
 #h-card[data-haster="3"],#p-kort[data-haster="3"]{border-color:#e82a2a;box-shadow:0 0 0 2px #e82a2a}
 #h-card:not([data-haster="0"]) #n-text{color:var(--ink);font-size:16px;font-weight:600}
+#h-pill,#p-pill{white-space:normal;max-width:100%;padding-inline:12px;gap:7px}
 .pill.p-plain{color:var(--mut);background:var(--soft);border-color:var(--line)}
 
 /* Hero */

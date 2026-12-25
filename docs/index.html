@@ -198,7 +198,8 @@
   <div>
     <div id="reg-closed" class="card hide">
       <h2 id="rc-title" style="font-size:30px">Påmeldingen er stengt</h2>
-      <p class="muted" id="rc-text">Følg med i info-gruppa for neste LAN.</p>
+      <p class="muted" id="rc-text"></p>
+      <div class="kontakt" id="rc-kontakt"></div>
       <div id="rc-count" class="count" style="justify-content:flex-start"></div>
       <div class="actions" style="margin-top:18px"><a class="btn" href="#lan">Se alle LAN</a></div>
     </div>
@@ -425,7 +426,7 @@
       <div class="cols">
         <form id="signup" class="panel" data-seen="alle" data-where="på forsiden og påmeldingssiden">
           <h3>Åpning og pris</h3>
-          <label class="switch-row"><span><strong>Påmeldingen er på</strong><small>Slå av for å stenge med en gang.</small></span><input type="checkbox" class="switch" id="s-open"></label>
+          <label class="switch-row"><span><strong>Påmeldingen er på</strong><small>Må være på for at påmeldingen skal åpne på datoen under. Slå av for å stenge med en gang.</small></span><input type="checkbox" class="switch" id="s-open"></label>
           <div class="f2">
             <label>Påmelding åpner<input id="s-apner" type="date"><span class="hint">Tom = åpen med en gang. Deltakerne ser nedtelling.</span></label>
             <label>Påmeldingsfrist<input id="s-frist" type="date"><span class="hint">Stenger automatisk etter denne dagen.</span></label>
