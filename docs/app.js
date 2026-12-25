@@ -46,14 +46,14 @@ function statusInfo() {
     const n = e.frist ? daysTo(e.frist) : null;
     // Den siste uken blir fristen tydeligere (haster 1), fra tre dager før kommer linjen øverst (2), og siste dag er alt rødt (3)
     const haster = n === null || n > 7 ? 0 : n > 3 ? 1 : n > 0 ? 2 : 3;
-    const when = n === null ? "" : n === 0 ? "Påmeldingen stenger i kveld ved midnatt." : n === 1 ? "Fristen er i morgen, " + fd(e.frist) + "." : "Frist " + fd(e.frist) + ", om " + n + " dager.";
+    const when = n === null ? "" : n === 0 ? "Påmeldingen stenger i kveld ved midnatt." : n === 1 ? "Fristen er i morgen, " + fd(e.frist) + "." : "Frist " + fd(e.frist) + ".";
     const title = haster === 3 ? "Siste dag for påmelding!" : n === 1 ? "Påmeldingen stenger i morgen" : haster ? "Bare " + n + " dager til fristen" : "Påmeldingen er åpen";
     return { st, haster, title, text: when, target: e.frist ? at(e.frist, 1) : null, tlabel: "til påmeldingen stenger" };
   }
-  if (st === "snart") return { st, title: "Påmeldingen åpner " + fd(e.apner), text: "Sett av datoen. Påmeldingen åpner " + (daysTo(e.apner) === 1 ? "i morgen." : "om " + daysTo(e.apner) + " dager."), target: at(e.apner), tlabel: "til påmeldingen åpner" };
+  if (st === "snart") return { st, title: "Påmeldingen åpner " + fd(e.apner), text: "", target: at(e.apner), tlabel: "til påmeldingen åpner" };
   // Slått av, men har ikke vært åpen: si når den åpner. «Stengt» er bare for når fristen er ute, eller admin har stengt den underveis.
   const past = e.frist && today() > e.frist, senere = e.apner && today() < e.apner;
-  if (!past && senere) return { st: "snart", title: "Påmeldingen åpner " + fd(e.apner), text: "Sett av datoen." };
+  if (!past && senere) return { st: "snart", title: "Påmeldingen åpner " + fd(e.apner), text: "" };
   if (!past && !e.apner && !S.antall) return { st: "venter", title: "Påmeldingen er ikke åpnet ennå", text: "Datoen for når den åpner, kommer her." };
   return { st, title: "Påmeldingen er stengt", text: (past ? "Fristen var " + fd(e.frist) + ". " : "") + "Vil du fortsatt være med? Ta kontakt med " + (lanKontakt().navn || genKontakt().navn || "LAN-Masters") + "." };
 }
@@ -233,7 +233,9 @@ function renderEv() {
   $("siste").dataset.haster = i.haster || 0; visning();
   $("n-info").textContent = e.info || ""; $("n-info-wrap").classList.toggle("hide", !e.info);
   $("n-text").textContent = i.text; $("h-antall").textContent = S.antall;
-  for (const id of ["h-cta","n-cta"]) { const b = $(id); b.textContent = open ? (i.haster === 3 ? "Meld deg på i dag" : "Meld deg på") : i.st === "snart" ? "Åpner " + fd(e.apner) : i.title; b.classList.toggle("red", open); b.classList.toggle("hide", i.st === "venter" || id === "h-cta" && i.st === "stengt"); }
+  for (const id of ["h-cta","n-cta"]) { const b = $(id); b.textContent = open ? (i.haster === 3 ? "Meld deg på i dag" : "Meld deg på") : i.st === "snart" ? "Åpner " + fd(e.apner) : i.title; b.classList.toggle("red", open); b.classList.toggle("hide", i.st === "venter" || id === "h-cta" && !open); }
+  // Datoen og nedtellingen skal stå ett sted: på forsiden i kortet, og på påmeldingssiden i boksen der skjemaet kommer
+  $("p-pill").classList.toggle("hide", !open);
   // Påmeldingsskjema
   $("reg-closed").classList.toggle("hide", open || S.done);
   $("reg-form-wrap").classList.toggle("hide", !open || S.done);
