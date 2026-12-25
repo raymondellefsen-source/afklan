@@ -21,7 +21,7 @@ const KOLONNER = ['ID', 'Registrert', 'Navn', 'Alder', 'Mobil', 'Utstyr', 'Fores
   'Foresatt mobil', 'Info', 'Betalt', 'Vask godkjent', 'Kommentar', 'Møtt'];
 const TZ = 'Europe/Oslo';
 // Nettsiden sier fra i admin når denne er lavere enn den trenger (SERVER i docs/app.js). Øk begge når nettsiden trenger ny kode her.
-const VERSJON = 4;
+const VERSJON = 5;
 
 function doGet(e) {
   const a = (e && e.parameter && e.parameter.a) || 'public';
@@ -217,7 +217,7 @@ function idag() {
 /** Påmeldingsstatus: 'apen', 'snart', 'stengt' eller 'fullt'. */
 function status(ev, antall) {
   const d = idag();
-  if (!ev.open) return 'stengt';
+  if (!ev.open || (ev.fra && d > (ev.til || ev.fra))) return 'stengt';
   if (ev.apner && d < ev.apner) return 'snart';
   if (ev.frist && d > ev.frist) return 'stengt';
   if (ev.maks && antall >= ev.maks) return 'fullt';
@@ -302,10 +302,12 @@ function registrer(d, admin) {
 function sjekkKode(kode) {
   const cache = CacheService.getScriptCache();
   const feil = Number(cache.get('feilkoder') || 0);
-  if (feil >= 20) throw new Error('For mange feil forsøk. Prøv igjen om 10 minutter.');
   sikreRedaktorkode();
   const ev = lesInnstillinger();
   const k = String(kode || '');
+  // En lang redaktørkode virker alltid, så ingen kan stenge redaktøren ute ved å gjette. Den er for lang til å gjettes.
+  if (k && k === ev._redaktor && k !== ev._kode && k.length >= 12) return 'redaktor';
+  if (feil >= 60) throw new Error('For mange feil forsøk. Prøv igjen om 10 minutter.');
   if (k && k === ev._redaktor && k !== ev._kode) return 'redaktor';
   if (k && k === ev._kode) return 'admin';
   cache.put('feilkoder', String(feil + 1), 600);

@@ -1,6 +1,6 @@
 // Bordoppsett og turneringer (admin), og visning av publiserte turneringer.
 (() => {
-const { api, S, $, esc, toast, ask, copy, parseAgenda, phase, at, lastScript } = window.AFK;
+const { api, S, $, esc, toast, ask, copy, parseAgenda, phase, at, lastScript, kort } = window.AFK;
 const uid = () => Math.random().toString(36).slice(2, 9);
 const clone = o => JSON.parse(JSON.stringify(o));
 const r1 = n => Math.round(n * 10) / 10;
@@ -283,6 +283,24 @@ function table(t) {
   return rows.sort((a, b) => b.p - a.p || b.v - a.v || a.t - b.t || a.n.localeCompare(b.n, "no"));
 }
 
+/** Turneringer kan vises for alle, så påmeldte får korte navn som på deltakerlista. Er to like, får de flere bokstaver av etternavnet. */
+function korteNavn() {
+  const alle = [...new Set((S.adm?.deltakere || []).map(p => p.navn))], ut = new Map();
+  for (const n of alle) {
+    const d = n.split(/\s+/).filter(Boolean), e = d[d.length - 1];
+    let k = kort(n);
+    if (d.length > 1) for (let i = 2; i <= e.length && alle.some(x => x !== n && passerKort(k, x)); i++) k = d[0] + " " + e.slice(0, i) + ".";
+    ut.set(n, k);
+  }
+  return ut;
+}
+// Kan det korte navnet «Ola N.» være «Ola Nordmann»?
+function passerKort(k, fullt) {
+  const d = fullt.split(/\s+/).filter(Boolean), m = k.match(/^(\S+) (\S+)\.$/);
+  return k === fullt || !!m && d.length > 1 && d[0] === m[1] && d[d.length - 1].startsWith(m[2]);
+}
+function forkort(names) { const k = korteNavn(); return names.map(n => k.get(n) || n); }
+
 function tourHtml(t, edit) {
   let h = "";
   if (t.type === "utslag") {
@@ -338,12 +356,12 @@ function renderTur() {
 }
 
 $("tu-fill").addEventListener("click", () => {
-  const n = (S.adm?.deltakere || []).filter(p => p.betalt).map(p => p.navn);
+  const n = forkort((S.adm?.deltakere || []).filter(p => p.betalt).map(p => p.navn));
   $("tu-names").value = n.join("\n"); if (!n.length) toast("Ingen betalte deltakere ennå.");
 });
 $("tu-new").addEventListener("submit", e => {
   e.preventDefault();
-  let names = [...new Set($("tu-names").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean))].slice(0, 64);
+  let names = [...new Set(forkort($("tu-names").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean)))].slice(0, 64);
   const navn = $("tu-navn").value.trim();
   if (!navn) { $("tu-msg").textContent = "Skriv inn navnet på spillet."; return; }
   if (names.length < 2) { $("tu-msg").textContent = "Det må være minst to deltakere eller lag."; return; }
@@ -361,7 +379,7 @@ $("tu-view").addEventListener("click", async e => {
   if (e.target.id === "tu-reset" && await ask("Nullstille resultatene?", "Alle vinnere i " + t.navn + " fjernes.")) { t.res = {}; renderTur(); saveTur(true); }
   if (e.target.id === "tu-del" && await ask("Slette " + t.navn + "?", "Turneringen og alle resultater slettes.")) { T.list = T.list.filter(x => x !== t); T.cur = T.list[0]?.id || null; renderTur(); saveTur(true); }
 });
-$("tu-view").addEventListener("change", e => { if (e.target.id === "tu-pub") { const t = T.list.find(x => x.id === T.cur); t.publisert = e.target.checked; renderTur(); saveTur(true); } });
+$("tu-view").addEventListener("change", e => { if (e.target.id === "tu-pub") { const t = T.list.find(x => x.id === T.cur); t.publisert = e.target.checked; if (t.publisert) t.names = forkort(t.names); renderTur(); saveTur(true); } });
 
 
 /* =================== LYKKEHJUL (felles tegning) =================== */
@@ -449,7 +467,7 @@ function candidates() {
   const k = $("w-kilde").value;
   let n = k === "egen" ? $("w-egen").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean) : people().filter(p => k === "alle" || (k === "mott" ? p.mott : p.betalt)).map(p => p.navn);
   n = [...new Set(n)];
-  if ($("w-uten").checked) { const won = new Set(P.d.liste.map(p => p.vinner).filter(Boolean)); n = n.filter(x => !won.has(x)); }
+  if ($("w-uten").checked) { const won = new Set(P.d.liste.map(p => p.vinner).filter(Boolean)); n = n.filter(x => ![...won].some(w => passerKort(w, x))); }
   return n.filter(x => !P.skip.has(x)).slice(0, 80);
 }
 function renderPrem() {

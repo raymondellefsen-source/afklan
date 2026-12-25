@@ -1,6 +1,6 @@
 // Ferdige meldinger til Telegram, med banner. Ingen bot: admin deler selv fra mobilen, eller kopierer på PC.
 (() => {
-const { api, S, $, esc, toast, copy, parseAgenda, today, range, fd, daysTo, rules, PACK, lanKontakt, genKontakt, SERVER, sortKey } = window.AFK;
+const { api, S, $, esc, toast, copy, parseAgenda, today, range, fd, daysTo, rules, PACK, lanKontakt, genKontakt, SERVER, sortKey, hvemKan } = window.AFK;
 const BILDE = "banner.jpg"; // logo og gaming-tilbehør. Overskriften tegnes oppå, så dato og tekst kan endres
 const side = h => location.href.split("#")[0] + (h || "");
 
@@ -20,8 +20,7 @@ const kontakt = () => { const p = person(lanKontakt()) || person(genKontakt()); 
 const gruppa = () => S.ev.telegram ? "💬 Telegram-gruppa for LANet: " + S.ev.telegram : "";
 const generell = () => { const k = genKontakt(), p = [person(k), k.epost].filter(Boolean).join(", "); return p ? "✉️ Kontakt: " + p : ""; };
 const frist = () => S.ev.frist ? "⏰ Påmeldingsfrist: " + fd(S.ev.frist) : "";
-// På våren må deltakerne ha vært på minst én camp. På høsten kan alle i BUK-alder være med.
-const hvem = () => "⚠️ LANet er for dem som er i BUK-alder." + (/^\d+-0[1-6]/.test(S.ev.fra) ? " På vår-LANet må du ha vært på minst én camp." : "");
+const hvem = () => "⚠️ Hvem kan bli med? " + hvemKan();
 const T = (...l) => l.filter(x => x !== "").join("\n").replace(/\n{3,}/g, "\n\n").trim();
 const LUFT = "\n";
 const DEL = "Deltakere", FOR = "Foreldre", MAS = "LAN-Masters";

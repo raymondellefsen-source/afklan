@@ -1,6 +1,6 @@
 // Admin: skjemaer med «Ikke lagret ennå», forberedelser, pengeoversikt, utskrift, avslutning og erfaringer.
 (() => {
-const { KODE, TG, erRed, TEKSTER, RULES, rules, dateTile, lastScript, api, S, $, esc, toast, ask, copy, SERVER, apply, render, loadAdmin, phase, today, span, range, fd, sortKey } = window.AFK;
+const { huskKode, TG, erRed, TEKSTER, RULES, rules, dateTile, lastScript, api, S, $, esc, toast, ask, copy, SERVER, apply, render, loadAdmin, phase, today, span, range, fd, sortKey } = window.AFK;
 const kr = n => (n < 0 ? "− " : "") + Math.abs(n).toLocaleString("no-NO") + " kr";
 const linjer = t => String(t || "").split(/\r?\n/).map(x => x.trim()).filter(Boolean);
 const get = async key => (await api("dataGet", { kode: S.kode, key })).verdi;
@@ -94,7 +94,8 @@ function renderBryter() {
   $("s-open-t").textContent = pa && S.status === "apen" ? "Påmeldingen er åpen" : "Åpne med en gang";
   $("s-open-h").textContent = pa ? "Slå av for å stenge." : "Trenger ingen dato.";
   const n = $("s-status"); n.classList.toggle("ok", !ute && (pa || senere));
-  n.innerHTML = ute ? "<b>Stengt:</b> Fristen var " + fd(frist) + "."
+  n.innerHTML = phase() === "ingen" && S.ev.fra ? "<b>Stengt:</b> LANet er over."
+    : ute ? "<b>Stengt:</b> Fristen var " + fd(frist) + "."
     : pa ? "<b>" + (S.status === "apen" ? "Åpen nå" : "Åpner med en gang du lagrer") + "</b>" + (frist ? ", til og med " + fd(frist) : "") + "." + (senere ? " Datoen " + fd(apner) + " brukes ikke." : "")
     : senere ? "<b>Åpner av seg selv " + fd(apner) + ".</b> Ingen kan melde seg på før det. Fjern datoen hvis den ikke skal åpne."
     : S.status === "apen" ? "<b>Stenger med en gang du lagrer.</b>" : "<b>Ikke åpen.</b> Velg en dato, eller slå på bryteren.";
@@ -160,7 +161,7 @@ $("g-hent").addEventListener("click", async () => {
 });
 
 /* ---------- Forberedelser ---------- */
-const SJEKK = ["Dato, sted, pris og program er lagt inn", "Dal Gård er bestilt", "LAN-Masters er på plass, og oppgavene er fordelt", "Påmeldingen er åpnet og delt i info-gruppene", "Mat er planlagt, og allergiene er sjekket", "Premiene er kjøpt og lagt inn", "Bordoppsettet er tegnet, og alle har plass", "Internett, svitsjer og kabler er testet", "Strøm og skjøteledninger er sjekket", "Romfordeling og brannrutiner er klare", "Storskjermen er testet på prosjektoren eller TV-en", "Deltakerliste og QR-plakat er skrevet ut", "Foreldrene har fått beskjed om vask og henting", "Vipps-kassen er sjekket"];
+const SJEKK = ["Dato, sted, pris og program er lagt inn", "Dal Gård er bestilt", "LAN-Masters er på plass, og oppgavene er fordelt", "Påmeldingen er åpnet og delt i Telegram", "Mat er planlagt, og allergiene er sjekket", "Premiene er kjøpt og lagt inn", "Bordoppsettet er tegnet, og alle har plass", "Internett, svitsjer og kabler er testet", "Strøm og skjøteledninger er sjekket", "Romfordeling og brannrutiner er klare", "Storskjermen er testet på prosjektoren eller TV-en", "Deltakerliste og QR-plakat er skrevet ut", "Foreldrene har fått beskjed om vask og henting", "Vipps-kassen er sjekket"];
 let sjekk = null;
 const std = () => SJEKK.map(t => ({ t, ok: false }));
 const listText = l => l.map(x => x.t).join("\n");
@@ -385,7 +386,7 @@ $("codes").addEventListener("submit", async e => {
   if (!await ask("Bytte " + (a && r ? "begge kodene" : a ? "admin-koden" : "redaktørkoden") + "?", (a ? "LAN-Masters må logge inn med den nye admin-koden. " : "") + (r ? "Skriv ned redaktørkoden. Mister du den, finner du den i fanen «Innstillinger» i regnearket." : ""))) return;
   try {
     await api("koder", { kode: S.kode, admin: a, redaktor: r });
-    if (r) { S.kode = r; try { sessionStorage.setItem(KODE, r); } catch {} }
+    if (r) { S.kode = r; huskKode(r); }
     if (a) { S.adm.adminKode = a; visKode(); }
     $("codes").reset(); $("k-msg").textContent = "Koden er byttet.";
   } catch (err) { $("k-msg").textContent = err.message; }

@@ -528,3 +528,15 @@ body.tvmode .adm-bar,body.tvmode .siste{display:none!important}
 .mer dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 20px;margin:0 0 10px}.mer dl div{display:flex;gap:8px}.mer dt{flex:0 0 84px;color:var(--mut)}.mer dd{margin:0;overflow-wrap:anywhere}
 .stats.tett{grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px}.stats.tett div{padding:8px 12px}.stats.tett b{font-size:19px}.stats.tett small{display:block;font-size:12.5px;line-height:1.3}
 @media(max-width:600px){.bred{display:none}.delt-panel{padding:4px 8px}.delt th,.delt td{padding-inline:3px}.delt th:not(:first-child):not(.bred),.delt td:has(.kryss){width:50px}.stats.tett{grid-template-columns:repeat(4,1fr);gap:6px}.stats.tett div{padding:7px 8px}.stats.tett b{font-size:16px}.stats.tett small{font-size:11.5px}}
+
+/* Til dataene er hentet */
+.laste{text-align:center}.laste p{margin:0}.laste button{margin-top:14px}
+.laste-side{display:none;padding-block:44px}
+body:not(.laster) #h-wait{display:none}
+body.laster:has(#v-lan:not(.hide),#v-pamelding:not(.hide),#v-deltakere:not(.hide),#v-turneringer:not(.hide)) .laste-side{display:block}
+body.laster :is(#v-lan,#v-pamelding,#v-deltakere,#v-turneringer){display:none}
+
+/* Husk å betale: vises på enheten der påmeldingen ble gjort */
+.betal{text-align:center}.betal p{margin:0 0 12px}.betal button{margin-top:10px}
+.betal.card{margin-bottom:16px}
+#h-card .betal{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
