@@ -19,6 +19,8 @@ Adressen er `/#admin`. Deltakersiden skal ikke ha noen lenke dit. Det finnes to 
 
 `Code.gs` sjekker rollen selv (`BARE_REDAKTOR`, `REDAKTOR_FELT` og `krevRedaktor`). Klassen `red-only` på nettsiden er bare for oversiktens skyld. Skriv aldri kodene i repoet.
 
+Når noen er logget inn, vises forsiden øverst på adminsiden, og deltakersidene får en linje tilbake til admin (`visning()` i `docs/app.js`). Andre ser ingen av delene.
+
 ## Data
 Regnearket har disse fanene:
 - **Deltakere** – én rad per påmelding. Møtt, betalt og vask kan krysses av her eller på admin-siden.

@@ -283,13 +283,27 @@ function renderAdmin() {
   $("l-rows").innerHTML = TL.length ? TL.sort((a,b) => sortKey(a) > sortKey(b) ? -1 : 1).map(l => "<tr><td><b>" + esc(l.navn) + "</b></td><td>" + esc(span(l.fra, l.til, l.periode)) + "</td><td>" + esc(l.sted) + "</td><td>" + esc(l.deltakere) + '</td><td><div class="actions"><button class="sm" data-ledit="' + esc(l.id) + '">Endre</button>' + (erRed() ? '<button class="sm" data-ldel="' + esc(l.id) + '">Slett</button>' : "") + '</div></td></tr>').join("") : '<tr><td colspan="5" class="muted">Ingen LAN lagt inn.</td></tr>';
   window.AFK_A?.render(); window.AFK_M?.render();
 }
-function render() { renderTexts(); renderEv(); renderContact(); renderLan(); renderList(); renderAdmin(); window.AFK_T?.renderPublic(); }
+function render() { renderTexts(); renderEv(); renderContact(); renderLan(); renderList(); renderAdmin(); visning(); window.AFK_T?.renderPublic(); }
 function apply(j) { if (j.tekster) S.tx = j.tekster; if (j.turneringer) S.tur = j.turneringer; if (j.premier) S.prem = j.premier; if (!S.adm || j.versjon) S.versjon = j.versjon || 0; if (j.naa) S.skew = j.naa - Date.now(); if (j.ev) S.ev = j.ev; if (j.lan && !(S.adm && j.naa)) S.lan = j.lan; if (S.adm && j.naa && j.ev) S.ev.ansvarlige = S.adm.ev.ansvarlige; if (j.deltakere && !j.ok) S.pub = j.deltakere; if (j.antall != null) S.antall = j.antall; S.status = S.ev ? calcStatus(S.ev, S.antall) : "stengt"; S.loaded = true; }
 
+// Den som er logget inn, ser forsiden øverst på adminsiden, og en linje tilbake til admin på deltakersidene. Andre ser ingen av delene.
+let side = "", forside = true;
+try { forside = localStorage.getItem("afk-forside") !== "skjul"; } catch {}
+function visning() {
+  const inne = !!S.adm, admin = side === "admin";
+  $("adm-bar").classList.toggle("hide", !inne || admin || side === "skjerm");
+  $("pub-mark").classList.toggle("hide", !inne || !admin);
+  $("v-hjem").classList.toggle("hide", !(side === "hjem" || inne && admin && forside));
+  $("v-hjem").classList.toggle("i-admin", inne && admin);
+  $("pub-hint").textContent = forside ? "Slik ser forsiden ut for alle som åpner nettsiden. Admindelen ligger under." : "Forsiden er skjult her. Deltakerne ser den som vanlig.";
+  $("pub-vis").textContent = forside ? "Skjul forsiden" : "Vis forsiden"; $("pub-vis").setAttribute("aria-expanded", forside);
+  $("pub-ned").classList.toggle("hide", !forside);
+}
 function view() {
   const v = location.hash.slice(1) || "hjem";
   const ok = ["hjem","lan","pamelding","info","deltakere","admin","turneringer","skjerm"].includes(v) ? v : "hjem";
   document.querySelectorAll(".view").forEach(x => x.classList.toggle("hide", x.id !== "v-" + ok));
+  side = ok; visning();
   $("top").classList.toggle("hide", ok === "hjem" || ok === "skjerm");
   document.body.classList.toggle("tvmode", ok === "skjerm");
   if (ok !== "pamelding") S.done = false;
@@ -335,6 +349,8 @@ $("login").addEventListener("submit", async x => {
 });
 $("logout").addEventListener("click", () => { S.adm = null; S.kode = ""; try { sessionStorage.removeItem("afk-kode") } catch {} render(); });
 document.querySelector(".admin-nav").addEventListener("click", x => { const t = x.target.closest("[data-t]")?.dataset.t; if (t) { S.tab = t; renderAdmin(); x.target.closest("[data-t]").scrollIntoView({ block: "nearest", inline: "nearest" }); } });
+$("pub-vis").addEventListener("click", () => { forside = !forside; try { localStorage.setItem("afk-forside", forside ? "vis" : "skjul"); } catch {} visning(); });
+$("pub-ned").addEventListener("click", () => $("v-admin").scrollIntoView({ behavior: "smooth" }));
 $("a-sok").addEventListener("input", renderAdmin);
 $("a-rows").addEventListener("change", async x => {
   const c = x.target; if (!c.dataset.id) return;

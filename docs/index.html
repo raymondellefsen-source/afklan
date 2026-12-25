@@ -11,6 +11,8 @@
 </head>
 <body>
 <div class="demo hide" id="demo">Demomodus: påmeldinger lagres ikke, og deltakerne er eksempler.</div>
+<!-- Bare for den som er logget inn i admin (visning() i app.js) -->
+<div class="adm-bar hide" id="adm-bar" role="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span><b>Slik ser deltakerne siden.</b> Bare admin ser denne linjen.</span><a class="btn sm" href="#admin">Til admin</a></div>
 <header id="top" class="hide">
   <div class="wrap">
     <a class="logo" href="#hjem" aria-label="AFK LAN, til forsiden"><img src="afk-logo.png" alt="AFK"><span>LAN</span></a>
@@ -19,6 +21,8 @@
 </header>
 
 <main>
+<!-- Forsiden vises over admindelen når admin er logget inn -->
+<div class="wrap pub-mark hide" id="pub-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><div><strong>Synlig for alle</strong><small id="pub-hint"></small></div><div class="actions"><button type="button" class="sm" id="pub-vis"></button><button type="button" class="sm" id="pub-ned">Til admindelen ↓</button></div></div>
 <!-- FORSIDE -->
 <div id="v-hjem" class="view"><div class="wrap page">
   <section class="box home-top" id="home-top">
@@ -257,7 +261,7 @@
     <p class="hint" style="margin-bottom:0">For LAN-Masters. Spør redaktøren hvis du ikke har koden.</p>
   </div>
   <div id="a-panel" class="hide">
-    <div class="admin-top"><h2>Admin <small class="role" id="a-role"></small></h2><div class="actions"><a class="btn sm" href="#hjem">Se forsiden</a><button class="sm" id="logout">Logg ut</button></div>
+    <div class="admin-top"><h2>Admin <small class="role" id="a-role"></small></h2><div class="actions"><a class="btn sm" href="#hjem">Se siden som deltaker</a><button class="sm" id="logout">Logg ut</button></div>
       <p class="seen-key" id="seen-key"><span>Strekene viser hvem som ser det du legger inn:</span></p></div>
     <div id="old-server" class="note warn hide" role="status">
       <strong>Apps Script må oppdateres</strong>
