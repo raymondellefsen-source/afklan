@@ -180,23 +180,19 @@ function renderTexts() {
   $("rules").innerHTML = $("rules-decl").innerHTML = rules().map(r => "<li>" + esc(r) + "</li>").join("");
 }
 $("year").textContent = new Date().getFullYear();
-// Alt i admin er merket med hvem som ser det: strek i kanten og en linje øverst. Et panel uten eget merke får «Bare admin» av seg selv,
-// og et merke med data-hele gjelder for alt i fanen.
+// Merker det som vises utenfor admin: strek i kanten og en linje om hvem som ser det. Uten merke ser bare admin det.
 const SEEN = {
-  admin: ["Bare admin", '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'],
   alle: ["Synlig for alle", '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'],
   skjerm: ["Storskjermen", '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>'],
   redaktor: ["Bare redaktøren", '<circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3 21 2M16 7l3 3"/>']
 };
 const seenTag = (kind, html) => '<span class="seen-tag seen-' + kind + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + SEEN[kind][1] + "</svg><span>" + html + "</span></span>";
-document.querySelectorAll("#a-panel p[data-hele]").forEach(n => n.parentNode.classList.add("bare-" + n.dataset.seen));
-document.querySelectorAll('#a-panel [id^="t-"]:not(.bare-admin):not(.bare-redaktor) .panel:not([data-seen])').forEach(n => { n.dataset.seen = "admin"; n.dataset.where = "Deltakerne ser ikke dette."; });
 document.querySelectorAll("[data-seen]").forEach(n => {
   const k = n.dataset.seen; n.classList.add("seen", "seen-" + k);
   if (n.tagName === "P") n.innerHTML = seenTag(k, n.innerHTML);
   else n.insertAdjacentHTML("afterbegin", seenTag(k, "<b>" + SEEN[k][0] + "</b> " + n.dataset.where));
 });
-$("seen-key").insertAdjacentHTML("beforeend", Object.keys(SEEN).map(k => seenTag(k, "<b>" + SEEN[k][0] + "</b>")).join(""));
+$("seen-key").insertAdjacentHTML("beforeend", Object.keys(SEEN).map(k => seenTag(k, "<b>" + SEEN[k][0] + "</b>")).join("") + "<span>Uten merke: bare admin</span>");
 $("s-pakkeliste").placeholder = "Tomt = standardlista:\n" + PACK.join("\n");
 
 /* ---------- Visning ---------- */
@@ -274,12 +270,13 @@ const MND = M.map(m => m.slice(0, 3));
 const dateTile = fra => { const x = dp(fra); return "<b>" + x.d + "</b><span>" + MND[x.m-1] + "</span>"; };
 // Kontakten for ett LAN (Innstillinger, tømmes når LANet avsluttes) og den generelle, som står hele året.
 // Det generelle navnet og nummeret ligger sammen med tekstene på siden (gnavn, gtlf), for det er bare redaktøren som endrer dem.
+// LAN-kontakten er også den ansvarlige. «ansvarlige» i arket får samme navn når det lagres (admin.js), for det er det som følger med til Erfaringer.
 const lanKontakt = () => ({ navn: S.ev?.kontaktnavn || "", tlf: S.ev?.kontakttlf || "" });
 const genKontakt = () => ({ navn: S.tx.gnavn || "", tlf: S.tx.gtlf || "", epost: S.ev?.kontaktepost || "", gruppe: /^https:\/\//i.test(S.ev?.gruppe || "") ? S.ev.gruppe : "" });
 function renderContact() {
   const a = (href, txt, extra) => '<a href="' + esc(href) + '"' + (extra || "") + ">" + esc(txt) + "</a>";
   const linjer = k => [k.navn && "<span>" + esc(k.navn) + "</span>", k.tlf && a("tel:" + String(k.tlf).replace(/[^\d+]/g, ""), k.tlf), k.epost && a("mailto:" + k.epost, k.epost), k.gruppe && a(k.gruppe, "Info-gruppa", ' target="_blank" rel="noopener"')].filter(Boolean).join("");
-  const gen = genKontakt(), hvem = linjer(lanKontakt()) || linjer({ ...gen, gruppe: "" });
+  const gen = genKontakt(), lan = lanKontakt(), hvem = linjer({ ...lan, navn: lan.navn && lan.navn + " (ansvarlig)" }) || linjer({ ...gen, gruppe: "" });
   // Sammen med infoen om LANet: kontakten for LANet, eller den generelle når LANet ikke har noen
   document.querySelectorAll(".sporsmal").forEach(n => { n.classList.toggle("hide", !hvem); n.querySelector(".kontakt").innerHTML = hvem; });
   // Er påmeldingen stengt, står kontakten der skjemaet ellers er, og ikke en gang til i kortet ved siden av
@@ -324,7 +321,10 @@ function renderAdmin() {
   const q = $("a-sok").value.toLowerCase();
   document.querySelectorAll(".chips button").forEach(c => c.classList.toggle("on", c.dataset.f === S.filter));
   const rows = P.filter(p => p.navn.toLowerCase().includes(q) && ({ alle: true, betalt: p.betalt, ikke: !p.betalt, mott: p.mott, ikkemott: !p.mott, u18: p.alder === "Under 18" })[S.filter]);
-  $("a-rows").innerHTML = rows.length ? rows.map(p => '<tr class="' + (p.betalt ? "" : "unpaid") + '"><td class="ser-alle">' + esc(kort(p.navn)) + '</td><td class="ser-admin"><b>' + esc(p.navn) + "</b><br><span class=muted>" + esc(p.utstyr) + "</span></td><td>" + esc(p.alder) + "</td><td>" + esc(p.tlf) + "</td><td>" + esc(p.fnavn) + "<br><span class=muted>" + esc(p.ftlf) + "</span></td><td>" + esc(p.info) + (p.kommentar ? "<br><span class=muted>" + esc(p.kommentar) + "</span>" : "") + '</td><td><input type="checkbox" aria-label="Har møtt" data-id="' + esc(p.id) + '" data-k="mott"' + (p.mott ? " checked" : "") + '></td><td><input type="checkbox" aria-label="Betalt" data-id="' + esc(p.id) + '" data-k="betalt"' + (p.betalt ? " checked" : "") + '></td><td><input type="checkbox" aria-label="Vask godkjent" data-id="' + esc(p.id) + '" data-k="vask"' + (p.vask ? " checked" : "") + '></td><td><div class="actions"><button class="sm" data-endre="' + esc(p.id) + '">Endre</button><button class="sm" data-del="' + esc(p.id) + '" data-navn="' + esc(p.navn) + '">Fjern</button></div></td></tr>').join("") : '<tr><td colspan="10" class="muted">Ingen her.</td></tr>';
+  // Én linje per påmeldt. Resten av opplysningene åpnes ved å trykke på navnet.
+  const boks = (p, k, l) => '<td><label class="kryss"><input type="checkbox" aria-label="' + l + ": " + esc(p.navn) + '" data-id="' + esc(p.id) + '" data-k="' + k + '"' + (p[k] ? " checked" : "") + "></label></td>";
+  const mer = p => '<tr class="mer"><td colspan="6"><dl>' + [["Alder", p.alder], ["Utstyr", p.utstyr], ["Mobil", p.tlf], ["Foresatt", [p.fnavn, p.ftlf].filter(Boolean).join(", ")], ["Info", p.info], ["Kommentar", p.kommentar]].filter(x => x[1]).map(([l, v]) => "<div><dt>" + l + "</dt><dd>" + esc(v) + "</dd></div>").join("") + '</dl><div class="actions"><button type="button" class="sm" data-endre="' + esc(p.id) + '">Endre</button><button type="button" class="sm" data-del="' + esc(p.id) + '" data-navn="' + esc(p.navn) + '">Fjern</button></div></td></tr>';
+  $("a-rows").innerHTML = rows.length ? rows.map(p => { const pa = p.id === S.apenDelt; return '<tr class="' + (p.betalt ? "" : "unpaid") + (pa ? " apen" : "") + '"><td><button type="button" class="navn" data-apne="' + esc(p.id) + '" aria-expanded="' + pa + '">' + esc(p.navn) + (p.info || p.kommentar ? ' <span class="har-info">Info</span>' : "") + '</button></td><td class="bred">' + esc(p.alder) + '</td><td class="bred">' + esc(p.tlf) + "</td>" + boks(p, "mott", "Har møtt") + boks(p, "betalt", "Betalt") + boks(p, "vask", "Vask godkjent") + "</tr>" + (pa ? mer(p) : ""); }).join("") : '<tr><td colspan="6" class="muted">Ingen her.</td></tr>';
   const al = P.filter(p => p.info);
   $("allergier").innerHTML = al.length ? al.map(p => "<li><b>" + esc(p.navn) + ":</b> " + esc(p.info) + "</li>").join("") : '<li class="muted">Ingen har skrevet noe.</li>';
   const F = P.filter(p => p.fnavn || p.ftlf);
@@ -430,6 +430,8 @@ function ask(title, text) {
 }
 addEventListener("keydown", e => { if (e.key === "Escape" && !$("modal").classList.contains("hide")) $("mo-no").click(); });
 $("a-rows").addEventListener("click", x => {
+  const n = x.target.closest("[data-apne]");
+  if (n) { const id = n.dataset.apne; S.apenDelt = S.apenDelt === id ? "" : id; renderAdmin(); [...$("a-rows").querySelectorAll("[data-apne]")].find(b => b.dataset.apne === id)?.focus({ preventScroll: true }); return; }
   const id = x.target.dataset.del; if (!id) return;
   ask("Fjerne " + x.target.dataset.navn + "?", "Påmeldingen slettes fra regnearket.").then(async ok => { if (!ok) return; try { await api("delete", { kode:S.kode, id }); await loadAdmin(); toast("Fjernet"); } catch (err) { toast(err.message); } });
 });

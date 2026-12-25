@@ -66,13 +66,23 @@ const saveEv = key => async () => {
     if (!TG.test(ev.telegram)) throw new Error("Lenken til Telegram-gruppa må begynne med https://t.me/");
   }
   if ((ev.info || "").length + (ev.telegram || "").length > 580) throw new Error("«Mer informasjon» er for lang. Kort den ned litt.");
+  // Ansvarlig og kontaktperson er samme person. Et annet navn fra før blir stående til admin har valgt i renderAnsv().
+  if (key === "settings" && (!ev.ansvarlige || ev.ansvarlige === (S.adm.ev.kontaktnavn || ""))) ev.ansvarlige = ev.kontaktnavn;
   const j = await api("settings", { kode: S.kode, ev });
   // En eldre Apps Script-versjon hopper over felt den ikke kjenner. Da skal det ikke stå «Lagret».
   const lost = FELT[key].filter(k => ev[k] && !(k in j.ev));
   S.adm.ev = j.ev; apply({ ev: j.ev });
   if (lost.length) throw new Error("Noe ble ikke lagret, fordi Apps Script må oppdateres. Se beskjeden øverst.");
 };
-watch("settings", "Neste LAN", "neste", $("settings"), FELT.settings.map(k => "s-" + k), saveEv("settings"));
+watch("settings", "Neste LAN", "neste", $("settings"), FELT.settings.map(k => "s-" + k), saveEv("settings")).after = renderAnsv;
+// Står det et annet navn som ansvarlig fra før (eller fra planen), velger admin om det skal brukes. Det har bare vært synlig for admin.
+function renderAnsv() {
+  const g = $("s-ansvarlige").value, n = $("s-kontaktnavn").value.trim();
+  $("ansv-navn").textContent = g; $("ansv-for").classList.toggle("hide", !g || g === n || g === (S.adm?.ev.kontaktnavn || ""));
+}
+const settAnsv = bruk => { if (bruk) $("s-kontaktnavn").value = $("s-ansvarlige").value.slice(0, 80); $("s-ansvarlige").value = ""; check(); renderAnsv(); };
+$("ansv-bruk").addEventListener("click", () => settAnsv(true));
+$("ansv-fjern").addEventListener("click", () => settAnsv(false));
 watch("signup", "Påmelding", "pam", $("signup"), FELT.signup.map(k => "s-" + k), saveEv("signup")).after = renderBryter;
 // En dato åpner alltid påmeldingen av seg selv, og bryteren åpner den med en gang. Arket har bare «open» og «apner», og åpner når open er på
 // og datoen er nådd. Derfor lagres en dato fram i tid alltid med open på, og «åpne nå» setter datoen til i dag.
@@ -190,7 +200,7 @@ function renderHusk() {
   } else {
     const n = dager(e.fra), f = e.frist ? dager(e.frist) : null, igjen = (sjekk || []).filter(x => !x.ok).length;
     if (!e.agenda) add("Programmet er ikke lagt inn.", "neste");
-    if (S.versjon >= SERVER && !e.ansvarlige) add("Ingen er satt opp som ansvarlige.", "neste");
+    if (S.versjon >= SERVER && !e.kontaktnavn) add(e.ansvarlige ? "«" + e.ansvarlige + "» er ansvarlig, men vises ikke for deltakerne ennå." : "Ingen er satt opp som ansvarlig.", "neste");
     if (ph === "kommer") {
       if (!e.open && !(e.apner > today())) add(e.apner ? "Påmeldingen er stengt." : "Påmeldingen er ikke åpen, og har ingen åpningsdato.", "pam");
       else if (S.status === "snart") add("Påmeldingen åpner " + om(dager(e.apner)) + ". Del meldingen «Påmeldingen åpner snart».", "pam");
@@ -230,6 +240,7 @@ $("avslutt").addEventListener("click", async e => {
   if (!await ask("Avslutte " + S.ev.navn + "?", tidlig + (ubet ? ubet + " har ikke betalt. " : "") + "Det tas en sikkerhetskopi først. Så flyttes deltakerne til arkivet uten telefonnumre, foresatte og allergier, og påmeldingen stenges.")) return;
   b.disabled = true; $("avslutt-msg").textContent = "Avslutter …";
   try {
+    if (S.ev.kontaktnavn && !S.adm.ev.ansvarlige) await api("settings", { kode: S.kode, ev: { ansvarlige: S.ev.kontaktnavn } }); // følger med til Erfaringer
     const j = await api("avslutt", { kode: S.kode });
     for (const k of ["settings", "signup", "budget"]) G[k].saved = null;
     lastet = false; await loadAdmin();
@@ -254,7 +265,7 @@ function renderErf() {
   for (const k of Object.keys(G)) if (k.startsWith("erf-")) { if (changed(G[k])) return; delete G[k]; }
   $("erf-list").innerHTML = L.length ? L.map((l, i) => {
     const x = erf[l.id] || {}, f = x.fakta, li = (t, a) => a && a.length ? "<h4>" + t + "</h4><ul class=mini>" + a.map(v => "<li>" + esc(v) + "</li>").join("") + "</ul>" : "";
-    const d = f ? [["Ansvarlige", f.ansvarlige], ["Påmeldt", f.pameldt], ["Har møtt", f.mott], ["Betalt", f.betalt], ["Under 18", f.u18], ["Pris", kr(f.pris)], ["Påmeldingsfrist", fd(f.frist)], ["Mat", f.mat && kr(f.mat)], ["Premier", f.premieutgift && kr(f.premieutgift)], ["Annet", f.annet && kr(f.annet)]] : [["Sted", l.sted], ["Deltakere", l.deltakere]];
+    const d = f ? [["Ansvarlig", f.ansvarlige], ["Påmeldt", f.pameldt], ["Har møtt", f.mott], ["Betalt", f.betalt], ["Under 18", f.u18], ["Pris", kr(f.pris)], ["Påmeldingsfrist", fd(f.frist)], ["Mat", f.mat && kr(f.mat)], ["Premier", f.premieutgift && kr(f.premieutgift)], ["Annet", f.annet && kr(f.annet)]] : [["Sted", l.sted], ["Deltakere", l.deltakere]];
     return '<details class="panel lesson" data-id="' + esc(l.id) + '"' + ((open ? open === l.id : !i) ? " open" : "") + "><summary><b>" + esc(l.navn) + '</b><span class="muted">' + esc(span(l.fra, l.til, l.periode)) + (l.deltakere ? " · " + esc(l.deltakere) + " deltakere" : "") + (x.bra || x.endre ? " · Har notater" : "") + "</span></summary>" +
       '<form id="ef-' + i + '">' + NOTAT.map(([k, t]) => "<label>" + t + '<textarea rows="4" maxlength="1500" id="e-' + k + "-" + i + '"></textarea></label>').join("") + '<div class="actions"><button type="submit" class="red">Lagre notater</button></div></form>' +
       "<h4>Slik var LANet</h4><dl>" + d.filter(v => v[1] || v[1] === 0).map(v => "<dt>" + v[0] + "</dt><dd>" + esc(v[1]) + "</dd>").join("") + "</dl>" +
@@ -342,8 +353,8 @@ $("t-del").addEventListener("click", e => { if (e.target.dataset.papir) { $("pap
 function renderPlaner() {
   const K = S.lan.filter(l => l.status === "kommende").sort((a, b) => sortKey(a) < sortKey(b) ? -1 : 1), ny = S.versjon >= SERVER;
   $("plan-list").innerHTML = K.map(l => {
-    const p = l.plan || {}, mangler = [["dato", l.fra], ["sted", l.sted], ["ansvarlige", p.ansvarlige], ["pris", p.pris || p.pris === 0], ["påmeldingsfrist", p.frist], ["program", p.agenda], ["premier", p.premier]].filter(x => !x[1] && x[1] !== 0).map(x => x[0]);
-    return '<article class="panel planned"><div class="comp-head"><div class="comp-date">' + (l.fra ? dateTile(l.fra) : "<b>?</b><span>dato</span>") + "</div><div><h3>" + esc(l.navn) + "</h3><p>" + esc(span(l.fra, l.til, l.periode)) + (l.sted ? " · " + esc(l.sted) : "") + "</p><p>" + (p.skjult ? "Skjult, bare admin ser det" : "Vises på forsiden") + (p.ansvarlige ? " · Ansvarlige: " + esc(p.ansvarlige) : "") + "</p></div></div>" +
+    const p = l.plan || {}, mangler = [["dato", l.fra], ["sted", l.sted], ["ansvarlig", p.ansvarlige], ["pris", p.pris || p.pris === 0], ["påmeldingsfrist", p.frist], ["program", p.agenda], ["premier", p.premier]].filter(x => !x[1] && x[1] !== 0).map(x => x[0]);
+    return '<article class="panel planned"><div class="comp-head"><div class="comp-date">' + (l.fra ? dateTile(l.fra) : "<b>?</b><span>dato</span>") + "</div><div><h3>" + esc(l.navn) + "</h3><p>" + esc(span(l.fra, l.til, l.periode)) + (l.sted ? " · " + esc(l.sted) : "") + "</p><p>" + (p.skjult ? "Skjult, bare admin ser det" : "Vises på forsiden") + (p.ansvarlige ? " · Ansvarlig: " + esc(p.ansvarlige) : "") + "</p></div></div>" +
       (ny ? '<p class="muted">' + (mangler.length ? "Mangler: " + mangler.join(", ") + "." : "Alt er fylt ut.") + "</p>" + (p.intern ? '<p class="comp-text">' + esc(p.intern) + "</p>" : "") : "") +
       '<div class="actions">' + (ny ? '<button type="button" class="sm red" data-start="' + esc(l.id) + '">Gjør til neste LAN</button>' : "") + '<button type="button" class="sm" data-ledit="' + esc(l.id) + '">Endre</button><button type="button" class="sm" data-ldel="' + esc(l.id) + '">Slett</button></div></article>';
   }).join("");
@@ -441,7 +452,7 @@ window.AFK_A = {
     $("old-server").classList.toggle("hide", !old);
     $("old-what").textContent = (S.versjon ? "" : "bordoppsett, turneringer, premier, program, pakkeliste, «Har møtt», sjekkliste, pengeoversikt, erfaringer, kontaktinformasjon, ") + "planer for kommende LAN, ansvarlige, endring av deltakere, tekster på siden og besøkstall. Skillet mellom redaktør og admin virker heller ikke ennå, så alle med admin-koden ser alt";
     $("private-left").classList.toggle("hide", !(e.til && today() > e.til && S.adm.deltakere.length));
-    renderPrep(); renderSlutt(); renderPenger(); renderBryter(); check();
+    renderPrep(); renderSlutt(); renderPenger(); renderBryter(); renderAnsv(); check();
     if (!lastet) load();
     else if (erf && lanSist !== JSON.stringify(S.lan)) renderErf();
     lanSist = JSON.stringify(S.lan);
