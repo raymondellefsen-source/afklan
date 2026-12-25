@@ -48,9 +48,9 @@ function statusInfo() {
     const haster = n === null || n > 7 ? 0 : n > 3 ? 1 : n > 0 ? 2 : 3;
     const when = n === null ? "" : n === 0 ? "Påmeldingen stenger i kveld ved midnatt." : n === 1 ? "Fristen er i morgen, " + fd(e.frist) + "." : "Frist " + fd(e.frist) + ".";
     const title = haster === 3 ? "Siste dag for påmelding!" : n === 1 ? "Påmeldingen stenger i morgen" : haster ? "Bare " + n + " dager til fristen" : "Påmeldingen er åpen";
-    return { st, haster, title, text: when, target: e.frist ? at(e.frist, 1) : null, tlabel: "til påmeldingen stenger" };
+    return { st, haster, title, text: when, target: e.frist ? at(e.frist, 1) : null, tlabel: "Påmeldingen stenger om" };
   }
-  if (st === "snart") return { st, title: "Påmeldingen åpner " + fd(e.apner), text: "", target: at(e.apner), tlabel: "til påmeldingen åpner" };
+  if (st === "snart") return { st, title: "Påmeldingen åpner " + fd(e.apner), text: "", target: at(e.apner) };
   // Slått av, men har ikke vært åpen: si når den åpner. «Stengt» er bare for når fristen er ute, eller admin har stengt den underveis.
   const past = e.frist && today() > e.frist, senere = e.apner && today() < e.apner;
   if (!past && senere) return { st: "snart", title: "Påmeldingen åpner " + fd(e.apner), text: "" };
@@ -208,7 +208,7 @@ function tick() {
   const i = statusInfo();
   const show = !!i.target && S.loaded && phase() === "kommer";
   $("h-count-wrap").classList.toggle("hide", !show);
-  if (show) { countdown($("h-count"), i.target); $("h-count-label").textContent = i.tlabel; }
+  if (show) { countdown($("h-count"), i.target); $("h-count-label").textContent = i.tlabel || ""; $("h-count-label").classList.toggle("hide", !i.tlabel); }
   const rc = $("rc-count"); rc.classList.toggle("hide", i.st !== "snart" || !i.target);
   if (i.st === "snart" && i.target) countdown(rc, i.target);
 }

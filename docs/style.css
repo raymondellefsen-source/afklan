@@ -357,7 +357,7 @@ body.live .home-top{border:2px solid oklch(55% .14 150)}
 #h-status-wrap,#h-now{margin-top:16px;border-top:1px solid var(--line);padding-top:16px}
 #h-status-wrap .count{justify-content:flex-start;margin-top:14px}
 #h-status-wrap .count div{flex:1;text-align:center;min-width:0;box-shadow:none}
-#h-status-wrap .count-label{margin:8px 0 0}
+#h-status-wrap .count-label{margin:14px 0 0}#h-status-wrap .count-label:not(.hide)+.count{margin-top:6px}
 #h-cta{margin-top:16px;min-height:54px;font-size:17px}
 #n-text{margin:10px 0 0;text-align:center}#n-text:empty{display:none}
 .now-next{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:14px}
