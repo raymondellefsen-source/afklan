@@ -68,7 +68,12 @@ const saveEv = key => async () => {
 };
 watch("settings", "Neste LAN", "neste", $("settings"), FELT.settings.map(k => "s-" + k), saveEv("settings"));
 watch("signup", "Påmelding", "pam", $("signup"), FELT.signup.map(k => "s-" + k), saveEv("signup"));
-watch("site", "Kontaktinformasjon", "side", $("site"), FELT.site.map(k => "s-" + k), saveEv("site"));
+const GEN = ["gnavn", "gtlf"]; // ligger i tekstene på siden, se genKontakt() i app.js
+const medTekster = v => { const u = { ...S.tx }; for (const k in v) if (v[k]) u[k] = v[k]; else delete u[k]; return u; };
+watch("site", "Generell kontakt", "side", $("site"), [...FELT.site, ...GEN].map(k => "s-" + k), async () => {
+  const v = medTekster(Object.fromEntries(GEN.map(k => [k, $("s-" + k).value.trim()])));
+  await saveEv("site")(); await put("tekster", v); S.tx = v;
+});
 
 /* ---------- Forsinket program ---------- */
 // Linjene i programmet som er i dag og ikke har startet. Før kl. 06 regnes natten med til dagen før.
@@ -331,7 +336,7 @@ $("tx-fields").innerHTML = TEKSTER.map(([k, l, d]) => "<label>" + esc(l) + '<tex
 $("tx-regler").placeholder = RULES.join("\n");
 const TXK = [...TEKSTER.map(t => t[0]), "regler"];
 watch("texts", "Tekster på siden", "side", $("texts"), TXK.map(k => "tx-" + k), async () => {
-  const v = {}; for (const k of TXK) { const t = $("tx-" + k).value.trim(); if (t) v[k] = t; }
+  const v = medTekster(Object.fromEntries(TXK.map(k => [k, $("tx-" + k).value.trim()])));
   await put("tekster", v); S.tx = v;
 });
 $("tx-std").addEventListener("click", () => { $("tx-regler").value = RULES.join("\n"); check(); });
@@ -394,7 +399,7 @@ let lanSist = "";
 window.AFK_A = {
   render() {
     const e = S.ev;
-    for (const k of Object.keys(FELT)) fill(k, FELT[k].map(f => e[f]));
+    for (const k of Object.keys(FELT)) fill(k, k === "site" ? [...FELT.site.map(f => e[f]), ...GEN.map(f => S.tx[f] || "")] : FELT[k].map(f => e[f]));
     $("admin-link").value = siteUrl() + "#admin"; visKode();
     fill("texts", TXK.map(k => S.tx[k] || ""));
     $("s-vipps").readOnly = !erRed();
