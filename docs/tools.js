@@ -551,7 +551,7 @@ function tvSlides() {
   }
   return s;
 }
-/** Veggen med logoen, så turneringer og premievinnere etter tur (15 sekunder på hver). Innholdet skaleres så alt får plass. */
+/** Logoen, så turneringer og premievinnere etter tur (15 sekunder på hver). Innholdet skaleres så alt får plass. */
 function tvSlide() {
   const sl = tvSlides(), n = sl.length + 1, box = $("tv-slide"), fit = $("tv-fit");
   if (Date.now() - TV.slideT > 15000) { TV.slide++; TV.slideT = Date.now(); }

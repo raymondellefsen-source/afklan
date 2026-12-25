@@ -10,6 +10,7 @@
   --warn:oklch(82% .15 80);--warnbg:oklch(82% .15 80/.14);
   --bad:oklch(70% .18 27);--badbg:oklch(60% .2 27/.16);
   --off:oklch(72% .01 20);--offbg:oklch(72% .01 20/.12);
+  --glow:radial-gradient(circle at 50% 45%,oklch(33% .1 25),oklch(23% .06 23) 55%,oklch(16% .03 20));
   --r:18px;--shadow:0 1px 2px rgb(0 0 0/.25),0 8px 30px rgb(0 0 0/.25);
 }
 *{box-sizing:border-box;min-width:0}
@@ -213,13 +214,13 @@ label.inline{display:flex;align-items:center;gap:8px;font-size:14px}
 .wheel-win b{display:block;font:italic 400 clamp(28px,7vw,44px) "Archivo Black",sans-serif;color:var(--ink);margin:4px 0}
 .wheel-win span{display:block}
 
-/* Storskjerm: vegg med logoen og navnet under, mørk kolonne med tid, program og kode. Samme oppsett som xzklatring.no. */
+/* Storskjerm: logoen og navnet til venstre, mørk kolonne med tid, program og kode. Samme oppsett som xzklatring.no. */
 body.tvmode{overflow:hidden}
 body.tvmode header,body.tvmode footer,body.tvmode .demo{display:none!important}
 body.tvmode main{padding:0}
 .tv{display:grid;grid-template-columns:minmax(0,1fr) clamp(280px,30vw,640px);height:100vh;background:radial-gradient(circle at 80% 10%,oklch(25% .045 24),oklch(16% .02 20) 60%,oklch(12% .012 20))}
 .tv-hero{display:flex;flex-direction:column;min-height:0;overflow:hidden;background:#fff;color:oklch(20% .02 20);text-align:center}
-.tv-stage{position:relative;flex:1 1 0;min-height:0;overflow:hidden;background:oklch(25% .05 24);clip-path:polygon(0 0,100% 0,100% 94%,0 100%)}
+.tv-stage{position:relative;flex:1 1 0;min-height:0;overflow:hidden;background:var(--glow);clip-path:polygon(0 0,100% 0,100% 94%,0 100%)}
 .tv-stage>svg{display:block;width:100%;height:100%;overflow:visible}
 .tv-text{flex:none;display:flex;flex-direction:column;align-items:center;gap:2vh;padding:2.4vh 4vw 4.2vh}
 .tv-text p{margin:0}
@@ -312,9 +313,8 @@ body.tvmode main{padding:0}
 .page{display:grid;gap:14px;padding-block:14px 8px;max-width:1120px}
 .box{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
 .box h2{font-size:clamp(20px,3vw,26px);margin:0 0 16px}
-.wall{display:block;width:100%;height:auto;clip-path:polygon(0 0,100% 0,100% 93%,0 100%)}
+.wall{background:var(--glow);display:block;width:100%;height:auto;clip-path:polygon(0 0,100% 0,100% 93%,0 100%)}
 .wall-wide{display:none}
-.wall-bg{fill:oklch(25% .05 24)}.wall-plane{fill:oklch(30% .085 25)}.wall-dot{fill:oklch(42% .07 25)}
 .wall-lan{fill:oklch(60% .225 27)}
 .shade{fill:oklch(10% .02 20/.45)}.pale{fill:oklch(93% .006 20)}.ink{fill:oklch(28% .02 20)}.red{fill:var(--red2)}
 .seam{fill:none;stroke:oklch(72% .01 20);stroke-width:3}
