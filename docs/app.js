@@ -155,7 +155,7 @@ document.querySelectorAll("[data-seen]").forEach(n => {
   if (n.tagName === "P") n.innerHTML = seenTag(k, n.innerHTML);
   else n.insertAdjacentHTML("afterbegin", seenTag(k, "<b>" + SEEN[k][0] + "</b> " + n.dataset.where));
 });
-$("seen-key").insertAdjacentHTML("beforeend", Object.keys(SEEN).map(k => seenTag(k, SEEN[k][0])).join("") + "<span>Uten strek: bare admin</span>");
+$("seen-key").insertAdjacentHTML("beforeend", Object.keys(SEEN).map(k => seenTag(k, "<b>" + SEEN[k][0] + "</b>")).join("") + "<span>Uten merke: bare admin</span>");
 $("s-pakkeliste").placeholder = "Tomt = standardlista:\n" + PACK.join("\n");
 
 /* ---------- Visning ---------- */
@@ -292,7 +292,7 @@ try { forside = localStorage.getItem("afk-forside") !== "skjul"; } catch {}
 function visning() {
   const inne = !!S.adm, admin = side === "admin";
   $("adm-bar").classList.toggle("hide", !inne || admin || side === "skjerm");
-  $("pub-mark").classList.toggle("hide", !inne || !admin);
+  for (const i of ["pub-mark", "adm-mark"]) $(i).classList.toggle("hide", !inne || !admin);
   $("v-hjem").classList.toggle("hide", !(side === "hjem" || inne && admin && forside));
   $("v-hjem").classList.toggle("i-admin", inne && admin);
   $("pub-hint").textContent = forside ? "Slik ser forsiden ut for alle som åpner nettsiden. Admindelen ligger under." : "Forsiden er skjult her. Deltakerne ser den som vanlig.";

@@ -22,7 +22,7 @@
 
 <main>
 <!-- Forsiden vises over admindelen når admin er logget inn -->
-<div class="wrap pub-mark hide" id="pub-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><div><strong>Synlig for alle</strong><small id="pub-hint"></small></div><div class="actions"><button type="button" class="sm" id="pub-vis"></button><button type="button" class="sm" id="pub-ned">Til admindelen ↓</button></div></div>
+<div class="pub-mark hide" id="pub-mark"><div class="wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><div><strong>Synlig for alle</strong><small id="pub-hint"></small></div><div class="actions"><button type="button" class="sm" id="pub-vis"></button><button type="button" class="sm" id="pub-ned">Til admindelen ↓</button></div></div></div>
 <!-- FORSIDE -->
 <div id="v-hjem" class="view"><div class="wrap page">
   <section class="box home-top" id="home-top">
@@ -254,7 +254,7 @@
 </div></section></div>
 
 <!-- ADMIN -->
-<div id="v-admin" class="view hide"><section class="band"><div class="wrap">
+<div id="v-admin" class="view hide"><div class="adm-mark hide" id="adm-mark"><div class="wrap"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3z"/></svg><div><strong>Bare for admin</strong><small>Alt herfra og ned vises bare for admin. Deltakerne ser det ikke.</small></div></div></div><section class="band"><div class="wrap">
   <div id="a-login" class="card" style="max-width:440px">
     <h2 style="font-size:28px">Admin</h2>
     <form id="login"><label>Admin-kode<input id="a-pin" type="password" autocomplete="current-password"></label><p class="err" id="a-err" role="alert"></p><button class="red block" type="submit">Logg inn</button></form>
@@ -262,7 +262,7 @@
   </div>
   <div id="a-panel" class="hide">
     <div class="admin-top"><h2>Admin <small class="role" id="a-role"></small></h2><div class="actions"><a class="btn sm" href="#hjem">Se siden som deltaker</a><button class="sm" id="logout">Logg ut</button></div>
-      <p class="seen-key" id="seen-key"><span>Strekene viser hvem som ser det du legger inn:</span></p></div>
+      <p class="seen-key" id="seen-key"><span>Merkene viser hvem som ser det du legger inn:</span></p></div>
     <div id="old-server" class="note warn hide" role="status">
       <strong>Apps Script må oppdateres</strong>
       <p>Regnearket kjører en eldre versjon av koden. Da blir ikke dette lagret: <span id="old-what"></span>.</p>
@@ -297,7 +297,7 @@
 
     <div id="t-del">
       <div class="page-head"><h3>Deltakere</h3><p>Kryss av når noen møter opp, når betalingen er kommet i Vipps, og når vasken er godkjent.</p></div>
-      <p data-seen="alle"><b>Alle</b> ser fornavn, første bokstav i etternavnet og om deltakeren har betalt. Resten ser bare admin.</p>
+      <p data-seen="alle"><b>Synlig for alle</b> er fornavn, første bokstav i etternavnet og om deltakeren har betalt. Resten ser bare admin.</p>
       <div class="stats" id="stats"></div>
       <div class="actions" style="margin-bottom:10px"><input id="a-sok" placeholder="Søk etter navn" style="flex:1 1 220px;max-width:320px">
         <div class="chips" role="group" aria-label="Vis"><button class="sm on" data-f="alle">Alle</button><button class="sm" data-f="ikke">Ikke betalt</button><button class="sm" data-f="betalt">Betalt</button><button class="sm" data-f="mott">Har møtt</button><button class="sm" data-f="ikkemott">Ikke møtt</button><button class="sm" data-f="u18">Under 18</button></div>
@@ -546,7 +546,7 @@
     <div id="t-lan" class="hide">
       <div class="page-head"><h3>Alle LAN</h3><p>Planlegg LAN som kommer, og se dem som har vært. Et nytt LAN trenger bare navn. Resten fyller dere ut underveis.</p></div>
       <div id="plan-list"></div>
-      <form id="lan-form" class="panel">
+      <form id="lan-form" class="panel" data-seen="alle" data-where="på forsiden når LANet er tidligere, eller «Vis på forsiden» er på">
         <h3 id="lf-title">Legg til LAN</h3>
         <input type="hidden" id="l-id">
         <div class="f2">
@@ -623,7 +623,8 @@
     </div>
 
     <div id="t-turn" class="hide">
-      <div class="page-head"><h3>Turnering</h3><p>Lag turneringer med utslag eller gruppespill. Trykk på vinneren i hver kamp. Publiserte turneringer kan deltakerne følge på siden.</p></div>
+      <div class="page-head"><h3>Turnering</h3><p>Lag turneringer med utslag eller gruppespill. Trykk på vinneren i hver kamp. </p></div>
+      <p data-seen="alle"><b>Synlig for alle</b> når «Vis for deltakerne» er slått på for turneringen. Ellers ser bare admin den.</p>
       <div class="actions" style="margin-bottom:12px" id="tu-list"></div>
       <form id="tu-new" class="panel">
         <h3>Ny turnering</h3>
@@ -649,7 +650,7 @@
         <div class="actions"><button class="sm" id="p-msave">Vis beskjeden</button><button class="sm" id="p-mclear">Fjern beskjeden</button></div>
       </div>
 
-      <div class="panel">
+      <div class="panel" data-seen="skjerm" data-where="viser vinnerne du huker av for. Resten ser bare admin.">
         <h3>Premier</h3>
         <div id="p-rows"></div>
         <form id="p-add" class="actions" style="margin-top:12px"><input id="p-navn" maxlength="60" placeholder="Ny premie, f.eks. Gavekort 500 kr" style="flex:1;min-width:200px"><button class="sm" type="submit">Legg til premie</button></form>
@@ -658,7 +659,7 @@
         <datalist id="p-names"></datalist>
       </div>
 
-      <div class="panel">
+      <div class="panel" data-seen="skjerm" data-where="viser trekningen når du huker av for det under.">
         <h3>Lykkehjul</h3>
         <div class="f2">
           <label>Hvem er med i trekningen<select id="w-kilde"><option value="alle">Alle påmeldte</option><option value="mott">Bare de som har møtt</option><option value="betalt">Bare de som har betalt</option><option value="egen">Egen liste</option></select></label>
