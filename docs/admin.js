@@ -1,6 +1,6 @@
 // Admin: skjemaer med «Ikke lagret ennå», forberedelser, pengeoversikt, utskrift, avslutning og erfaringer.
 (() => {
-const { TG, erRed, TEKSTER, RULES, rules, dateTile, lastScript, api, S, $, esc, toast, ask, copy, SERVER, apply, render, loadAdmin, phase, today, span, range, fd, sortKey } = window.AFK;
+const { KODE, TG, erRed, TEKSTER, RULES, rules, dateTile, lastScript, api, S, $, esc, toast, ask, copy, SERVER, apply, render, loadAdmin, phase, today, span, range, fd, sortKey } = window.AFK;
 const kr = n => (n < 0 ? "− " : "") + Math.abs(n).toLocaleString("no-NO") + " kr";
 const linjer = t => String(t || "").split(/\r?\n/).map(x => x.trim()).filter(Boolean);
 const get = async key => (await api("dataGet", { kode: S.kode, key })).verdi;
@@ -356,7 +356,7 @@ $("codes").addEventListener("submit", async e => {
   if (!await ask("Bytte " + (a && r ? "begge kodene" : a ? "admin-koden" : "redaktørkoden") + "?", (a ? "LAN-Masters må logge inn med den nye admin-koden. " : "") + (r ? "Skriv ned redaktørkoden. Mister du den, finner du den i fanen «Innstillinger» i regnearket." : ""))) return;
   try {
     await api("koder", { kode: S.kode, admin: a, redaktor: r });
-    if (r) { S.kode = r; try { sessionStorage.setItem("afk-kode", r); } catch {} }
+    if (r) { S.kode = r; try { sessionStorage.setItem(KODE, r); } catch {} }
     if (a) { S.adm.adminKode = a; visKode(); }
     $("codes").reset(); $("k-msg").textContent = "Koden er byttet.";
   } catch (err) { $("k-msg").textContent = err.message; }

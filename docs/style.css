@@ -142,6 +142,9 @@ td input[type=checkbox]{width:22px;height:22px;min-height:22px;accent-color:var(
 .done{max-width:640px;margin:0 auto;text-align:center}
 .amount{font:400 56px/1.1 "Archivo Black",sans-serif}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;z-index:50;box-shadow:var(--shadow);max-width:calc(100% - 32px)}
+.testbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 18px;padding:10px 16px;background:repeating-linear-gradient(-45deg,#3b1d73 0 14px,#452488 14px 28px);color:#fff;font-size:14px}
+.testbar .actions{display:flex;flex-wrap:wrap;gap:8px}.testbar select{width:auto;min-height:38px;padding:6px 30px 6px 10px;font-size:14px}
+body.test::after{content:"TEST";position:fixed;left:10px;bottom:10px;z-index:60;padding:4px 12px;border-radius:99px;background:#5b32b0;color:#fff;font:700 13px/1.5 Inter,sans-serif;pointer-events:none}
 .demo{background:var(--sec);color:var(--mut);font-size:13px;text-align:center;padding:6px 12px}
 @media(max-width:600px){
   table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}
@@ -225,7 +228,7 @@ label.inline{display:flex;align-items:center;gap:8px;font-size:14px}
 
 /* Storskjerm: logoen og navnet til venstre, mørk kolonne med tid, program og kode. Samme oppsett som xzklatring.no. */
 body.tvmode{overflow:hidden}
-body.tvmode header,body.tvmode footer,body.tvmode .demo{display:none!important}
+body.tvmode header,body.tvmode footer,body.tvmode .demo,body.tvmode .testbar{display:none!important}
 body.tvmode main{padding:0}
 .tv{display:grid;grid-template-columns:minmax(0,1fr) clamp(280px,30vw,640px);height:100vh;background:radial-gradient(circle at 80% 10%,oklch(25% .045 24),oklch(16% .02 20) 60%,oklch(12% .012 20))}
 .tv-hero{display:flex;flex-direction:column;min-height:0;overflow:hidden;background:#fff;color:oklch(20% .02 20);text-align:center}
@@ -464,7 +467,7 @@ table.money .sum td{font-weight:800;border:0;font-size:16px}
 @media print{
   @page{margin:12mm}
   :root{background:#fff;color-scheme:light}body{background:#fff;color:#000}
-  body.printing>*:not(#print-area),header,footer,.demo,.siste,.adm-bar,.pub-mark,#v-hjem.i-admin,.toast,.printing-bord .adm-mark,.printing-bord .admin-top,.printing-bord .admin-nav,.printing-bord .note{display:none!important}
+  body.printing>*:not(#print-area),header,footer,.demo,.testbar,body.test::after,.siste,.adm-bar,.pub-mark,#v-hjem.i-admin,.toast,.printing-bord .adm-mark,.printing-bord .admin-top,.printing-bord .admin-nav,.printing-bord .note{display:none!important}
   body.printing #print-area{display:block}
   #print-area h1{font-size:20pt;margin:0}#print-area p{margin:4px 0 14px}
   #print-area th,#print-area td{color:#000;border-color:#999;font-size:11pt;padding:7px 6px}

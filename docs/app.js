@@ -1,5 +1,8 @@
 (() => {
-const API = (window.AFK_API_URL || "").trim();
+// Testsiden (?test=1) snakker aldri med Apps Script. Den bruker eksempeldataene under, og husker endringene i denne nettleseren.
+const TEST = new URLSearchParams(location.search).get("test") === "1";
+const API = TEST ? "" : (window.AFK_API_URL || "").trim();
+const KODE = TEST ? "afk-test-kode" : "afk-kode"; // egen nøkkel, så den ekte koden aldri brukes på testsiden
 const DEMO = !API;
 const SERVER = 4; // VERSJON i apps-script/Code.gs som nettsiden trenger
 const $ = i => document.getElementById(i);
@@ -70,8 +73,28 @@ function demoPrem() {
   return { liste: (p.liste || []).filter(x => x.vist && x.vinner).map(x => ({ navn: x.navn, vinner: kort(x.vinner) })), melding: p.melding || "",
     trekning: t ? { id: t.id, premie: t.premie, tid: t.tid, widx: t.widx, vinner: kort(t.vinner), kandidater: t.kandidater.map(kort) } : null };
 }
+// Testsiden: les før og skriv etter hvert kall, så storskjermen i en annen fane følger med
+const TESTLAGER = "afk-test-v1";
+function lesTest() {
+  try {
+    const t = JSON.parse(localStorage.getItem(TESTLAGER)); if (!t) return;
+    Object.assign(demoEv, t.ev); Object.assign(demoData, t.data); Object.assign(demoKode, t.kode);
+    demoLan = t.lan; demoP = t.P; demoKopier = t.kopier;
+  } catch {}
+}
+function lagreTest() { try { localStorage.setItem(TESTLAGER, JSON.stringify({ ev: demoEv, data: demoData, kode: demoKode, lan: demoLan, P: demoP, kopier: demoKopier })); } catch {} }
+const testRolle = () => { try { return localStorage.getItem("afk-test-rolle") === "redaktor" ? "redaktor" : "admin"; } catch { return "admin"; } };
+// Flytter datoene, så admin kan se siden slik den er på ulike tidspunkt
+const FASER = { for: [9, 30, 40], apen: [null, 30, 40], siste: [null, 0, 10], stengt: [null, -2, 7], pagar: [null, -7, -1] };
+function testFase(f) {
+  lesTest(); const [apner, frist, fra] = FASER[f];
+  Object.assign(demoEv, { navn: demoEv.navn || "AFK LAN Vår 2027", open: true, apner: apner == null ? "" : plus(apner), frist: plus(frist), fra: plus(fra), til: plus(fra + 2) });
+  if (!demoEv.agenda) demoEv.agenda = AG_STD;
+  lagreTest();
+}
 async function demo(a, b) {
   await new Promise(r => setTimeout(r, 150));
+  if (TEST) lesTest();
   if (a === "besok") return { ok: true };
   const base = () => ({ versjon: SERVER, ev: demoEv, status: calcStatus(demoEv, demoP.length), lan: demoLan });
   if (a === "public") return { ...base(), lan: demoLan.filter(l => !demoData.planer[l.id]?.skjult), tekster: demoData.tekster || {}, turneringer: (demoData.turneringer || []).filter(t => t.publisert), premier: demoPrem(), naa: Date.now(), antall: demoP.length, deltakere: demoP.map(p => ({ navn: kort(p.navn), betalt: p.betalt })) };
@@ -114,7 +137,7 @@ async function api(a, body) {
   return j.ev ? { ...j, ev: delInfo(j.ev) } : j;
 }
 async function kall(a, body) {
-  if (DEMO) return demo(a, body || {});
+  if (DEMO) { const j = await demo(a, body || {}); if (TEST) lagreTest(); return j; }
   let r;
   if (a === "public") r = await fetch(API + "?a=public");
   else r = await fetch(API, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, body: JSON.stringify({ a, ...body }) });
@@ -371,10 +394,10 @@ $("reg").addEventListener("submit", async x => {
 /* ---------- Admin ---------- */
 $("login").addEventListener("submit", async x => {
   x.preventDefault(); S.kode = $("a-pin").value.trim(); $("a-err").textContent = "Logger inn …";
-  try { await loadAdmin(); $("a-pin").value = ""; $("a-err").textContent = ""; try { sessionStorage.setItem("afk-kode", S.kode) } catch {} }
+  try { await loadAdmin(); $("a-pin").value = ""; $("a-err").textContent = ""; try { sessionStorage.setItem(KODE, S.kode) } catch {} }
   catch (err) { S.kode = ""; $("a-err").textContent = err.message; }
 });
-$("logout").addEventListener("click", () => { S.adm = null; S.kode = ""; try { sessionStorage.removeItem("afk-kode") } catch {} render(); });
+$("logout").addEventListener("click", () => { S.adm = null; S.kode = ""; try { sessionStorage.removeItem(KODE) } catch {} render(); });
 document.querySelector(".admin-nav").addEventListener("click", x => { const t = x.target.closest("[data-t]")?.dataset.t; if (t) { S.tab = t; renderAdmin(); x.target.closest("[data-t]").scrollIntoView({ block: "nearest", inline: "nearest" }); } });
 $("pub-vis").addEventListener("click", () => { forside = !forside; try { localStorage.setItem("afk-forside", forside ? "vis" : "skjul"); } catch {} visning(); });
 $("pub-ned").addEventListener("click", () => $("v-admin").scrollIntoView({ behavior: "smooth" }));
@@ -453,11 +476,23 @@ $("backup").addEventListener("click", async x => {
 
 window.AFK_apply = j => { apply(j); render(); };
 const lastScript = src => new Promise((ok, feil) => { if (window.qrcode) return ok(); const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => feil(new Error("Fikk ikke hentet QR-koden. Prøv igjen.")); document.head.append(s); });
-window.AFK = { TG, erRed, lanKontakt, genKontakt, PACK, daysTo, TEKSTER, RULES, rules, sortKey, renderTexts, dateTile, lastScript, at, api, S, $, esc, toast, ask, copy, renderAdmin, parseAgenda, AG_STD, SERVER, DEMO, apply, render, loadAdmin, phase, today, span, range, fd };
+window.AFK = { KODE, TG, erRed, lanKontakt, genKontakt, PACK, daysTo, TEKSTER, RULES, rules, sortKey, renderTexts, dateTile, lastScript, at, api, S, $, esc, toast, ask, copy, renderAdmin, parseAgenda, AG_STD, SERVER, DEMO, apply, render, loadAdmin, phase, today, span, range, fd };
 
 /* ---------- Oppstart ---------- */
-if (DEMO) $("demo").classList.remove("hide");
-try { const k = sessionStorage.getItem("afk-kode"); if (k) { S.kode = k; loadAdmin().catch(() => { S.kode = ""; }); } } catch {}
+if (DEMO && !TEST) $("demo").classList.remove("hide");
+if (TEST) {
+  document.body.classList.add("test"); document.title = "TEST – " + document.title;
+  document.head.insertAdjacentHTML("beforeend", '<meta name="robots" content="noindex">');
+  $("testbar").classList.remove("hide"); $("test-link").classList.add("hide"); $("logout").classList.add("hide");
+  const last = () => location.reload();
+  $("test-fase").addEventListener("change", e => { testFase(e.target.value); last(); });
+  $("test-ny").addEventListener("click", async () => { if (await ask("Starte testsiden på nytt?", "Alt du har prøvd her, byttes ut med eksempeldata. Den ekte siden endres ikke.")) { try { localStorage.removeItem(TESTLAGER); sessionStorage.removeItem(KODE); } catch {} last(); } });
+  $("vipps-link").addEventListener("click", e => { e.preventDefault(); toast("Dette er testsiden, så Vipps åpnes ikke."); });
+  // Eksempeldataene er ikke hemmelige, så den som åpner admin på testsiden, slipper å skrive en kode
+  const inn = () => { if (S.adm || location.hash !== "#admin") return; lesTest(); S.kode = demoKode[testRolle()]; loadAdmin().catch(() => { S.kode = ""; }); };
+  addEventListener("hashchange", inn); inn();
+} else $("test-link").addEventListener("click", () => { try { localStorage.setItem("afk-test-rolle", S.rolle); } catch {} });
+try { const k = !TEST && sessionStorage.getItem(KODE); if (k) { S.kode = k; loadAdmin().catch(() => { S.kode = ""; }); } } catch {}
 addEventListener("hashchange", view);
 view();
 })();
