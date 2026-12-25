@@ -462,9 +462,12 @@ function renderPrem() {
     const t = p.kilde.startsWith("t:"), h = p.kilde === "hjul";
     return '<div class="p-row" data-p="' + p.id + '"><div class="p-top"><b>' + esc(p.navn) + '</b><button class="sm danger" data-pa="del">Slett</button></div>' +
       '<div class="f2"><label>Vinner bestemmes av<select data-pf="kilde">' + src.map(([v, l]) => '<option value="' + esc(v) + '"' + (v === p.kilde ? " selected" : "") + ">" + esc(l) + "</option>").join("") + "</select></label>" +
-      '<label>Vinner<input data-pf="vinner" list="p-names" maxlength="60" value="' + esc(p.vinner || "") + '"' + (t ? ' readonly placeholder="Ikke klart ennå"' : h ? ' placeholder="Trekkes med lykkehjulet"' : ' placeholder="Skriv navnet"') + "></label></div>" +
+      '<label>Vinner<input data-pf="vinner" list="p-names" maxlength="60" value="' + esc(p.vinner || "") + '"' + (t ? ' readonly placeholder="Ikke klart ennå"' : h ? ' placeholder="Trekkes med lykkehjulet"' : ' placeholder="Skriv navnet"') + "></label>" +
+      '<label>Verdi i kr (valgfritt)<input data-pf="verdi" type="number" min="0" inputmode="numeric" value="' + esc(p.verdi || "") + '"></label></div>' +
       '<label class="chk"><input type="checkbox" data-pf="vist"' + (p.vist ? " checked" : "") + "><span>Vis vinneren på storskjermen</span></label></div>";
   }).join("") : '<p class="empty">Ingen premier ennå. Legg til den første under.</p>';
+  const verdi = P.d.liste.reduce((n, p) => n + (+p.verdi || 0), 0);
+  $("p-sum").textContent = P.d.liste.length ? P.d.liste.length + (P.d.liste.length === 1 ? " premie" : " premier") + (verdi ? ", til sammen " + verdi.toLocaleString("no-NO") + " kr" : "") + ". Verdien vises bare i admin." : "";
   const open = P.d.liste.filter(p => p.kilde === "hjul" && !p.vinner), cur = $("w-premie").value;
   $("w-premie").innerHTML = '<option value="">Ingen premie, bare trekning</option>' + open.map(p => '<option value="' + p.id + '">' + esc(p.navn) + "</option>").join("");
   $("w-premie").value = open.some(p => p.id === cur) ? cur : P.noPrize ? "" : open[0]?.id || "";
@@ -476,10 +479,20 @@ $("p-add").addEventListener("submit", e => {
   e.preventDefault(); const n = $("p-navn").value.trim(); if (!n) return;
   P.d.liste.push({ id: uid(), navn: n.slice(0, 60), kilde: "hjul", vinner: "", vist: true }); $("p-navn").value = ""; renderPrem(); savePrem(true);
 });
+// Én premie per linje. «2 Gavekort» blir to premier.
+$("p-bulk").addEventListener("submit", e => {
+  e.preventDefault();
+  for (const l of $("p-bulk-t").value.split(/\r?\n/).map(x => x.trim()).filter(Boolean).slice(0, 60)) {
+    const m = l.match(/^(\d{1,2})\s+(.+)$/);
+    for (let i = 0; i < Math.min(20, m ? +m[1] || 1 : 1); i++) P.d.liste.push({ id: uid(), navn: (m ? m[2] : l).slice(0, 60), kilde: "hjul", vinner: "", vist: true });
+  }
+  $("p-bulk-t").value = ""; renderPrem(); savePrem(true);
+});
 $("p-rows").addEventListener("change", e => {
   const row = e.target.closest("[data-p]"), f = e.target.dataset.pf; if (!row || !f) return;
   const p = P.d.liste.find(x => x.id === row.dataset.p);
-  if (f === "vist") p.vist = e.target.checked; else if (f === "vinner") p.vinner = e.target.value.trim().slice(0, 60);
+  if (f === "verdi") p.verdi = Math.max(0, +e.target.value || 0);
+  else if (f === "vist") p.vist = e.target.checked; else if (f === "vinner") p.vinner = e.target.value.trim().slice(0, 60);
   else { p.kilde = e.target.value; if (!p.kilde.startsWith("t:") && p.vinner && p.kilde === "hjul") p.vinner = ""; syncTour(); }
   renderPrem(); savePrem();
 });

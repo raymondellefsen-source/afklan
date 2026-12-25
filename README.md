@@ -11,12 +11,19 @@ Påmelding, deltakerliste og admin for AFK LAN.
 
 Oppsettet og admin-fanene følger xzklatring.no (repoet `xercize-klatring`), men med AFK LANs farger og uten poengføring.
 
+## Admin
+Adressen er `/#admin`. Deltakersiden skal ikke ha noen lenke dit. Det finnes to koder, og begge står i fanen «Innstillinger» i regnearket:
+- `admin_kode` – LAN-Masters.
+- `redaktor_kode` – bare redaktøren. `Code.gs` lager en tilfeldig kode første gang. Den gir i tillegg tilgang til fanene Nettsiden, Tilgang og Arkiv, Vipps-lenken og sletting av LAN som har vært.
+
+`Code.gs` sjekker rollen selv (`BARE_REDAKTOR`, `REDAKTOR_FELT` og `krevRedaktor`). Klassen `red-only` på nettsiden er bare for oversiktens skyld. Skriv aldri kodene i repoet.
+
 ## Data
 Regnearket har disse fanene:
 - **Deltakere** – én rad per påmelding. Møtt, betalt og vask kan krysses av her eller på admin-siden.
-- **Innstillinger** – neste LAN, påmelding, kontaktinformasjon og admin-koden.
+- **Innstillinger** – neste LAN, påmelding, kontaktinformasjon og de to kodene.
 - **LAN** – tidligere og kommende LAN.
-- **Data** – bordoppsett, turneringer, premier, sjekkliste, pengeoversikt og erfaringer (JSON, ikke rediger for hånd).
+- **Data** – planer for kommende LAN, tekster på siden, bordoppsett, turneringer, premier, sjekkliste, pengeoversikt og erfaringer (JSON, ikke rediger for hånd).
 - **Arkiv** – deltakere fra avsluttede LAN, uten telefonnumre, foresatte og allergier.
 
 ## Når Code.gs endres

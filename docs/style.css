@@ -84,7 +84,7 @@ h3{margin:0 0 8px;font-size:18px}
 
 /* Forms */
 form{display:grid;gap:16px}
-.f2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px}
+.f2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px;align-items:start}
 label{display:grid;gap:6px;font-weight:600;font-size:14px;color:var(--ink)}
 input,select,textarea{font:16px Inter,sans-serif;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-height:48px;width:100%}
 input:focus,select:focus,textarea:focus{border-color:var(--red2);outline:none;box-shadow:0 0 0 3px oklch(52% .2 27/.25)}
@@ -374,7 +374,7 @@ footer{color:var(--mut);font-size:14px;text-align:center}
 footer .wrap{padding-block:20px 28px;display:grid;gap:4px}
 #kontakt{display:flex;flex-wrap:wrap;justify-content:center;gap:0 18px}
 #kontakt>*{padding:8px 0;overflow-wrap:anywhere}
-.foot-end{font-size:13px;margin-top:4px}.foot-end a{display:inline-block;padding:8px 4px}
+.foot-end{font-size:13px;margin-top:4px}
 @media(min-width:760px){
   .page{padding-block:24px 8px;gap:16px}
   .wall-tall{display:none}.wall-wide{display:block}
@@ -409,6 +409,21 @@ form.seen>.seen-tag{margin:0}
 .seen-key{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px 18px;margin:0;color:var(--mut);font-size:13.5px}
 .seen-key .seen-tag{margin:0;padding-left:8px;border-left:4px solid var(--seen)}
 .seen-key .seen-skjerm{border-left-style:double}
+.seen-redaktor{--seen:oklch(76% .15 25)}.seen.seen-redaktor,.seen-key .seen-redaktor{border-left-style:dotted}
+body:not(.redaktor) .red-only,body:not(.redaktor) .seen-key .seen-redaktor{display:none!important}
+.admin-top .role{display:inline-block;margin-left:8px;padding:3px 12px;border-radius:99px;background:var(--sec);color:var(--mut);font:600 13px/1.5 Inter,sans-serif;letter-spacing:0;text-transform:none;vertical-align:middle}
+.role:empty{display:none!important}
+body.redaktor .role{background:var(--badbg);color:oklch(82% .1 27)}
+.admin-nav .red-only{border-bottom:2px dotted oklch(70% .15 25)}
+.todo,.files,.bars{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.todo li,.files li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border-radius:12px;background:var(--soft);overflow-wrap:anywhere}
+.todo button,.files button{flex:none}
+.bars li{display:grid;grid-template-columns:9.5em minmax(0,1fr) 3em;align-items:center;gap:10px;font-size:14px}
+.bars span{color:var(--mut)}.bars i{height:10px;min-width:2px;border-radius:0 4px 4px 0;background:var(--red2)}.bars b{font-variant-numeric:tabular-nums}
+.plan{display:grid;gap:14px;padding-top:4px}.plan h4{margin:6px 0 0}
+#tx-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.planned h3{margin:0}.planned>p.muted{margin:12px 0 0}.planned>.actions{margin-top:14px}.sub{margin:22px 0 10px;font-size:20px}
+input[readonly]{color:var(--mut)}
 .note.warn{border-left-color:var(--warn);background:var(--warnbg);margin:16px 0 0}
 .note.warn p{margin:6px 0 0}.note.warn button{margin-top:10px}
 .unsaved{position:sticky;bottom:12px;z-index:8;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:10px 14px;border:2px solid var(--warn);border-radius:12px;background:oklch(28% .05 80);color:oklch(92% .08 85);font-size:14px;font-weight:600;box-shadow:var(--shadow)}
@@ -443,6 +458,10 @@ table.money .sum td{font-weight:800;border:0;font-size:16px}
   #print-area th,#print-area td{color:#000;border-color:#999;font-size:11pt;padding:7px 6px}
   #print-area tr{break-inside:avoid}
   .box-cell i{display:inline-grid;place-items:center;width:5mm;height:5mm;border:.3mm solid #000;font-style:normal}
+  .papir{break-after:page}.papir:last-child{break-after:auto}
+  .papir h1{font-size:18pt}#print-area .papir h2{font-size:12pt;margin:5mm 0 1mm}#print-area .papir p{font-size:11pt;margin:2mm 0}
+  .papir ol{margin:0;padding-left:6mm;font-size:9pt;line-height:1.35}
+  #print-area .papir .felt{border-bottom:.3mm solid #000;padding-bottom:1mm;margin:0;height:10mm;display:flex;align-items:flex-end}
   .poster{text-align:center;padding-top:12mm}.poster-logo{width:70mm;filter:invert(1)}
   #print-area .poster h1{font:italic 400 34pt "Archivo Black",sans-serif;margin:8mm 0 2mm}.poster p{font-size:16pt}
   .poster svg{width:110mm;height:110mm;margin:6mm auto;display:block}

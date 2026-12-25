@@ -72,11 +72,11 @@
   </section>
 
   <section class="box steps" id="h-steps">
-    <h2>Slik blir det</h2>
+    <h2 data-text="stegt">Slik blir det</h2>
     <ol>
-      <li><svg viewBox="-42 -42 84 84" aria-hidden="true"><rect class="step-base" x="-40" y="-38" width="80" height="78" rx="16"/><rect class="step-top" x="-30" y="-34" width="60" height="58" rx="11"/><text y="5">1</text></svg><h3>Meld deg på</h3><p>Fyll ut skjemaet her på siden. Det tar under ett minutt.</p></li>
-      <li><svg viewBox="-42 -42 84 84" aria-hidden="true"><rect class="step-base" x="-40" y="-38" width="80" height="78" rx="16"/><rect class="step-top" x="-30" y="-34" width="60" height="58" rx="11"/><text y="5">2</text></svg><h3>Betal med Vipps</h3><p>Du får lenken med en gang du har meldt deg på.</p></li>
-      <li><svg viewBox="-42 -42 84 84" aria-hidden="true"><rect class="step-base" x="-40" y="-38" width="80" height="78" rx="16"/><rect class="step-top" x="-30" y="-34" width="60" height="58" rx="11"/><text y="5">3</text></svg><h3>Bli med på LAN</h3><p>Ta med utstyret ditt, og følg program og turneringer her.</p></li>
+      <li><svg viewBox="-42 -42 84 84" aria-hidden="true"><rect class="step-base" x="-40" y="-38" width="80" height="78" rx="16"/><rect class="step-top" x="-30" y="-34" width="60" height="58" rx="11"/><text y="5">1</text></svg><h3 data-text="steg1t">Meld deg på</h3><p data-text="steg1">Fyll ut skjemaet her på siden. Det tar under ett minutt.</p></li>
+      <li><svg viewBox="-42 -42 84 84" aria-hidden="true"><rect class="step-base" x="-40" y="-38" width="80" height="78" rx="16"/><rect class="step-top" x="-30" y="-34" width="60" height="58" rx="11"/><text y="5">2</text></svg><h3 data-text="steg2t">Betal med Vipps</h3><p data-text="steg2">Du får lenken med en gang du har meldt deg på.</p></li>
+      <li><svg viewBox="-42 -42 84 84" aria-hidden="true"><rect class="step-base" x="-40" y="-38" width="80" height="78" rx="16"/><rect class="step-top" x="-30" y="-34" width="60" height="58" rx="11"/><text y="5">3</text></svg><h3 data-text="steg3t">Bli med på LAN</h3><p data-text="steg3">Ta med utstyret ditt, og følg program og turneringer her.</p></li>
     </ol>
   </section>
 
@@ -100,9 +100,9 @@
     <p class="muted" style="margin:0 0 20px"><span class="e-dato"></span> · <span class="e-sted"></span></p>
     <div class="grid">
       <div class="card"><h3>Pris</h3><p class="muted"><span class="e-pris"></span> kr, betales med Vipps når du melder deg på. Frist <span class="e-frist"></span>.</p></div>
-      <div class="card"><h3>Hvem kan bli med?</h3><p class="muted">De i BUK-alder. På vår-LANet må du ha vært på minst én camp.</p></div>
+      <div class="card"><h3>Hvem kan bli med?</h3><p class="muted" data-text="hvem">De i BUK-alder. På vår-LANet må du ha vært på minst én camp.</p></div>
       <div class="card hide" id="n-info-wrap"><h3>Mer informasjon</h3><p class="muted comp-text" id="n-info"></p></div>
-      <div class="card"><h3>Vask søndag</h3><p class="muted">Alle rydder og vasker sammen før vi drar. Foreldrene får beskjed når det er klart for henting.</p></div>
+      <div class="card"><h3>Vask søndag</h3><p class="muted" data-text="vask">Alle rydder og vasker sammen før vi drar. Foreldrene får beskjed når det er klart for henting.</p></div>
     </div>
     <div id="n-agenda-wrap" class="hide" style="margin-top:28px">
       <h3 style="font-size:22px">Program</h3>
@@ -254,20 +254,20 @@
   <div id="a-login" class="card" style="max-width:440px">
     <h2 style="font-size:28px">Admin</h2>
     <form id="login"><label>Admin-kode<input id="a-pin" type="password" autocomplete="current-password"></label><p class="err" id="a-err" role="alert"></p><button class="red block" type="submit">Logg inn</button></form>
-    <p class="hint" style="margin-bottom:0">Koden står i fanen «Innstillinger» i regnearket. Del den bare med LAN-Masters.</p>
+    <p class="hint" style="margin-bottom:0">For LAN-Masters. Spør redaktøren hvis du ikke har koden.</p>
   </div>
   <div id="a-panel" class="hide">
-    <div class="admin-top"><h2>Admin</h2><div class="actions"><a class="btn sm" href="#hjem">Se forsiden</a><button class="sm" id="logout">Logg ut</button></div>
+    <div class="admin-top"><h2>Admin <small class="role" id="a-role"></small></h2><div class="actions"><a class="btn sm" href="#hjem">Se forsiden</a><button class="sm" id="logout">Logg ut</button></div>
       <p class="seen-key" id="seen-key"><span>Strekene viser hvem som ser det du legger inn:</span></p></div>
     <div id="old-server" class="note warn hide" role="status">
       <strong>Apps Script må oppdateres</strong>
       <p>Regnearket kjører en eldre versjon av koden. Da blir ikke dette lagret: <span id="old-what"></span>.</p>
       <p>Åpne regnearket → Utvidelser → Apps Script, lim inn hele den nye <a href="https://github.com/raymondellefsen-source/afklan/blob/main/apps-script/Code.gs" target="_blank" rel="noopener">Code.gs</a> og lagre. Velg så Distribuer → Administrer distribusjoner → blyanten → Versjon: <b>Ny versjon</b> → Distribuer.</p>
     </div>
-    <div id="private-left" class="note warn hide" role="status">
+    <div id="private-left" class="note warn red-only hide" role="status">
       <strong>LANet er over, men ikke avsluttet</strong>
-      <p>Telefonnumre, foresatte og allergier ligger fortsatt i regnearket. De slettes når du avslutter LANet.</p>
-      <button type="button" class="sm" id="private-go">Gå til «Avslutt LANet»</button>
+      <p>Foresatte og allergier ligger fortsatt i regnearket. De slettes når LANet avsluttes, eller du kan slette dem nå. Bare du som redaktør ser denne beskjeden.</p>
+      <div class="actions"><button type="button" class="sm" id="private-go">Gå til «Avslutt LANet»</button><button type="button" class="sm danger" id="private-clear">Slett opplysningene nå</button></div>
     </div>
     <nav class="admin-nav" aria-label="Admin-faner">
       <button type="button" data-t="neste" class="now-tab">Neste LAN<small id="now-state"></small></button>
@@ -285,7 +285,9 @@
         <button type="button" data-t="erf">Erfaringer</button></div>
       <div class="nav-group" role="group" aria-labelledby="nav-gen"><span id="nav-gen">Generelt</span>
         <button type="button" data-t="lan">Alle LAN</button>
-        <button type="button" data-t="side">Nettsiden</button></div>
+        <button type="button" data-t="side" class="red-only">Nettsiden</button>
+        <button type="button" data-t="tilg" class="red-only">Tilgang</button>
+        <button type="button" data-t="kopi" class="red-only">Arkiv</button></div>
     </nav>
 
     <div id="t-del">
@@ -293,11 +295,20 @@
       <p data-seen="alle"><b>Alle</b> ser fornavn, første bokstav i etternavnet og om deltakeren har betalt. Resten ser bare admin.</p>
       <div class="stats" id="stats"></div>
       <div class="actions" style="margin-bottom:10px"><input id="a-sok" placeholder="Søk etter navn" style="flex:1 1 220px;max-width:320px">
-        <div class="chips" role="group" aria-label="Vis"><button class="sm on" data-f="alle">Alle</button><button class="sm" data-f="ikke">Ikke betalt</button><button class="sm" data-f="betalt">Betalt</button><button class="sm" data-f="mott">Har møtt</button><button class="sm" data-f="ikkemott">Ikke møtt</button></div>
+        <div class="chips" role="group" aria-label="Vis"><button class="sm on" data-f="alle">Alle</button><button class="sm" data-f="ikke">Ikke betalt</button><button class="sm" data-f="betalt">Betalt</button><button class="sm" data-f="mott">Har møtt</button><button class="sm" data-f="ikkemott">Ikke møtt</button><button class="sm" data-f="u18">Under 18</button></div>
       </div>
       <div class="actions" style="margin-bottom:12px"><button class="sm" id="refresh">Oppdater</button><button class="sm" id="export-csv">Eksporter CSV</button><button class="sm" id="copy-tlf">Kopier mobilnumre til foresatte</button></div>
       <p class="hint" style="margin:0 0 8px">Rød strek til venstre = ikke betalt.</p>
       <div class="panel scroll" style="padding:8px 16px"><table class="stack"><thead><tr><th>Navn</th><th>Alder</th><th>Mobil</th><th>Foresatt</th><th>Info</th><th>Møtt</th><th>Betalt</th><th>Vasket</th><th class="np"></th></tr></thead><tbody id="a-rows"></tbody></table></div>
+      <form id="endre" class="panel hide">
+        <h3 id="en-title">Endre deltaker</h3>
+        <div class="f2"><label>Fullt navn<input id="en-navn" maxlength="80"></label><label>Mobil<input id="en-tlf" type="tel" maxlength="20"></label></div>
+        <div class="f2"><label>Alder<select id="en-alder"><option>Under 18</option><option>18+</option></select></label><label>Utstyr<select id="en-utstyr"><option>PC</option><option>Konsoll</option><option>Begge deler</option></select></label></div>
+        <div class="f2"><label>Navn på foresatt<input id="en-fnavn" maxlength="80"></label><label>Mobil til foresatt<input id="en-ftlf" type="tel" maxlength="20"></label></div>
+        <label>Allergier eller annet<input id="en-info" maxlength="500"></label>
+        <label>Kommentar (bare admin ser den)<input id="en-kommentar" maxlength="300"></label>
+        <div class="actions"><button class="red" type="submit">Lagre</button><button type="button" id="en-avbryt">Avbryt</button><span class="muted small" id="en-msg" role="status"></span></div>
+      </form>
       <div class="cols">
         <div class="panel">
           <h3>Meld på en deltaker</h3>
@@ -310,6 +321,12 @@
             <label class="chk"><input type="checkbox" id="m-betalt"><span>Har allerede betalt</span></label>
             <div class="actions"><button class="red" type="submit">Meld på</button><span class="muted small" id="m-msg" aria-live="polite"></span></div>
           </form>
+        </div>
+        <div class="panel">
+          <h3>Under 18 og ikke påmeldt?</h3>
+          <p class="muted">En foresatt må vite om det og godkjenne reglene. Send meldingen til en foresatt, eller la foresatt fylle ut og signere papirskjemaet før du melder på deltakeren her.</p>
+          <label>Melding til foresatt<textarea id="fo-msg" rows="6"></textarea></label>
+          <div class="actions" style="margin-top:10px"><button type="button" class="sm" id="fo-copy">Kopier meldingen</button><button type="button" class="sm" data-papir="1">Skriv ut papirskjema</button></div>
         </div>
         <div class="panel">
           <h3>Allergier og foresatte (under 18)</h3>
@@ -329,6 +346,8 @@
           <h3>Grunninfo</h3>
           <div class="f2"><label>Navn på LANet<input id="s-navn" maxlength="100"></label><label>Sted<input id="s-sted" maxlength="100"></label></div>
           <div class="f2" style="margin-top:14px"><label>Første dag<input id="s-fra" type="date"></label><label>Siste dag<input id="s-til" type="date"></label></div>
+          <div class="f2" style="margin-top:14px"><label>Kontaktperson (valgfritt)<input id="s-kontaktnavn" maxlength="80" autocomplete="off"></label><label>Telefon til kontaktpersonen<input id="s-kontakttlf" type="tel" maxlength="20" autocomplete="off"></label></div>
+          <p class="hint" style="margin:6px 0 0">Vises nederst på alle sidene til LANet avsluttes. Spør personen først.</p>
           <label style="margin-top:14px">Mer informasjon (valgfritt)<textarea id="s-info" rows="3" maxlength="600" placeholder="F.eks. Vi har kostymekonkurranse på lørdag."></textarea></label>
         </div>
         <div class="panel" data-seen="alle" data-where="på LAN-siden og storskjermen, der punktet som pågår er uthevet">
@@ -336,6 +355,15 @@
           <p class="muted">Skriv dagen på én linje, og klokkeslett og aktivitet på linjene under. La stå tomt for å skjule programmet.</p>
           <textarea id="s-agenda" rows="12" maxlength="3000" aria-label="Program" placeholder="Fredag&#10;18:00 Opprigg&#10;18:30 Oppstart&#10;&#10;Lørdag&#10;10:00 Frokost"></textarea>
           <div class="actions" style="margin-top:10px"><button type="button" class="sm" id="agenda-std">Fyll inn standardprogram</button></div>
+          <div id="utsett" class="hide">
+            <h4>Forsinket?</h4>
+            <p class="muted">Flytter alt som ikke har startet i dag. Se over programmet og lagre etterpå.</p>
+            <div class="actions"><button type="button" class="sm" data-min="10">+10 min</button><button type="button" class="sm" data-min="30">+30 min</button><button type="button" class="sm" data-min="60">+1 time</button><button type="button" class="sm" data-min="-10">−10 min</button></div>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>Ansvarlige</h3>
+          <label>Hvem i LAN-Masters har ansvaret?<input id="s-ansvarlige" maxlength="200" placeholder="F.eks. Kari (hovedansvarlig), Ola (mat)"><span class="hint">Vises bare i admin, også under Erfaringer etterpå.</span></label>
         </div>
         <div class="panel" data-seen="alle" data-where="på LAN-siden">
           <h3>Pakkeliste</h3>
@@ -349,6 +377,7 @@
 
     <div id="t-prep" class="hide">
       <div class="page-head"><h3>Forberedelser</h3><p>Handlehjelp og sjekkliste før LANet. Sjekklisten er felles for alle i LAN-Masters.</p></div>
+      <div class="panel" id="husk"><h3>Husk nå</h3><ul class="todo" id="husk-list"></ul></div>
       <div class="stats" id="prep-stats"></div>
       <div class="cols">
         <div class="panel">
@@ -382,7 +411,7 @@
           </div>
           <p class="note" id="s-status" style="margin:0"></p>
           <label>Pris (kr)<input id="s-pris" type="number" min="0" inputmode="numeric"></label>
-          <label>Vipps-lenke<input id="s-vipps" type="url"><span class="hint">Vises etter påmeldingen. Når noen har betalt, krysser du av «Betalt» under Deltakere.</span></label>
+          <label>Vipps-lenke<input id="s-vipps" type="url"><span class="hint" id="vipps-hint"></span></label>
           <div class="actions"><button class="red" type="submit">Lagre påmelding</button></div>
         </form>
         <div>
@@ -408,7 +437,7 @@
           <label>Annet (kr)<input id="g-annet" type="number" min="0" inputmode="numeric"></label>
         </div>
         <table class="money" id="g-table"></table>
-        <div class="actions"><button class="red" type="submit">Lagre pengeoversikt</button></div>
+        <div class="actions"><button class="red" type="submit">Lagre pengeoversikt</button><button type="button" id="g-hent">Hent sum fra premielisten</button></div>
       </form>
     </div>
 
@@ -417,6 +446,7 @@
       <div class="cols">
         <div class="panel"><h3>Deltakerliste</h3><p class="muted">Alle påmeldte med ruter for møtt, betalt og vasket.</p><button type="button" class="red" data-print="liste">Skriv ut deltakerliste</button></div>
         <div class="panel"><h3>Foresatte og allergier</h3><p class="muted">Telefonnumre til foresatte og det deltakerne har skrevet. Makuler arket etter LANet.</p><button type="button" class="red" data-print="foresatte">Skriv ut foresatte og allergier</button></div>
+        <div class="panel"><h3>Påmelding på papir</h3><p class="muted">Til dem som ikke er påmeldt. Ett skjema per ark, med reglene. Er deltakeren under 18, signerer en foresatt.</p><label>Antall<input id="papir-n" type="number" min="1" max="30" value="3" inputmode="numeric"></label><div class="actions" style="margin-top:12px"><button type="button" class="red" data-print="papir">Skriv ut skjemaer</button></div></div>
         <div class="panel"><h3>QR-plakat</h3><p class="muted">Plakat med QR-kode til nettsiden, med program, turneringer og påmelding. Heng den opp ved inngangen.</p><button type="button" class="red" data-print="plakat">Skriv ut QR-plakat</button></div>
         <div class="panel"><h3>Bordoppsett</h3><p class="muted">Rommene skrives ut fra fanen Bordoppsett, ett rom om gangen.</p><button type="button" data-go="bord">Gå til Bordoppsett</button></div>
       </div>
@@ -443,31 +473,73 @@
       <div id="erf-list"></div>
     </div>
 
+    <!-- Bare redaktøren (red-only). Code.gs sjekker rollen selv, skjulingen her er bare for oversiktens skyld. -->
     <div id="t-side" class="hide">
       <div class="page-head"><h3>Nettsiden</h3><p>Det som gjelder hele nettsiden, uansett LAN.</p></div>
+      <p data-seen="redaktor"><b>Bare du som redaktør</b> ser denne fanen.</p>
       <form id="site" class="panel" data-seen="alle" data-where="nederst på alle sidene">
         <h3>Kontaktinformasjon</h3>
-        <p class="muted">Et tomt felt vises ikke. Spør personen før du legger inn navn og telefonnummer.</p>
-        <div class="f2"><label>Kontaktperson<input id="s-kontaktnavn" maxlength="80" autocomplete="off"></label><label>Telefon<input id="s-kontakttlf" type="tel" maxlength="20" autocomplete="off"></label></div>
+        <p class="muted">Et tomt felt vises ikke. Kontaktpersonen for ett LAN legges inn under «Neste LAN».</p>
         <div class="f2"><label>E-post<input id="s-kontaktepost" type="email" maxlength="100" autocomplete="off"></label><label>Lenke til info-gruppa<input id="s-gruppe" type="url" maxlength="200" autocomplete="off" placeholder="https://"><span class="hint">Alle som åpner siden, kan bruke lenken.</span></label></div>
         <div class="actions"><button class="red" type="submit">Lagre kontaktinformasjon</button></div>
       </form>
+      <form id="texts" class="panel" data-seen="alle" data-where="på forsiden og LAN-siden">
+        <h3>Tekster på siden</h3>
+        <p class="muted">Et tomt felt gir standardteksten, som står i grått.</p>
+        <div id="tx-fields"></div>
+        <label>Regler, én per linje<textarea id="tx-regler" rows="12" maxlength="4000"></textarea><span class="hint">Vises under Regler og i påmeldingen.</span></label>
+        <div class="actions"><button class="red" type="submit">Lagre tekstene</button><button type="button" id="tx-std">Fyll inn standardreglene for å endre dem</button></div>
+      </form>
       <div class="panel">
-        <h3>Admin-lenken</h3>
-        <p class="muted">LAN-Masters logger inn her med den felles koden. Koden står i fanen «Innstillinger» i regnearket, og byttes der.</p>
-        <input id="admin-link" readonly aria-label="Admin-lenke">
-        <div class="actions" style="margin-top:10px"><button type="button" class="sm" id="copy-admin">Kopier lenken</button></div>
-      </div>
-      <div class="panel">
-        <h3>Sikkerhetskopi</h3>
-        <p class="muted">Lager en kopi av hele regnearket i mappen «Sikkerhetskopier» i Drive. Det tas også en kopi automatisk når du avslutter et LAN.</p>
-        <div class="actions"><button type="button" class="sm" id="backup">Ta sikkerhetskopi nå</button><span class="muted small" id="b-msg" aria-live="polite"></span></div>
+        <h3>Besøk på nettsiden</h3>
+        <p class="muted">Anonym telling. Bare antall per dag lagres, så den som kommer to ganger, telles to ganger. Admin og storskjermen telles ikke.</p>
+        <div id="besok"></div>
       </div>
     </div>
 
+    <div id="t-tilg" class="hide">
+      <div class="page-head"><h3>Tilgang</h3><p>Hvem som kommer inn i admin, og hva de kan gjøre.</p></div>
+      <p data-seen="redaktor"><b>Bare du som redaktør</b> ser denne fanen.</p>
+      <div class="cols">
+        <div class="panel">
+          <h3>Admin-lenken</h3>
+          <p class="muted">Deltakersiden har ingen lenke til admin. Send denne til LAN-Masters sammen med admin-koden, og lagre den selv som bokmerke.</p>
+          <input id="admin-link" readonly aria-label="Admin-lenke">
+          <div class="actions" style="margin-top:10px"><button type="button" class="sm" id="copy-admin">Kopier lenken</button></div>
+        </div>
+        <form id="codes" class="panel">
+          <h3>Bytt koder</h3>
+          <p class="muted">La et felt stå tomt for å beholde koden. Minst 6 tegn. Bytter du admin-koden, må alle i LAN-Masters få den nye.</p>
+          <label>Ny admin-kode (LAN-Masters)<input id="k-admin" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+          <label>Ny redaktørkode (bare deg)<input id="k-red" type="password" maxlength="40" autocomplete="new-password"></label>
+          <div class="actions"><button class="red" type="submit">Bytt kode</button><span class="muted small" id="k-msg" role="status"></span></div>
+          <p class="hint" style="margin:0">Begge kodene står i fanen «Innstillinger» i regnearket. Den som kan åpne regnearket, kan også lese redaktørkoden.</p>
+        </form>
+      </div>
+      <div class="panel">
+        <h3>Hvem kan hva</h3>
+        <div class="cols">
+          <div><h4>Admin og redaktør</h4><ul class="mini"><li>Neste LAN, program, kontaktperson og påmelding</li><li>Forberedelser, penger, bordoppsett og utskrift</li><li>Deltakere, turneringer, premier og storskjerm</li><li>Planlegge kommende LAN og velge om de vises</li><li>Avslutte LANet og skrive erfaringer</li><li>Ta sikkerhetskopi</li></ul></div>
+          <div><h4>Bare redaktør</h4><ul class="mini"><li>Vipps-lenken</li><li>E-post, info-gruppe, faste tekster og regler</li><li>Besøkstall</li><li>Admin-lenken og kodene</li><li>Åpne og slette sikkerhetskopier</li><li>Slette LAN som har vært</li><li>Slette private opplysninger uten å avslutte LANet</li></ul></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="t-kopi" class="hide">
+      <div class="page-head"><h3>Arkiv</h3><p>Sikkerhetskopier av regnearket. Ingenting her slettes av seg selv.</p></div>
+      <p data-seen="redaktor"><b>Bare du som redaktør</b> ser denne fanen.</p>
+      <div class="panel">
+        <h3>Sikkerhetskopier</h3>
+        <p class="muted">Kopiene har navn, telefonnumre, foresatte og allergier fra da de ble tatt. Slett dem når du ikke trenger dem lenger. En slettet kopi ligger 30 dager i papirkurven i Drive.</p>
+        <ul class="files" id="kopier"></ul>
+      </div>
+      <p class="muted">Tidligere LAN sletter du under <button type="button" class="sm" id="til-lan">Alle LAN</button></p>
+    </div>
+
     <div id="t-lan" class="hide">
-      <div class="page-head"><h3>Alle LAN</h3><p>Tidligere og kommende LAN. Det neste styres i fanen «Neste LAN».</p></div>
-      <form id="lan-form" class="panel" data-seen="alle" data-where="på forsiden">
+      <div class="page-head"><h3>Alle LAN</h3><p>Planlegg LAN som kommer, og se dem som har vært. Et nytt LAN trenger bare navn. Resten fyller dere ut underveis.</p></div>
+      <div id="plan-list"></div>
+      <form id="lan-form" class="panel">
         <h3 id="lf-title">Legg til LAN</h3>
         <input type="hidden" id="l-id">
         <div class="f2">
@@ -484,9 +556,26 @@
           <label>Antall deltakere<input id="l-deltakere" type="number" min="0"></label>
         </div>
         <label>Notat (vises for alle)<input id="l-notat" maxlength="300" placeholder="F.eks. Tacofredag og kostymekonkurranse"></label>
+        <div id="l-plan" class="plan">
+          <label class="switch-row"><span><strong>Vis på forsiden</strong><small>Av: bare admin ser LANet. På: navn, dato, sted og notat vises under «Kommende LAN».</small></span><input type="checkbox" class="switch" id="l-p-synlig"></label>
+          <h4>Planen (bare admin ser den)</h4>
+          <p class="muted" style="margin:0">Alt under er valgfritt. Det fylles inn av seg selv når dere gjør LANet til «Neste LAN».</p>
+          <label>Ansvarlige<input id="l-p-ansvarlige" maxlength="200"></label>
+          <div class="f2"><label>Påmeldingen åpner<input id="l-p-apner" type="date"></label><label>Påmeldingsfrist<input id="l-p-frist" type="date"></label><label>Pris (kr)<input id="l-p-pris" type="number" min="0" inputmode="numeric"></label></div>
+          <label>Program<textarea id="l-p-agenda" rows="6" maxlength="3000" placeholder="Fredag&#10;18:00 Opprigg"></textarea></label>
+          <label>Mer informasjon<textarea id="l-p-info" rows="2" maxlength="600"></textarea></label>
+          <label>Premier, én per linje<textarea id="l-p-premier" rows="3" maxlength="1500" placeholder="2 Gavekort 500 kr&#10;Gamingmus"></textarea></label>
+          <label>Interne notater<textarea id="l-p-intern" rows="3" maxlength="1500" placeholder="F.eks. Dal Gård er forespurt, venter på svar"></textarea></label>
+        </div>
         <div class="actions"><button class="red" type="submit" id="l-save">Legg til</button><button type="button" class="hide" id="l-cancel">Avbryt</button><span class="muted small" id="l-msg" aria-live="polite"></span></div>
       </form>
-      <div class="panel scroll" style="padding:8px 16px"><table class="stack"><thead><tr><th>Type</th><th>Navn</th><th>Når</th><th>Sted</th><th>Deltakere</th><th></th></tr></thead><tbody id="l-rows"></tbody></table></div>
+      <h3 class="sub">Tidligere LAN</h3>
+      <div class="panel scroll" data-seen="alle" data-where="på forsiden"><table class="stack"><thead><tr><th>Navn</th><th>Når</th><th>Sted</th><th>Deltakere</th><th></th></tr></thead><tbody id="l-rows"></tbody></table></div>
+      <div class="panel">
+        <h3>Sikkerhetskopi</h3>
+        <p class="muted">Lager en kopi av hele regnearket. Det tas også en kopi når LANet avsluttes. Bare redaktøren kan åpne og slette kopiene her.</p>
+        <div class="actions"><button type="button" class="sm" id="backup">Ta sikkerhetskopi nå</button><span class="muted small" id="b-msg" aria-live="polite"></span></div>
+      </div>
     </div>
 
     <div id="t-bord" class="hide">
@@ -552,6 +641,8 @@
         <h3>Premier</h3>
         <div id="p-rows"></div>
         <form id="p-add" class="actions" style="margin-top:12px"><input id="p-navn" maxlength="60" placeholder="Ny premie, f.eks. Gavekort 500 kr" style="flex:1;min-width:200px"><button class="sm" type="submit">Legg til premie</button></form>
+        <details class="fold"><summary>Legg til flere samtidig</summary><form id="p-bulk"><p class="muted">Én premie per linje. Tall først betyr antall.</p><textarea id="p-bulk-t" rows="4" aria-label="Premier, én per linje" placeholder="2 Gavekort 500 kr&#10;Gamingmus"></textarea><div class="actions"><button class="sm" type="submit">Legg til alle</button></div></form></details>
+        <p class="hint" id="p-sum" style="margin:10px 0 0"></p>
         <datalist id="p-names"></datalist>
       </div>
 
@@ -577,7 +668,7 @@
 <footer id="foot"><div class="wrap">
   <span>Kontaktinformasjon</span>
   <div id="kontakt"></div>
-  <span class="foot-end">© <span id="year">2026</span> AFK LAN · <a href="#admin">Admin</a></span>
+  <span class="foot-end">© <span id="year">2026</span> AFK LAN</span>
 </div></footer>
 <div id="print-area" aria-hidden="true"></div>
 <div class="toast hide" id="toast" role="status" aria-live="polite"></div>
