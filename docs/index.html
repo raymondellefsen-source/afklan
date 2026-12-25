@@ -10,9 +10,12 @@
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
+<div class="testbar hide" id="testbar" role="note"><span><b>Testside.</b> Alt her er eksempler. Den ekte siden endres ikke, og påmeldinger her teller ikke.</span>
+  <div class="actions"><select id="test-fase" aria-label="Vis siden som om"><option value="" selected disabled>Hopp til …</option><option value="for">Før påmeldingen åpner</option><option value="apen">Påmeldingen er åpen</option><option value="siste">Siste dag for påmelding</option><option value="stengt">Fristen er ute</option><option value="pagar">LANet pågår</option></select><button type="button" class="sm" id="test-ny">Start på nytt</button><a class="btn sm" href="./#admin">Til den ekte siden</a></div></div>
 <div class="demo hide" id="demo">Demomodus: påmeldinger lagres ikke, og deltakerne er eksempler.</div>
 <!-- Bare for den som er logget inn i admin (visning() i app.js) -->
 <div class="adm-bar hide" id="adm-bar" role="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span><b>Slik ser deltakerne siden.</b> Bare admin ser denne linjen.</span><a class="btn sm" href="#admin">Til admin</a></div>
+<a class="siste hide" id="siste" href="#pamelding"><span id="siste-t"></span><b>Meld deg på</b></a>
 <header id="top" class="hide">
   <div class="wrap">
     <a class="logo" href="#hjem" aria-label="AFK LAN, til forsiden"><img src="afk-logo.png" alt="AFK"><span>LAN</span></a>
@@ -71,6 +74,7 @@
           <p class="muted small" id="n-text"></p>
         </div>
         <div class="sporsmal hide"><b>Spørsmål om LANet?</b><div class="kontakt"></div></div>
+        <div class="tg hide"><a class="btn" target="_blank" rel="noopener">Åpne Telegram-gruppa</a></div>
       </article>
       <p class="muted" id="h-wait">Henter neste LAN …</p>
     </div>
@@ -108,6 +112,7 @@
       <div class="card"><h3>Hvem kan bli med?</h3><p class="muted" data-text="hvem">De i BUK-alder. På vår-LANet må du ha vært på minst én camp.</p></div>
       <div class="card hide" id="n-info-wrap"><h3>Mer informasjon</h3><p class="muted comp-text" id="n-info"></p></div>
       <div class="card sporsmal hide"><h3>Spørsmål om LANet?</h3><div class="kontakt"></div></div>
+      <div class="card tg hide"><h3>Telegram-gruppe</h3><p class="muted">Gruppa for dette LANet. Her kommer beskjeder før og under LANet.</p><a class="btn" target="_blank" rel="noopener">Åpne Telegram-gruppa</a></div>
       <div class="card"><h3>Vask søndag</h3><p class="muted" data-text="vask">Alle rydder og vasker sammen før vi drar. Foreldrene får beskjed når det er klart for henting.</p></div>
     </div>
     <div id="n-agenda-wrap" class="hide" style="margin-top:28px">
@@ -175,7 +180,7 @@
 <!-- PÅMELDING -->
 <div id="v-pamelding" class="view hide"><section class="band"><div class="wrap split">
   <aside>
-    <div class="card">
+    <div class="card" id="p-kort">
       <span class="pill" id="p-pill"><span class="dot"></span><span id="p-status"></span></span>
       <h3 style="margin-top:14px" class="e-navn"></h3>
       <p class="muted" style="margin:0"><span class="e-dato"></span> på <span class="e-sted"></span></p>
@@ -195,7 +200,8 @@
   <div>
     <div id="reg-closed" class="card hide">
       <h2 id="rc-title" style="font-size:30px">Påmeldingen er stengt</h2>
-      <p class="muted" id="rc-text">Følg med i info-gruppa for neste LAN.</p>
+      <p class="muted" id="rc-text"></p>
+      <div class="kontakt" id="rc-kontakt"></div>
       <div id="rc-count" class="count" style="justify-content:flex-start"></div>
       <div class="actions" style="margin-top:18px"><a class="btn" href="#lan">Se alle LAN</a></div>
     </div>
@@ -236,6 +242,7 @@
       <p class="muted">Skriv navnet ditt i meldingsfeltet i Vipps, så vi ser hvem som har betalt.</p>
       <div class="row"><a class="btn vipps" id="vipps-link" target="_blank" rel="noopener">Betal med Vipps</a></div>
       <p class="muted small" style="margin-top:24px">Du står som «Venter på betaling» til en admin har bekreftet betalingen. Får du ikke opp lenken? Søk etter «AFK-LAN Kassa» i Vipps.</p>
+      <div class="tg hide"><p>Bli med i Telegram-gruppa for LANet, så får du beskjedene.</p><a class="btn" target="_blank" rel="noopener">Åpne Telegram-gruppa</a></div>
       <div class="row"><a class="btn" href="#deltakere">Se deltakerlista</a></div>
     </div>
   </div>
@@ -264,7 +271,7 @@
     <p class="hint" style="margin-bottom:0">For LAN-Masters. Spør redaktøren hvis du ikke har koden.</p>
   </div>
   <div id="a-panel" class="hide">
-    <div class="admin-top"><h2>Admin <small class="role" id="a-role"></small></h2><div class="actions"><a class="btn sm" href="#hjem">Se siden som deltaker</a><button class="sm" id="logout">Logg ut</button></div>
+    <div class="admin-top"><h2>Admin <small class="role" id="a-role"></small></h2><div class="actions"><a class="btn sm" href="#hjem">Se siden som deltaker</a><a class="btn sm" id="test-link" href="?test=1#admin" target="_blank" rel="noopener">Åpne testsiden</a><button class="sm" id="logout">Logg ut</button></div>
       <p class="seen-key" id="seen-key"><span>Merkene viser hvem som ser det du legger inn:</span></p></div>
     <div id="old-server" class="note warn hide" role="status">
       <strong>Apps Script må oppdateres</strong>
@@ -354,13 +361,18 @@
           <h3>Grunninfo</h3>
           <div class="f2"><label>Navn på LANet<input id="s-navn" maxlength="100"></label><label>Sted<input id="s-sted" maxlength="100"></label></div>
           <div class="f2" style="margin-top:14px"><label>Første dag<input id="s-fra" type="date"></label><label>Siste dag<input id="s-til" type="date"></label></div>
-          <label style="margin-top:14px">Mer informasjon (valgfritt)<textarea id="s-info" rows="3" maxlength="600" placeholder="F.eks. Vi har kostymekonkurranse på lørdag."></textarea></label>
+          <label style="margin-top:14px">Mer informasjon (valgfritt)<textarea id="s-info" rows="3" maxlength="480" placeholder="F.eks. Vi har kostymekonkurranse på lørdag."></textarea></label>
         </div>
         <div class="panel" data-seen="alle" data-where="sammen med infoen om LANet: på forsiden, LAN-siden og påmeldingen">
           <h3>Kontakt for dette LANet</h3>
           <p class="muted">Den folk kan spørre før de melder seg på, og ringe under LANet. Er den tom, vises den generelle kontakten i stedet. Slettes av seg selv når LANet avsluttes.</p>
           <div class="f2"><label>Kontaktperson (valgfritt)<input id="s-kontaktnavn" maxlength="80" autocomplete="off"></label><label>Telefon<input id="s-kontakttlf" type="tel" maxlength="20" autocomplete="off"></label></div>
           <p class="hint" style="margin:6px 0 0">Spør personen først.</p>
+        </div>
+        <div class="panel" data-seen="alle" data-where="på forsiden, LAN-siden og etter påmeldingen">
+          <h3>Telegram-gruppe for dette LANet</h3>
+          <p class="muted">Lim inn invitasjonslenken fra Telegram. Slettes av seg selv når LANet avsluttes. Info-gruppa som står hele året, legger redaktøren inn under «Nettsiden».</p>
+          <label>Lenke til gruppa (valgfritt)<input id="s-telegram" inputmode="url" maxlength="100" autocomplete="off" placeholder="https://t.me/+…"><span class="hint">Alle som åpner siden, kan bruke lenken. Slå på godkjenning av nye medlemmer på lenken i Telegram hvis dere vil bestemme hvem som slipper inn.</span></label>
         </div>
         <div class="panel" data-seen="alle" data-where="på LAN-siden og storskjermen, der punktet som pågår er uthevet">
           <h3>Program</h3>
@@ -416,7 +428,7 @@
       <div class="cols">
         <form id="signup" class="panel" data-seen="alle" data-where="på forsiden og påmeldingssiden">
           <h3>Åpning og pris</h3>
-          <label class="switch-row"><span><strong>Påmeldingen er på</strong><small>Slå av for å stenge med en gang.</small></span><input type="checkbox" class="switch" id="s-open"></label>
+          <label class="switch-row"><span><strong>Påmeldingen er på</strong><small>Må være på for at påmeldingen skal åpne på datoen under. Slå av for å stenge med en gang.</small></span><input type="checkbox" class="switch" id="s-open"></label>
           <div class="f2">
             <label>Påmelding åpner<input id="s-apner" type="date"><span class="hint">Tom = åpen med en gang. Deltakerne ser nedtelling.</span></label>
             <label>Påmeldingsfrist<input id="s-frist" type="date"><span class="hint">Stenger automatisk etter denne dagen.</span></label>

@@ -1,6 +1,6 @@
 // Admin: skjemaer med «Ikke lagret ennå», forberedelser, pengeoversikt, utskrift, avslutning og erfaringer.
 (() => {
-const { erRed, TEKSTER, RULES, rules, dateTile, lastScript, api, S, $, esc, toast, ask, copy, SERVER, apply, render, loadAdmin, phase, today, span, range, fd, sortKey } = window.AFK;
+const { KODE, TG, erRed, TEKSTER, RULES, rules, dateTile, lastScript, api, S, $, esc, toast, ask, copy, SERVER, apply, render, loadAdmin, phase, today, span, range, fd, sortKey } = window.AFK;
 const kr = n => (n < 0 ? "− " : "") + Math.abs(n).toLocaleString("no-NO") + " kr";
 const linjer = t => String(t || "").split(/\r?\n/).map(x => x.trim()).filter(Boolean);
 const get = async key => (await api("dataGet", { kode: S.kode, key })).verdi;
@@ -50,7 +50,7 @@ addEventListener("beforeunload", e => { if (Object.values(G).some(changed)) { e.
 
 /* ---------- Innstillinger: neste LAN, påmelding og kontakt ---------- */
 const FELT = {
-  settings: ["navn", "sted", "fra", "til", "kontaktnavn", "kontakttlf", "info", "agenda", "ansvarlige", "pakkeliste"],
+  settings: ["navn", "sted", "fra", "til", "kontaktnavn", "kontakttlf", "info", "telegram", "agenda", "ansvarlige", "pakkeliste"],
   signup: ["open", "apner", "frist", "pris", "vipps"],
   site: ["kontaktepost", "gruppe"]
 };
@@ -60,6 +60,11 @@ const saveEv = key => async () => {
   if (ev.fra && ev.til && ev.til < ev.fra) throw new Error("Siste dag må være etter første dag.");
   if (ev.apner && ev.frist && ev.frist < ev.apner) throw new Error("Fristen må være etter at påmeldingen åpner.");
   if (ev.gruppe && !/^https:\/\//i.test(ev.gruppe)) throw new Error("Lenken til info-gruppa må begynne med https://");
+  if (ev.telegram) {
+    ev.telegram = ev.telegram.replace(/^(https?:\/\/)?/i, "https://");
+    if (!TG.test(ev.telegram)) throw new Error("Lenken til Telegram-gruppa må begynne med https://t.me/");
+  }
+  if ((ev.info || "").length + (ev.telegram || "").length > 580) throw new Error("«Mer informasjon» er for lang. Kort den ned litt.");
   const j = await api("settings", { kode: S.kode, ev });
   // En eldre Apps Script-versjon hopper over felt den ikke kjenner. Da skal det ikke stå «Lagret».
   const lost = FELT[key].filter(k => ev[k] && !(k in j.ev));
@@ -169,7 +174,7 @@ function renderHusk() {
     if (!e.agenda) add("Programmet er ikke lagt inn.", "neste");
     if (S.versjon >= SERVER && !e.ansvarlige) add("Ingen er satt opp som ansvarlige.", "neste");
     if (ph === "kommer") {
-      if (!e.open) add("Påmeldingen er slått av.", "pam");
+      if (!e.open) add("Påmeldingen er slått av" + (e.apner && e.apner > today() ? ", så den åpner ikke av seg selv " + fd(e.apner) : "") + ".", "pam");
       else if (S.status === "snart") add("Påmeldingen åpner " + om(dager(e.apner)) + ". Del meldingen «Påmeldingen åpner snart».", "pam");
       if (!e.frist) add("Påmeldingen har ingen frist.", "pam");
       else if (S.status === "apen" && f <= 3) add("Fristen går ut " + om(f) + ". Send påminnelsen.", "pam");
@@ -351,7 +356,7 @@ $("codes").addEventListener("submit", async e => {
   if (!await ask("Bytte " + (a && r ? "begge kodene" : a ? "admin-koden" : "redaktørkoden") + "?", (a ? "LAN-Masters må logge inn med den nye admin-koden. " : "") + (r ? "Skriv ned redaktørkoden. Mister du den, finner du den i fanen «Innstillinger» i regnearket." : ""))) return;
   try {
     await api("koder", { kode: S.kode, admin: a, redaktor: r });
-    if (r) { S.kode = r; try { sessionStorage.setItem("afk-kode", r); } catch {} }
+    if (r) { S.kode = r; try { sessionStorage.setItem(KODE, r); } catch {} }
     if (a) { S.adm.adminKode = a; visKode(); }
     $("codes").reset(); $("k-msg").textContent = "Koden er byttet.";
   } catch (err) { $("k-msg").textContent = err.message; }

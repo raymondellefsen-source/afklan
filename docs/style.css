@@ -42,6 +42,15 @@ header .logo{font-size:26px}
 .p-apen .dot{box-shadow:0 0 0 0 oklch(74% .17 150/.6)}
 @media(prefers-reduced-motion:no-preference){.p-apen .dot{animation:pulse 1.8s infinite}}
 @keyframes pulse{0%{box-shadow:0 0 0 0 oklch(74% .17 150/.6)}70%{box-shadow:0 0 0 10px oklch(74% .17 150/0)}100%{box-shadow:0 0 0 0 oklch(74% .17 150/0)}}
+/* Når påmeldingsfristen nærmer seg: gult den siste uken, rødt siste dag */
+.pill.p-siste{color:#fff;background:#c8161d;border-color:#c8161d}
+@media(prefers-reduced-motion:no-preference){.p-siste .dot{animation:blink 1.8s ease-in-out infinite}}
+.siste{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 14px;padding:12px 16px;background:oklch(82% .15 80);color:#241a02;font-size:16px;font-weight:600;text-align:center;text-decoration:none}
+.siste b{text-decoration:underline;text-underline-offset:3px}.siste[data-haster="3"]{background:#c8161d;color:#fff}
+#h-card[data-haster="1"],#h-card[data-haster="2"],#p-kort[data-haster="1"],#p-kort[data-haster="2"]{border-color:oklch(82% .15 80/.6)}
+#h-card[data-haster="3"],#p-kort[data-haster="3"]{border-color:#e82a2a;box-shadow:0 0 0 2px #e82a2a}
+#h-card:not([data-haster="0"]) #n-text{color:var(--ink);font-size:16px;font-weight:600}
+#h-pill,#p-pill{white-space:normal;max-width:100%;padding-inline:12px;gap:7px}
 .pill.p-plain{color:var(--mut);background:var(--soft);border-color:var(--line)}
 
 /* Hero */
@@ -133,6 +142,9 @@ td input[type=checkbox]{width:22px;height:22px;min-height:22px;accent-color:var(
 .done{max-width:640px;margin:0 auto;text-align:center}
 .amount{font:400 56px/1.1 "Archivo Black",sans-serif}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;z-index:50;box-shadow:var(--shadow);max-width:calc(100% - 32px)}
+.testbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 18px;padding:10px 16px;background:repeating-linear-gradient(-45deg,#3b1d73 0 14px,#452488 14px 28px);color:#fff;font-size:14px}
+.testbar .actions{display:flex;flex-wrap:wrap;gap:8px}.testbar select{width:auto;min-height:38px;padding:6px 30px 6px 10px;font-size:14px}
+body.test::after{content:"TEST";position:fixed;left:10px;bottom:10px;z-index:60;padding:4px 12px;border-radius:99px;background:#5b32b0;color:#fff;font:700 13px/1.5 Inter,sans-serif;pointer-events:none}
 .demo{background:var(--sec);color:var(--mut);font-size:13px;text-align:center;padding:6px 12px}
 @media(max-width:600px){
   table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}
@@ -216,7 +228,7 @@ label.inline{display:flex;align-items:center;gap:8px;font-size:14px}
 
 /* Storskjerm: logoen og navnet til venstre, mørk kolonne med tid, program og kode. Samme oppsett som xzklatring.no. */
 body.tvmode{overflow:hidden}
-body.tvmode header,body.tvmode footer,body.tvmode .demo{display:none!important}
+body.tvmode header,body.tvmode footer,body.tvmode .demo,body.tvmode .testbar{display:none!important}
 body.tvmode main{padding:0}
 .tv{display:grid;grid-template-columns:minmax(0,1fr) clamp(280px,30vw,640px);height:100vh;background:radial-gradient(circle at 80% 10%,oklch(25% .045 24),oklch(16% .02 20) 60%,oklch(12% .012 20))}
 .tv-hero{display:flex;flex-direction:column;min-height:0;overflow:hidden;background:#fff;color:oklch(20% .02 20);text-align:center}
@@ -374,6 +386,7 @@ footer{color:var(--mut);font-size:14px;text-align:center}
 footer .wrap{padding-block:20px 28px;display:grid;gap:4px}
 .sporsmal:not(.card){margin-top:16px;padding-top:14px;border-top:1px solid var(--line);font-size:15px}.sporsmal.card h3{margin-bottom:4px}
 footer b{color:var(--ink);font-weight:600}
+.tg:not(.card){margin-top:14px}.tg.card .btn{margin-top:4px}
 .kontakt{display:flex;flex-wrap:wrap;gap:0 18px}footer .kontakt{justify-content:center}
 .kontakt>*{padding:8px 0;overflow-wrap:anywhere}
 .foot-end{font-size:13px;margin-top:4px}
@@ -454,7 +467,7 @@ table.money .sum td{font-weight:800;border:0;font-size:16px}
 @media print{
   @page{margin:12mm}
   :root{background:#fff;color-scheme:light}body{background:#fff;color:#000}
-  body.printing>*:not(#print-area),header,footer,.demo,.adm-bar,.pub-mark,#v-hjem.i-admin,.toast,.printing-bord .adm-mark,.printing-bord .admin-top,.printing-bord .admin-nav,.printing-bord .note{display:none!important}
+  body.printing>*:not(#print-area),header,footer,.demo,.testbar,body.test::after,.siste,.adm-bar,.pub-mark,#v-hjem.i-admin,.toast,.printing-bord .adm-mark,.printing-bord .admin-top,.printing-bord .admin-nav,.printing-bord .note{display:none!important}
   body.printing #print-area{display:block}
   #print-area h1{font-size:20pt;margin:0}#print-area p{margin:4px 0 14px}
   #print-area th,#print-area td{color:#000;border-color:#999;font-size:11pt;padding:7px 6px}
@@ -492,7 +505,7 @@ table.money .sum td{font-weight:800;border:0;font-size:16px}
 .pub-mark strong,.adm-mark strong{display:block;font-size:18px}.pub-mark small,.adm-mark small{display:block;font-size:14px;line-height:1.4}
 #v-hjem.i-admin{border:solid #15803d;border-width:0 6px 6px}
 .adm-mark{background:#f3eeee;color:#241c1e}#v-hjem.i-admin~#v-admin .adm-mark{margin-top:28px}
-body.tvmode .adm-bar{display:none!important}
+body.tvmode .adm-bar,body.tvmode .siste{display:none!important}
 /* Fylte merker på det som vises utenfor admin */
 .seen{border-left-width:6px}
 .seen:not(p)>.seen-tag{margin-bottom:14px}.seen>.seen-tag svg{margin-top:4px}.seen>.seen-tag{line-height:1.6}
