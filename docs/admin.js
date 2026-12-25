@@ -284,11 +284,10 @@ const UT = {
   async plakat() {
     await lastScript("vendor/qrcode.js");
     const q = window.qrcode(0, "M"); q.addData(siteUrl()); q.make();
-    // Samme logo, farger og gaming-tilbehør som på forsiden. Bakgrunnen er tegnet i SVG, så den kommer med selv om nettleseren ikke skriver ut bakgrunner
-    const bak = '<svg class="poster-bak" viewBox="0 0 100 100" preserveAspectRatio="none"><defs><radialGradient id="poster-g" cx=".5" cy=".3" r=".75"><stop offset="0" stop-color="#641a1a"/><stop offset="1" stop-color="#1c0808"/></radialGradient></defs><rect width="100" height="100" fill="url(#poster-g)"/></svg>';
-    const topp = bak + '<svg class="poster-topp" viewBox="0 0 1220 440">' + document.querySelector(".wall-wide").innerHTML + "</svg>";
+    // Samme logo og gaming-tilbehør som på forsiden. Bakgrunnen er tegnet i SVG, så den kommer med selv om nettleseren ikke skriver ut bakgrunner
+    const topp = '<svg class="poster-topp" viewBox="0 0 1220 440"><defs><radialGradient id="poster-g" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#5a1818"/><stop offset="1" stop-color="#1c0808"/></radialGradient></defs><rect width="1220" height="440" rx="36" fill="url(#poster-g)"/>' + document.querySelector(".wall-wide").innerHTML + "</svg>";
     const adr = siteUrl().replace(/^https?:\/\//, "").replace(/index\.html$/, "").replace(/\/$/, ""), nar = [range(), S.ev.sted].filter(Boolean).join(" · ");
-    printHtml('<div class="poster">' + topp + '<h1' + (S.ev.navn.length > 22 ? ' class="lang"' : "") + ">" + esc(S.ev.navn).replace(/\bLAN\b/g, "<span>LAN</span>") + '</h1><p class="poster-nar">' + esc(nar) + '</p><div class="poster-qr">' + q.createSvgTag({ cellSize: 8, margin: 0, scalable: true }) +
+    printHtml('<div class="poster">' + topp + '<h1' + (S.ev.navn.length > 22 ? ' class="lang"' : "") + ">" + esc(S.ev.navn) + '</h1><p class="poster-nar">' + esc(nar) + '</p><div class="poster-qr">' + q.createSvgTag({ cellSize: 8, margin: 0, scalable: true }) +
       '</div><p class="poster-skann">Skann med mobilen</p><ul><li>Program</li><li>Turneringer</li><li>Påmelding</li></ul><p class="poster-adr">' + esc(adr) + "</p></div>");
   }
 };
