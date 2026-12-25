@@ -324,7 +324,7 @@ function renderAdmin() {
   const q = $("a-sok").value.toLowerCase();
   document.querySelectorAll(".chips button").forEach(c => c.classList.toggle("on", c.dataset.f === S.filter));
   const rows = P.filter(p => p.navn.toLowerCase().includes(q) && ({ alle: true, betalt: p.betalt, ikke: !p.betalt, mott: p.mott, ikkemott: !p.mott, u18: p.alder === "Under 18" })[S.filter]);
-  $("a-rows").innerHTML = rows.length ? rows.map(p => '<tr class="' + (p.betalt ? "" : "unpaid") + '"><td><b>' + esc(p.navn) + "</b><br><span class=muted>" + esc(p.utstyr) + "</span></td><td>" + esc(p.alder) + "</td><td>" + esc(p.tlf) + "</td><td>" + esc(p.fnavn) + "<br><span class=muted>" + esc(p.ftlf) + "</span></td><td>" + esc(p.info) + (p.kommentar ? "<br><span class=muted>" + esc(p.kommentar) + "</span>" : "") + '</td><td><input type="checkbox" aria-label="Har møtt" data-id="' + esc(p.id) + '" data-k="mott"' + (p.mott ? " checked" : "") + '></td><td><input type="checkbox" aria-label="Betalt" data-id="' + esc(p.id) + '" data-k="betalt"' + (p.betalt ? " checked" : "") + '></td><td><input type="checkbox" aria-label="Vask godkjent" data-id="' + esc(p.id) + '" data-k="vask"' + (p.vask ? " checked" : "") + '></td><td><div class="actions"><button class="sm" data-endre="' + esc(p.id) + '">Endre</button><button class="sm" data-del="' + esc(p.id) + '" data-navn="' + esc(p.navn) + '">Fjern</button></div></td></tr>').join("") : '<tr><td colspan="9" class="muted">Ingen her.</td></tr>';
+  $("a-rows").innerHTML = rows.length ? rows.map(p => '<tr class="' + (p.betalt ? "" : "unpaid") + '"><td class="ser-alle">' + esc(kort(p.navn)) + '</td><td class="ser-admin"><b>' + esc(p.navn) + "</b><br><span class=muted>" + esc(p.utstyr) + "</span></td><td>" + esc(p.alder) + "</td><td>" + esc(p.tlf) + "</td><td>" + esc(p.fnavn) + "<br><span class=muted>" + esc(p.ftlf) + "</span></td><td>" + esc(p.info) + (p.kommentar ? "<br><span class=muted>" + esc(p.kommentar) + "</span>" : "") + '</td><td><input type="checkbox" aria-label="Har møtt" data-id="' + esc(p.id) + '" data-k="mott"' + (p.mott ? " checked" : "") + '></td><td><input type="checkbox" aria-label="Betalt" data-id="' + esc(p.id) + '" data-k="betalt"' + (p.betalt ? " checked" : "") + '></td><td><input type="checkbox" aria-label="Vask godkjent" data-id="' + esc(p.id) + '" data-k="vask"' + (p.vask ? " checked" : "") + '></td><td><div class="actions"><button class="sm" data-endre="' + esc(p.id) + '">Endre</button><button class="sm" data-del="' + esc(p.id) + '" data-navn="' + esc(p.navn) + '">Fjern</button></div></td></tr>').join("") : '<tr><td colspan="10" class="muted">Ingen her.</td></tr>';
   const al = P.filter(p => p.info);
   $("allergier").innerHTML = al.length ? al.map(p => "<li><b>" + esc(p.navn) + ":</b> " + esc(p.info) + "</li>").join("") : '<li class="muted">Ingen har skrevet noe.</li>';
   const F = P.filter(p => p.fnavn || p.ftlf);
@@ -347,6 +347,10 @@ try { forside = localStorage.getItem("afk-forside") !== "skjul"; } catch {}
 function visning() {
   const inne = !!S.adm, admin = side === "admin";
   $("adm-bar").classList.toggle("hide", !inne || admin || side === "skjerm");
+  const liste = side === "deltakere";
+  $("bar-b").textContent = liste ? "Dette er alt deltakerne ser." : "Slik ser deltakerne siden.";
+  $("bar-t").textContent = liste ? "Fullt navn, betaling, mobil, foresatte og allergier ser bare admin." : "Bare admin ser denne linjen.";
+  $("bar-a").textContent = liste ? "Se alt i admin" : "Til admin";
   $("siste").classList.toggle("hide", !(+$("siste").dataset.haster >= 2) || S.done || !["hjem", "lan", "info", "deltakere"].includes(side) || phase() !== "kommer");
   for (const i of ["pub-mark", "adm-mark"]) $(i).classList.toggle("hide", !inne || !admin);
   $("v-hjem").classList.toggle("hide", !(side === "hjem" || inne && admin && forside));
@@ -405,6 +409,7 @@ $("login").addEventListener("submit", async x => {
 });
 $("logout").addEventListener("click", () => { S.adm = null; S.kode = ""; try { sessionStorage.removeItem(KODE) } catch {} render(); });
 document.querySelector(".admin-nav").addEventListener("click", x => { const t = x.target.closest("[data-t]")?.dataset.t; if (t) { S.tab = t; renderAdmin(); x.target.closest("[data-t]").scrollIntoView({ block: "nearest", inline: "nearest" }); } });
+$("bar-a").addEventListener("click", () => { if (side === "deltakere") { S.tab = "del"; renderAdmin(); setTimeout(() => document.querySelector(".admin-nav").scrollIntoView(), 80); } });
 $("pub-vis").addEventListener("click", () => { forside = !forside; try { localStorage.setItem("afk-forside", forside ? "vis" : "skjul"); } catch {} visning(); });
 $("pub-ned").addEventListener("click", () => $("v-admin").scrollIntoView({ behavior: "smooth" }));
 $("a-sok").addEventListener("input", renderAdmin);

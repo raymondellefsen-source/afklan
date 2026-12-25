@@ -14,7 +14,7 @@
   <div class="actions"><select id="test-fase" aria-label="Vis siden som om"><option value="" selected disabled>Hopp til …</option><option value="for">Før påmeldingen åpner</option><option value="apen">Påmeldingen er åpen</option><option value="siste">Siste dag for påmelding</option><option value="stengt">Fristen er ute</option><option value="pagar">LANet pågår</option></select><button type="button" class="sm" id="test-ny">Start på nytt</button><a class="btn sm" href="./#admin">Til den ekte siden</a></div></div>
 <div class="demo hide" id="demo">Demomodus: påmeldinger lagres ikke, og deltakerne er eksempler.</div>
 <!-- Bare for den som er logget inn i admin (visning() i app.js) -->
-<div class="adm-bar hide" id="adm-bar" role="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span><b>Slik ser deltakerne siden.</b> Bare admin ser denne linjen.</span><a class="btn sm" href="#admin">Til admin</a></div>
+<div class="adm-bar hide" id="adm-bar" role="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span><b id="bar-b">Slik ser deltakerne siden.</b> <span id="bar-t"></span></span><a class="btn sm" href="#admin" id="bar-a">Til admin</a></div>
 <a class="siste hide" id="siste" href="#pamelding"><span id="siste-t"></span><b>Meld deg på</b></a>
 <header id="top" class="hide">
   <div class="wrap">
@@ -307,15 +307,15 @@
 
     <div id="t-del">
       <div class="page-head"><h3>Deltakere</h3><p>Kryss av når noen møter opp, når betalingen er kommet i Vipps, og når vasken er godkjent.</p></div>
-      <p data-seen="admin"><b>Bare admin</b> ser betaling, mobil, foresatte, allergier, oppmøte og vask. Deltakerne ser ikke denne siden.</p>
-      <p data-seen="alle"><b>Synlig for alle</b> er bare fornavn og første bokstav i etternavnet, på <a href="#deltakere">deltakerlisten</a>.</p>
+      <p data-seen="admin" data-hele><b>Bare admin</b> ser denne siden, med fullt navn, betaling, mobil, foresatte, allergier, oppmøte og vask.</p>
+      <p data-seen="alle"><b>Synlig for alle</b> er bare det som står i grønt under «Deltakerne ser». <a href="#deltakere">Se listen slik deltakerne ser den</a></p>
       <div class="stats" id="stats"></div>
       <div class="actions" style="margin-bottom:10px"><input id="a-sok" placeholder="Søk etter navn" style="flex:1 1 220px;max-width:320px">
         <div class="chips" role="group" aria-label="Vis"><button class="sm on" data-f="alle">Alle</button><button class="sm" data-f="ikke">Ikke betalt</button><button class="sm" data-f="betalt">Betalt</button><button class="sm" data-f="mott">Har møtt</button><button class="sm" data-f="ikkemott">Ikke møtt</button><button class="sm" data-f="u18">Under 18</button></div>
       </div>
       <div class="actions" style="margin-bottom:12px"><button class="sm" id="refresh">Oppdater</button><button class="sm" id="export-csv">Eksporter CSV</button><button class="sm" id="copy-tlf">Kopier mobilnumre til foresatte</button></div>
       <p class="hint" style="margin:0 0 8px">Rød strek til venstre = ikke betalt.</p>
-      <div class="panel scroll" style="padding:8px 16px"><table class="stack"><thead><tr><th>Navn</th><th>Alder</th><th>Mobil</th><th>Foresatt</th><th>Info</th><th>Møtt</th><th>Betalt</th><th>Vasket</th><th class="np"></th></tr></thead><tbody id="a-rows"></tbody></table></div>
+      <div class="panel scroll" style="padding:8px 16px"><table class="stack delt"><thead><tr><th class="ser-alle">Deltakerne ser</th><th class="ser-admin">Bare admin ser: Navn</th><th>Alder</th><th>Mobil</th><th>Foresatt</th><th>Info</th><th>Møtt</th><th>Betalt</th><th>Vasket</th><th class="np"></th></tr></thead><tbody id="a-rows"></tbody></table></div>
       <form id="endre" class="panel hide">
         <h3 id="en-title">Endre deltaker</h3>
         <div class="f2"><label>Fullt navn<input id="en-navn" maxlength="80"></label><label>Mobil<input id="en-tlf" type="tel" maxlength="20"></label></div>

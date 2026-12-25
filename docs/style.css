@@ -518,3 +518,11 @@ body.tvmode .adm-bar,body.tvmode .siste{display:none!important}
 .bare-admin .panel,#plan-list .panel{border-left:6px solid oklch(82% .15 80)}.bare-redaktor .panel:not(.seen){border-left:6px dotted oklch(76% .15 25)}
 .seen-tag a{color:inherit}
 .panel.seen-alle{background:color-mix(in oklab,var(--card),#15803d 9%);border-top-color:#15803d80;border-right-color:#15803d80;border-bottom-color:#15803d80}
+
+/* Deltakertabellen: grønt er det deltakerne ser, resten ser bare admin */
+.delt .ser-alle{background:#15803d2e;color:oklch(82% .14 150);font-weight:700;white-space:nowrap}
+.delt .ser-admin{border-left:4px solid oklch(82% .15 80)}.delt th.ser-admin{color:oklch(82% .15 80)}
+@media(max-width:600px){
+  .delt td.ser-alle{padding-block:7px;border-radius:8px;margin-bottom:6px}.delt td.ser-alle::before{color:inherit;font-weight:400;padding-inline-start:8px}
+  .delt td.ser-admin{border-left:0}.delt td.ser-admin::before{content:"Bare admin ser:";color:oklch(82% .15 80);font-weight:700}
+}
