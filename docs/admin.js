@@ -237,16 +237,24 @@ function renderSlutt() {
 }
 $("avslutt").addEventListener("click", async e => {
   const b = e.currentTarget, P = S.adm.deltakere, ubet = P.filter(p => !p.betalt).length;
+  if (!S.ev.fra && !P.length) { $("avslutt-msg").textContent = "Det er ikke noe LAN å avslutte. Det kan være avsluttet allerede."; return; }
   const tidlig = S.ev.til && today() < S.ev.til ? "LANet er ikke over ennå. " : "";
   if (!await ask("Avslutte " + S.ev.navn + "?", tidlig + (ubet ? ubet + " har ikke betalt. " : "") + "Det tas en sikkerhetskopi først. Så flyttes deltakerne til arkivet uten telefonnumre, foresatte og allergier, og påmeldingen stenges.")) return;
   b.disabled = true; $("avslutt-msg").textContent = "Avslutter …";
+  const ferdig = async n => {
+    for (const k of ["settings", "signup", "budget"]) G[k].saved = null;
+    lastet = false; window.AFK_T?.glem(); if (S.ev.fra || S.adm.deltakere.length) await loadAdmin(); else render();
+    $("avslutt-msg").textContent = "LANet er avsluttet, og " + n + " deltakere er arkivert. Legg inn neste LAN i fanen «Neste LAN».";
+  };
   try {
     if (S.ev.kontaktnavn && !S.adm.ev.ansvarlige) await api("settings", { kode: S.kode, ev: { ansvarlige: S.ev.kontaktnavn } }); // følger med til Erfaringer
     const j = await api("avslutt", { kode: S.kode });
-    for (const k of ["settings", "signup", "budget"]) G[k].saved = null;
-    lastet = false; await loadAdmin();
-    $("avslutt-msg").textContent = "LANet er avsluttet, og " + j.arkivert + " deltakere er arkivert. Legg inn neste LAN i fanen «Neste LAN».";
-  } catch (err) { $("avslutt-msg").textContent = err.message; }
+    await ferdig(j.arkivert);
+  } catch (err) {
+    $("avslutt-msg").textContent = err.message;
+    // Svaret kan ha blitt borte selv om LANet ble avsluttet, så sjekk hvordan det står i arket
+    try { await loadAdmin(); if (!S.ev.fra && !S.adm.deltakere.length) await ferdig(P.length); } catch {}
+  }
   finally { b.disabled = false; }
 });
 $("private-clear").addEventListener("click", async () => {

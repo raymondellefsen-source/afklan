@@ -5,6 +5,38 @@ const uid = () => Math.random().toString(36).slice(2, 9);
 const clone = o => JSON.parse(JSON.stringify(o));
 const r1 = n => Math.round(n * 10) / 10;
 
+/* =================== HENTING OG LAGRING =================== */
+/** Fanen kan ikke brukes før dataene er hentet. Feiler det, kommer «Prøv igjen», så ingen lagrer en tom liste over det som ligger i arket. */
+async function hentFane(id, hent) {
+  const fane = $(id), nr = fane.dataset.nr = String(+(fane.dataset.nr || 0) + 1), las = pa => { for (const c of fane.children) if (!c.matches(".hent-feil")) c.inert = pa; };
+  fane.querySelector(".hent-feil")?.remove(); las(true);
+  try { await hent(); if (fane.dataset.nr === nr) las(false); }
+  catch (e) {
+    if (fane.dataset.nr !== nr) return;
+    fane.insertAdjacentHTML("afterbegin", '<div class="note warn hent-feil" role="alert"><p>' + esc(e.message) + ' Du kan ikke endre noe her før det er hentet.</p><button type="button" class="sm">Prøv igjen</button></div>');
+    fane.querySelector(".hent-feil button").addEventListener("click", () => hentFane(id, hent));
+  }
+}
+/** Lagrer én nøkkel, én gang om gangen. ferdig() venter til alt er lagret, så en fane aldri henter en eldre utgave enn den som vises. */
+function lagrer(key, verdi, etter) {
+  let t = null, nr = 0, lagret = 0, ko = Promise.resolve();
+  const send = quiet => {
+    clearTimeout(t);
+    return ko = ko.then(async () => {
+      if (lagret === nr) return;
+      const n = nr;
+      try { await api("dataSet", { kode: S.kode, key, verdi: verdi() }); if (n > lagret) lagret = n; etter(quiet); }
+      catch (e) { toast(e.message); }
+    });
+  };
+  return {
+    save(now, quiet) { nr++; clearTimeout(t); if (now) return send(quiet); t = setTimeout(() => send(quiet), 700); },
+    async ferdig() { await (nr === lagret ? ko : send(true)); if (nr !== lagret) throw new Error("Det du endret sist, er ikke lagret ennå."); },
+    glem() { clearTimeout(t); lagret = nr; },
+    nr: () => nr
+  };
+}
+
 /* =================== BORDOPPSETT =================== */
 const TYPES = {
   bord:  { navn: "Bord", w: 1.8, h: 0.9 },
@@ -55,8 +87,9 @@ function snapshot() { B.undo.push(clone(B.data)); if (B.undo.length > 50) B.undo
 function dirty() { B.dirty = true; $("b-unsaved").classList.remove("hide"); }
 
 async function loadBord() {
-  try { const j = await api("dataGet", { kode: S.kode, key: "bordoppsett" }); B.data = j.verdi && j.verdi.rooms ? j.verdi : DEFAULT(); }
-  catch (e) { toast(e.message); B.data = DEFAULT(); }
+  const nr = B.hent = (B.hent || 0) + 1, j = await api("dataGet", { kode: S.kode, key: "bordoppsett" });
+  if (nr !== B.hent) return; // fanen ble åpnet en gang til imens
+  B.data = j.verdi && j.verdi.rooms ? j.verdi : DEFAULT();
   for (const r of B.data.rooms) if (r.std && STD[r.std]) r.fixed = stdFixed(r.std);
   B.loaded = true; B.room = 0; B.sel = null; B.undo = []; B.dirty = false; $("b-unsaved").classList.add("hide");
   $("b-palette").innerHTML = Object.entries(TYPES).map(([k, t]) => '<button class="sm" data-add="' + k + '">+ ' + t.navn + "</button>").join("");
@@ -218,7 +251,7 @@ stage.addEventListener("wheel", e => {
   stage.scrollLeft = fx * svg.clientWidth - mx; stage.scrollTop = fy * svg.clientHeight - my;
 }, { passive: false });
 addEventListener("keydown", e => {
-  if (S.tab !== "bord" || !B.sel || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return;
+  if (S.tab !== "bord" || location.hash !== "#admin" || !B.sel || e.ctrlKey || e.metaKey || e.altKey || !$("modal").classList.contains("hide") || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return;
   const s = selItem(); if (!s) return;
   const d = { ArrowLeft: [-0.1, 0], ArrowRight: [0.1, 0], ArrowUp: [0, -0.1], ArrowDown: [0, 0.1] }[e.key];
   if (d) { e.preventDefault(); snapshot(); s.x = r1(Math.max(0, s.x + d[0])); s.y = r1(Math.max(0, s.y + d[1])); dirty(); renderBord(); }
@@ -228,7 +261,7 @@ addEventListener("keydown", e => {
 addEventListener("resize", () => { if (S.tab === "bord") renderBord(); });
 
 /* =================== TURNERING =================== */
-const T = { list: null, cur: null, saveT: null };
+const T = { list: null, cur: null };
 
 function bracket(t) {
   const n = t.names.length, size = Math.max(2, 2 ** Math.ceil(Math.log2(Math.max(2, n))));
@@ -283,13 +316,19 @@ function table(t) {
   return rows.sort((a, b) => b.p - a.p || b.v - a.v || a.t - b.t || a.n.localeCompare(b.n, "no"));
 }
 
-/** Turneringer kan vises for alle, så påmeldte får korte navn som på deltakerlista. Er to like, får de flere bokstaver av etternavnet. */
+const deler = n => n.split(/\s+/).filter(Boolean);
+/** Turneringer kan vises for alle, så påmeldte får korte navn som på deltakerlista. Er to like, får de flere bokstaver av etternavnet, og har de samme etternavn, skiller mellomnavnet dem. */
 function korteNavn() {
   const alle = [...new Set((S.adm?.deltakere || []).map(p => p.navn))], ut = new Map();
   for (const n of alle) {
-    const d = n.split(/\s+/).filter(Boolean), e = d[d.length - 1];
+    const d = deler(n), e = d[d.length - 1], mellom = d.slice(1, -1);
+    const like = alle.filter(x => { const y = deler(x); return x !== n && d.length > 1 && y.length > 1 && y[0] === d[0] && y[y.length - 1] === e; });
     let k = kort(n);
-    if (d.length > 1) for (let i = 2; i <= e.length && alle.some(x => x !== n && passerKort(k, x)); i++) k = d[0] + " " + e.slice(0, i) + ".";
+    if (d.length > 1) for (let i = 2; i <= e.length && alle.some(x => x !== n && !like.includes(x) && passerKort(k, x)); i++) k = d[0] + " " + e.slice(0, i) + ".";
+    if (like.length && mellom.length) {
+      const f = [l => l.map(m => m[0] + ".").join(" "), l => l.join(" ")].find(f => !like.some(x => f(deler(x).slice(1, -1)) === f(mellom)));
+      k = f ? k.replace(" ", " " + f(mellom) + " ") : n;
+    }
     ut.set(n, k);
   }
   return ut;
@@ -330,19 +369,18 @@ function tourHtml(t, edit) {
   return h;
 }
 
+async function hentTur() {
+  await turLager.ferdig();
+  const n = turLager.nr(), j = await api("dataGet", { kode: S.kode, key: "turneringer" });
+  if (n === turLager.nr() || !T.list) T.list = Array.isArray(j.verdi) ? j.verdi : []; // endret mens den ble hentet: behold det som vises
+}
 async function loadTur() {
-  try { const j = await api("dataGet", { kode: S.kode, key: "turneringer" }); T.list = Array.isArray(j.verdi) ? j.verdi : []; }
-  catch (e) { toast(e.message); T.list = []; }
+  await hentTur();
   if (!T.list.find(t => t.id === T.cur)) T.cur = T.list[0]?.id || null;
   renderTur();
 }
-function saveTur(now) {
-  clearTimeout(T.saveT);
-  T.saveT = setTimeout(async () => {
-    try { await api("dataSet", { kode: S.kode, key: "turneringer", verdi: T.list }); toast("Turneringen er lagret"); S.tur = T.list.filter(t => t.publisert); renderPublic(); }
-    catch (e) { toast(e.message); }
-  }, now ? 0 : 700);
-}
+const turLager = lagrer("turneringer", () => T.list, quiet => { if (!quiet) toast("Turneringen er lagret"); S.tur = T.list.filter(t => t.publisert); renderPublic(); });
+const saveTur = turLager.save;
 function renderTur() {
   if (!T.list) return;
   $("tu-list").innerHTML = T.list.map(t => '<button class="sm' + (t.id === T.cur ? " on" : "") + '" data-tu="' + t.id + '">' + esc(t.navn) + (t.publisert ? " ●" : "") + "</button>").join("") + (T.list.length ? '<button class="sm" data-tu="ny">+ Ny</button>' : "");
@@ -361,13 +399,15 @@ $("tu-fill").addEventListener("click", () => {
 });
 $("tu-new").addEventListener("submit", e => {
   e.preventDefault();
-  let names = [...new Set(forkort($("tu-names").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean)))].slice(0, 64);
+  const names = forkort($("tu-names").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean)).map(n => n.slice(0, 40)).slice(0, 64);
+  const dobbel = names.find((n, i) => names.indexOf(n) !== i);
   const navn = $("tu-navn").value.trim();
   if (!navn) { $("tu-msg").textContent = "Skriv inn navnet på spillet."; return; }
   if (names.length < 2) { $("tu-msg").textContent = "Det må være minst to deltakere eller lag."; return; }
+  if (dobbel) { $("tu-msg").textContent = "«" + dobbel + "» står to ganger. Fjern den ene, eller skriv noe som skiller dem."; return; }
   if ($("tu-type").value === "gruppe" && names.length > 16) { $("tu-msg").textContent = "Gruppespill passer for opptil 16. Bruk utslag for flere."; return; }
   if ($("tu-shuffle").checked) for (let i = names.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [names[i], names[j]] = [names[j], names[i]]; }
-  const t = { id: uid(), navn: navn.slice(0, 60), type: $("tu-type").value, names: names.map(n => n.slice(0, 40)), res: {}, publisert: false };
+  const t = { id: uid(), navn: navn.slice(0, 60), type: $("tu-type").value, names, res: {}, publisert: false };
   T.list.push(t); T.cur = t.id; $("tu-new").reset(); $("tu-msg").textContent = ""; renderTur(); saveTur(true);
 });
 $("tu-list").addEventListener("click", e => { const id = e.target.dataset.tu; if (!id) return; T.cur = id === "ny" ? null : id; renderTur(); });
@@ -420,7 +460,7 @@ function spinWheel(cv, names, idx, ms, from) {
 }
 
 /* =================== PREMIER (admin) =================== */
-const P = { d: null, ang: 0, spinning: false, last: null, skip: new Set() };
+const P = { d: null, ang: 0, hjul: null, spinning: false, last: null, skip: new Set() };
 const plass = (t, n) => {
   if (!t) return "";
   if (t.type === "utslag") {
@@ -445,29 +485,25 @@ function syncTour() {
   return ch;
 }
 async function loadPrem() {
-  try {
-    const [a, b] = await Promise.all([api("dataGet", { kode: S.kode, key: "premier" }), api("dataGet", { kode: S.kode, key: "turneringer" })]);
-    P.d = a.verdi && a.verdi.liste ? a.verdi : { liste: [], trekning: null, melding: "" };
-    T.list = Array.isArray(b.verdi) ? b.verdi : [];
-  } catch (e) { toast(e.message); P.d = P.d || { liste: [], trekning: null, melding: "" }; }
+  await premLager.ferdig();
+  const n = premLager.nr(), [a] = await Promise.all([api("dataGet", { kode: S.kode, key: "premier" }), hentTur()]);
+  if (n === premLager.nr() || !P.d) P.d = a.verdi && a.verdi.liste ? a.verdi : { liste: [], trekning: null, melding: "" };
+  if (!P.spinning) P.hjul = null;
   $("p-melding").value = P.d.melding || "";
   if (syncTour()) savePrem(true, true);
   renderPrem();
 }
-function savePrem(now, quiet) {
-  clearTimeout(P.t);
-  return new Promise(res => { P.t = setTimeout(async () => {
-    try { await api("dataSet", { kode: S.kode, key: "premier", verdi: P.d }); if (P.d.trekning) delete P.d.trekning.ny; if (!quiet) toast("Lagret"); }
-    catch (e) { toast(e.message); }
-    res();
-  }, now ? 0 : 700); });
-}
+let sendtTrekning = null; // «ny» fjernes bare fra trekningen som faktisk ble sendt
+const premLager = lagrer("premier", () => { sendtTrekning = P.d.trekning; return P.d; }, quiet => { if (sendtTrekning) delete sendtTrekning.ny; if (!quiet) toast("Lagret"); });
+const savePrem = premLager.save;
 const people = () => (S.adm?.deltakere || []);
 function candidates() {
   const k = $("w-kilde").value;
   let n = k === "egen" ? $("w-egen").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean) : people().filter(p => k === "alle" || (k === "mott" ? p.mott : p.betalt)).map(p => p.navn);
   n = [...new Set(n)];
-  if ($("w-uten").checked) { const won = new Set(P.d.liste.map(p => p.vinner).filter(Boolean)); n = n.filter(x => ![...won].some(w => passerKort(w, x))); }
+  if ($("w-uten").checked) { const won = new Set(P.d.liste.map(p => p.vinner).filter(Boolean)), kn = korteNavn(), er = (w, x) => w === x || kn.get(x) === w;
+    n = n.filter(x => ![...won].some(w => n.some(y => er(w, y)) ? er(w, x) : passerKort(w, x)));
+  }
   return n.filter(x => !P.skip.has(x)).slice(0, 80);
 }
 function renderPrem() {
@@ -491,7 +527,7 @@ function renderPrem() {
   $("w-premie").value = open.some(p => p.id === cur) ? cur : P.noPrize ? "" : open[0]?.id || "";
   $("w-egen-wrap").classList.toggle("hide", $("w-kilde").value !== "egen");
   const c = candidates(); $("w-count").textContent = c.length + " navn er med i trekningen." + (P.skip.size ? " " + P.skip.size + " er tatt ut fordi de ikke var her." : "");
-  if (!P.spinning) drawWheel($("w-canvas"), c, P.ang);
+  if (!P.spinning) drawWheel($("w-canvas"), P.hjul || c, P.ang); // etter en trekning står hjulet på vinneren til noe endres
 }
 $("p-add").addEventListener("submit", e => {
   e.preventDefault(); const n = $("p-navn").value.trim(); if (!n) return;
@@ -523,8 +559,8 @@ $("p-rows").addEventListener("click", async e => {
 $("p-copy").addEventListener("click", () => copy($("p-link").value, "Lenken til storskjermen er kopiert."));
 $("p-msave").addEventListener("click", () => { P.d.melding = $("p-melding").value.trim().slice(0, 300); savePrem(true); });
 $("p-mclear").addEventListener("click", () => { $("p-melding").value = ""; P.d.melding = ""; savePrem(true); });
-for (const id of ["w-kilde", "w-uten", "w-premie"]) $(id).addEventListener("change", () => { P.skip.clear(); P.noPrize = $("w-premie").value === ""; renderPrem(); });
-$("w-egen").addEventListener("input", () => renderPrem());
+for (const id of ["w-kilde", "w-uten", "w-premie"]) $(id).addEventListener("change", () => { P.skip.clear(); P.hjul = null; P.noPrize = $("w-premie").value === ""; renderPrem(); });
+$("w-egen").addEventListener("input", () => { P.hjul = null; renderPrem(); });
 async function spin() {
   if (P.spinning) return;
   const names = candidates();
@@ -538,7 +574,7 @@ async function spin() {
   const save = savePrem(true, true);
   P.ang = await spinWheel($("w-canvas"), names, idx, 7000, P.ang);
   await save;
-  P.spinning = false; $("w-spin").disabled = false;
+  P.hjul = names; P.spinning = false; $("w-spin").disabled = false;
   $("w-win").innerHTML = "Vinneren er<b>" + esc(vinner) + "</b>" + (prem ? '<span class="muted">' + esc(prem.navn) + "</span>" : "");
   $("w-win").classList.remove("hide"); $("w-again").classList.remove("hide");
   renderPrem();
@@ -762,11 +798,11 @@ function renderPublic() {
 // Last data når admin åpner fanene
 document.querySelector(".admin-nav").addEventListener("click", e => {
   const t = e.target.closest("[data-t]")?.dataset.t;
-  if (t === "bord") { if (!B.loaded) loadBord(); else setTimeout(renderBord); }
-  if (t === "turn") loadTur();
-  if (t === "prem") loadPrem();
+  if (t === "bord") { if (!B.loaded) hentFane("t-bord", loadBord); else setTimeout(renderBord); }
+  if (t === "turn") hentFane("t-turn", loadTur);
+  if (t === "prem") hentFane("t-prem", loadPrem);
 });
 addEventListener("beforeunload", e => { if (B.dirty) { e.preventDefault(); e.returnValue = ""; } });
-window.AFK_T = { timeline, renderPublic: () => { renderPublic(); renderTv(); } };
+window.AFK_T = { timeline, glem() { turLager.glem(); premLager.glem(); }, renderPublic: () => { renderPublic(); renderTv(); } };
 renderPublic(); tvMode();
 })();

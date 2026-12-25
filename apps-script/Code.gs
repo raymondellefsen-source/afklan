@@ -21,7 +21,7 @@ const KOLONNER = ['ID', 'Registrert', 'Navn', 'Alder', 'Mobil', 'Utstyr', 'Fores
   'Foresatt mobil', 'Info', 'Betalt', 'Vask godkjent', 'Kommentar', 'Møtt'];
 const TZ = 'Europe/Oslo';
 // Nettsiden sier fra i admin når denne er lavere enn den trenger (SERVER i docs/app.js). Øk begge når nettsiden trenger ny kode her.
-const VERSJON = 5;
+const VERSJON = 6;
 
 function doGet(e) {
   const a = (e && e.parameter && e.parameter.a) || 'public';
@@ -158,6 +158,7 @@ function lagreInnstillinger(ny, rolle) {
     else if (['maks', 'pris', 'dep'].includes(k)) v = Number(v) || 0;
     else if (k === 'agenda' || k === 'pakkeliste') v = rens(v, 3000);
     else if (k === 'info') v = rens(v, 600);
+    else if (k === 'kontakttlf') v = rensTlf(v);
     else v = rens(v, 300);
     if (['fra', 'til', 'frist', 'apner'].includes(k)) v = v ? "'" + v : ''; // hold datoer som tekst
     settInnstilling(s, rader, k, v);
@@ -251,6 +252,18 @@ function rens(v, maks) {
   return s;
 }
 
+/** Telefonnumre lagres som tekst, ellers gjør regnearket 0046… om til et tall uten nullene. */
+function rensTlf(v) {
+  const s = rens(v, 30);
+  return s && s[0] !== "'" ? "'" + s : s;
+}
+
+/** Samme nummer med og uten landkode: +47 900 00 000, 0047 90000000 og 90000000 er like. */
+function tlfNokkel(v) {
+  const t = String(v).replace(/\D/g, '').replace(/^00/, '');
+  return t.length === 10 && t.startsWith('47') ? t.slice(2) : t;
+}
+
 /** Kolonnen «Møtt» kom til senere enn de andre, så overskriften legges inn første gang den trengs. */
 function mottKolonne(s) {
   const nr = KOLONNER.length;
@@ -268,8 +281,8 @@ function registrer(d, admin) {
   if (!admin && st === 'stengt') throw new Error('Påmeldingen er stengt.');
   const alder = tilAlder(d.alder);
   const u18 = alder === 'Under 18';
-  const navn = rens(d.navn, 80), tlf = rens(d.tlf, 30);
-  const fnavn = u18 ? rens(d.fnavn, 80) : '', ftlf = u18 ? rens(d.ftlf, 30) : '';
+  const navn = rens(d.navn, 80), tlf = rensTlf(d.tlf);
+  const fnavn = u18 ? rens(d.fnavn, 80) : '', ftlf = u18 ? rensTlf(d.ftlf) : '';
   if (!navn || !tlf || !alder) throw new Error('Fyll ut navn, mobilnummer og alder.');
   if (u18 && (!fnavn || !ftlf)) throw new Error('Under 18 år: fyll ut navn og mobil til en foresatt.');
   if (!admin && (!d.camp || !d.regler || !d.vask)) throw new Error('Du må krysse av for alle tre punktene.');
@@ -279,7 +292,7 @@ function registrer(d, admin) {
   try {
     const liste = lesDeltakere();
     if (!admin && ev.maks && liste.length >= ev.maks) throw new Error('LANet er dessverre fullt.');
-    const finnes = liste.some(p => p.navn.toLowerCase() === navn.toLowerCase() && p.tlf.replace(/\D/g, '') === tlf.replace(/\D/g, ''));
+    const finnes = liste.some(p => p.navn.toLowerCase() === navn.toLowerCase() && tlfNokkel(p.tlf) === tlfNokkel(tlf));
     if (finnes) throw new Error('Du er allerede påmeldt.');
     const id = Utilities.getUuid().slice(0, 8);
     const s = ark(ARK_DELTAKERE);
@@ -596,9 +609,11 @@ function avsluttLan() {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    sikkerhetskopi();
     const ev = lesInnstillinger();
     const liste = lesDeltakere();
+    // Et nytt forsøk etter en avslutning som gikk bra, skal ikke legge LANet inn en gang til
+    if (!ev.fra && !liste.length) throw new Error('Det er ikke noe LAN å avslutte. Det kan være avsluttet allerede.');
+    sikkerhetskopi();
     const lanId = Utilities.getUuid().slice(0, 8);
     lagreErfaring(lanId, ev, liste);
     lanArk().appendRow(lanRad({ status: 'tidligere', navn: ev.navn, fra: ev.fra, til: ev.til, sted: ev.sted, deltakere: liste.length }, lanId));
@@ -608,7 +623,8 @@ function avsluttLan() {
     const naa = new Date();
     if (liste.length) {
       a.getRange(a.getLastRow() + 1, 1, liste.length, 6)
-        .setValues(liste.map(p => [ev.navn, p.navn, p.alder, p.betalt ? 'Ja' : 'Nei', p.vask ? 'Ja' : 'Nei', naa]));
+        // rens() på nytt: teksten er lest uten apostrofen som hindrer at et navn med = foran blir en formel
+        .setValues(liste.map(p => [rens(ev.navn, 80), rens(p.navn, 80), p.alder, p.betalt ? 'Ja' : 'Nei', p.vask ? 'Ja' : 'Nei', naa]));
     }
     const d = ark(ARK_DELTAKERE);
     if (d.getLastRow() > 1) d.deleteRows(2, d.getLastRow() - 1);
@@ -665,10 +681,10 @@ function oppdater(id, felt, verdi) {
 /** Retter opplysningene om en påmeldt. */
 function endreDeltaker(id, d) {
   const alder = tilAlder(d.alder), u18 = alder === 'Under 18';
-  const navn = rens(d.navn, 80), tlf = rens(d.tlf, 30);
+  const navn = rens(d.navn, 80), tlf = rensTlf(d.tlf);
   if (!navn || !tlf || !alder) throw new Error('Fyll ut navn, mobilnummer og alder.');
   const s = ark(ARK_DELTAKERE), rad = finnRad(id);
-  s.getRange(rad, 3, 1, 7).setValues([[navn, alder, tlf, rens(d.utstyr, 30), u18 ? rens(d.fnavn, 80) : '', u18 ? rens(d.ftlf, 30) : '', rens(d.info, 500)]]);
+  s.getRange(rad, 3, 1, 7).setValues([[navn, alder, tlf, rens(d.utstyr, 30), u18 ? rens(d.fnavn, 80) : '', u18 ? rensTlf(d.ftlf) : '', rens(d.info, 500)]]);
   s.getRange(rad, 12).setValue(rens(d.kommentar, 300));
   return { ok: true };
 }

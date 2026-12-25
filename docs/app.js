@@ -239,6 +239,7 @@ function tick() {
     S.status = calcStatus(S.ev, S.antall);
     const n = S.status + today(), ny = sistTick && n !== sistTick; sistTick = n;
     if (ny) { renderEv(); renderContact(); return; }
+    if (phase() === "pagar") renderNow();
   }
   const i = statusInfo();
   const show = !!i.target && S.loaded && phase() === "kommer";
@@ -296,12 +297,16 @@ function renderHome() {
   $("h-info").textContent = e.info || ""; $("h-info").classList.toggle("hide", !e.info);
   $("h-status-wrap").classList.toggle("hide", live && S.status !== "apen");
   $("h-now").classList.toggle("hide", !live);
-  if (live) {
-    const now = Date.now() + (S.skew || 0), tl = window.AFK_T?.timeline() || [];
-    let c = -1; tl.forEach((x, i) => { if (x.at <= now) c = i; });
-    const row = (l, x) => x ? '<div><small>' + l + "</small><b>" + esc(x.txt) + '</b><span class="muted">' + esc(x.tid) + "</span></div>" : "";
-    $("h-now").innerHTML = '<div class="now-next">' + row("Nå", tl[c]) + row("Neste", tl[c + 1]) + '</div><div class="actions"><a class="btn red" href="#lan">Se programmet</a>' + (S.tur.length ? '<a class="btn" href="#turneringer">Turneringer</a>' : "") + "</div>";
-  }
+  if (live) renderNow();
+}
+// «Nå» og «Neste» på forsiden. tick() kaller den også, så linjene følger klokken mens siden står åpen
+let sistNow = "";
+function renderNow() {
+  const now = Date.now() + (S.skew || 0), tl = window.AFK_T?.timeline() || [];
+  let c = -1; tl.forEach((x, i) => { if (x.at <= now) c = i; });
+  const row = (l, x) => x ? '<div><small>' + l + "</small><b>" + esc(x.txt) + '</b><span class="muted">' + esc(x.tid) + "</span></div>" : "";
+  const h = '<div class="now-next">' + row("Nå", tl[c]) + row("Neste", tl[c + 1]) + '</div><div class="actions"><a class="btn red" href="#lan">Se programmet</a>' + (S.tur.length ? '<a class="btn" href="#turneringer">Turneringer</a>' : "") + "</div>";
+  if (h !== sistNow) $("h-now").innerHTML = sistNow = h;
 }
 const MND = M.map(m => m.slice(0, 3));
 const dateTile = fra => { const x = dp(fra); return "<b>" + x.d + "</b><span>" + MND[x.m-1] + "</span>"; };
