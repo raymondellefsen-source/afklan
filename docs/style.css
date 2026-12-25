@@ -467,3 +467,9 @@ table.money .sum td{font-weight:800;border:0;font-size:16px}
   .poster svg{width:110mm;height:110mm;margin:6mm auto;display:block}
 }
 @media(min-width:1000px){.admin-nav{flex-wrap:wrap;gap:8px 4px;position:static}}
+
+/* Meldinger til Telegram */
+.meld>summary>span:first-child{display:grid;gap:2px;flex:1;min-width:0}.meld>summary b{font-weight:600}.meld>summary small{color:var(--mut);font-weight:400;font-size:14px}
+.meld .m-inn{display:grid;gap:14px}.meld canvas{display:block;width:100%;aspect-ratio:16/9;height:auto;border-radius:10px;background:var(--card);margin-bottom:14px}
+.meld .m-hint{margin:0}.meld label{margin:0}
+@media(min-width:820px){#meld-liste{grid-template-columns:1fr 1fr}}

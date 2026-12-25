@@ -53,7 +53,7 @@ function statusInfo() {
 const plus = n => { const d = new Date(); d.setDate(d.getDate()+n); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0") };
 const demoEv = { agenda: "Fredag\n18:00 Opprigg\n18:30 Oppstart\n\nLørdag\n10:00 Frokost\n18:00 Middag\n\nSøndag\n10:00 Frokost\n16:00 Vask", navn: "AFK LAN Vår 2027", sted: "Dal Gård", fra: plus(40), til: plus(42), apner: "", frist: plus(30), pris: 300, vipps: "https://qr.vipps.no/box/47bf0e97-e51d-4305-9a24-9f7ddb8983e3/pay-in", open: true, info: "", kontaktnavn: "", kontakttlf: "", kontaktepost: "post@example.no", gruppe: "" };
 let demoLan = [{id:"t1",status:"tidligere",navn:"LAN Vår 2024",periode:"Vår 2024",fra:"",til:"",sted:"Dal Gård",deltakere:"",notat:""},{id:"t4",status:"tidligere",navn:"LAN Høst 2025",periode:"",fra:"2025-11-21",til:"2025-11-23",sted:"Dal Gård",deltakere:35,notat:""},{id:"k1",status:"kommende",navn:"LAN Høst 2027",periode:"Høst 2027",fra:"",til:"",sted:"Dal Gård",deltakere:"",notat:""}];
-const demoData = { planer: {}, tekster: null, bordoppsett: null, turneringer: [], premier: null, sjekkliste: null, budsjett: null, erfaringer: null };
+const demoData = { planer: {}, tekster: null, bordoppsett: null, turneringer: [], premier: null, sjekkliste: null, budsjett: null, erfaringer: null, meldinger: null };
 const demoKode = { admin: "demo", redaktor: "redaktor" };
 let demoKopier = [{ id:"k1", navn:"AFK LAN – Påmeldinger (nettside) – 2026-12-20 18.30", url:"#admin", tid:Date.now() - 5 * 864e5 }];
 let demoP = [["Ola Nordmann",16,"Kari Nordmann",1],["Sara Hansen",15,"Per Hansen",1],["Jonas Berg",19,"",1],["Emil Johansen",14,"Tone Johansen",0],["Nora Larsen",16,"Geir Larsen",1]]
@@ -251,8 +251,7 @@ function renderList() {
   $("dl-list").innerHTML = S.pub.length ? S.pub.map(p => "<li><span>" + esc(p.navn) + '</span><span class="badge ' + (p.betalt ? "b-ok" : "b-wait") + '">' + (p.betalt ? "Betalt" : "Venter på betaling") + "</span></li>").join("") : '<li class="muted">Ingen påmeldte ennå.</li>';
 }
 
-let MS = [];
-const FANER = ["neste","prep","pam","bord","print","del","turn","prem","slutt","erf","lan","side","tilg","kopi"];
+const FANER = ["neste","prep","pam","meld","bord","print","del","turn","prem","slutt","erf","lan","side","tilg","kopi"];
 const erRed = () => S.rolle === "redaktor";
 function renderAdmin() {
   const A = S.adm;
@@ -282,17 +281,7 @@ function renderAdmin() {
   // LAN-liste
   const TL = S.lan.filter(l => l.status === "tidligere");
   $("l-rows").innerHTML = TL.length ? TL.sort((a,b) => sortKey(a) > sortKey(b) ? -1 : 1).map(l => "<tr><td><b>" + esc(l.navn) + "</b></td><td>" + esc(span(l.fra, l.til, l.periode)) + "</td><td>" + esc(l.sted) + "</td><td>" + esc(l.deltakere) + '</td><td><div class="actions"><button class="sm" data-ledit="' + esc(l.id) + '">Endre</button>' + (erRed() ? '<button class="sm" data-ldel="' + esc(l.id) + '">Slett</button>' : "") + '</div></td></tr>').join("") : '<tr><td colspan="5" class="muted">Ingen LAN lagt inn.</td></tr>';
-  // Meldinger
-  const url = location.href.split("#")[0] + "#pamelding";
-  MS = [["Påmelding",`Hjertelig velkommen til LAN-party!\n\nHelgen ${range()} blir det LAN på ${e.sted}.\n\nMeld deg på her: ${url}\nDu betaler ${e.pris} kr til AFK-LAN Kassa i Vipps når du har fylt ut skjemaet. Etter du har betalt blir du lagt til i info-gruppa.\n\nPåmeldingsfristen er ${fd(e.frist)}, men ingen grunn til å vente.\n\nObs! LANet er for de som er i BUK-alder.`],
-    ["Påmeldingen åpner snart",`Sett av ${range()}! Da blir det LAN på ${e.sted}.\n\nPåmeldingen åpner ${e.apner ? fd(e.apner) : "snart"} her: ${url}`],
-    ["Påminnelse om frist",`VIKTIG!\nI kveld er fristen for å melde seg på LAN.\nHvis du fortsatt vil være med, men ikke har meldt deg på, så gjør det nå: ${url}`],
-    ["Til foreldre om vask",`Hei alle foreldre!\n\nNeste helg er det LAN, og vi vil bare presisere et par ting, mest fordi enkelte ungdommer har ninja-evner når det kommer til å snike seg unna vasking.\n\n- Vi gir beskjed når vasken er ferdig og det er klart for henting.\n- Hvis noen blir hentet før vi er ferdige med vask, må vedkommende betale 200 kr. («Early checkout» koster.)\n\nTakk for forståelsen!`],
-    ["Søndag morgen til foreldre",`God morgen! I dag avslutter vi LANet. Alle ungdommene er med på rydding og vask før de drar. Vi sier fra når det er klart for henting.`]];
-  // Tekst admin har endret, blir stående til neste gang siden åpnes
-  $("msgs").innerHTML || ($("msgs").innerHTML = MS.map((m, i) => '<details class="fold"><summary>' + m[0] + '</summary><div><textarea rows="9" data-msg="' + i + '" aria-label="' + m[0] + '"></textarea><div class="actions"><button type="button" class="sm" data-copy="' + i + '">Kopier</button><button type="button" class="sm" data-share="' + i + '">Del</button></div></div></details>').join(""));
-  document.querySelectorAll("[data-msg]").forEach(t => { const m = MS[t.dataset.msg][1]; if (!t.value || t.value === t.dataset.std) t.value = m; t.dataset.std = m; });
-  window.AFK_A?.render();
+  window.AFK_A?.render(); window.AFK_M?.render();
 }
 function render() { renderTexts(); renderEv(); renderContact(); renderLan(); renderList(); renderAdmin(); window.AFK_T?.renderPublic(); }
 function apply(j) { if (j.tekster) S.tx = j.tekster; if (j.turneringer) S.tur = j.turneringer; if (j.premier) S.prem = j.premier; if (!S.adm || j.versjon) S.versjon = j.versjon || 0; if (j.naa) S.skew = j.naa - Date.now(); if (j.ev) S.ev = j.ev; if (j.lan && !(S.adm && j.naa)) S.lan = j.lan; if (S.adm && j.naa && j.ev) S.ev.ansvarlige = S.adm.ev.ansvarlige; if (j.deltakere && !j.ok) S.pub = j.deltakere; if (j.antall != null) S.antall = j.antall; S.status = S.ev ? calcStatus(S.ev, S.antall) : "stengt"; S.loaded = true; }
@@ -368,10 +357,6 @@ $("a-rows").addEventListener("click", x => {
   ask("Fjerne " + x.target.dataset.navn + "?", "Påmeldingen slettes fra regnearket.").then(async ok => { if (!ok) return; try { await api("delete", { kode:S.kode, id }); await loadAdmin(); toast("Fjernet"); } catch (err) { toast(err.message); } });
 });
 const copy = (t, msg, el) => navigator.clipboard?.writeText(t).then(() => { if (el) el.textContent = msg; toast(msg); }, () => toast("Nettleseren stoppet kopieringen."));
-$("msgs").addEventListener("click", x => { const d = x.target.dataset, i = d.copy ?? d.share; if (i == null) return;
-  const text = document.querySelector('[data-msg="' + i + '"]').value;
-  if (d.share != null && navigator.share) navigator.share({ text }).catch(() => {}); else copy(text, "Kopiert");
-});
 $("copy-tlf").addEventListener("click", () => copy(S.adm.deltakere.map(p => p.ftlf).filter(Boolean).join(", "), "Mobilnumrene er kopiert."));
 // Tidligere og kommende
 const LF = ["id","navn","status","fra","til","periode","sted","deltakere","notat"];
@@ -425,7 +410,7 @@ $("backup").addEventListener("click", async x => {
 
 window.AFK_apply = j => { apply(j); render(); };
 const lastScript = src => new Promise((ok, feil) => { if (window.qrcode) return ok(); const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => feil(new Error("Fikk ikke hentet QR-koden. Prøv igjen.")); document.head.append(s); });
-window.AFK = { erRed, TEKSTER, RULES, rules, sortKey, renderTexts, dateTile, lastScript, at, api, S, $, esc, toast, ask, copy, renderAdmin, parseAgenda, AG_STD, SERVER, DEMO, apply, render, loadAdmin, phase, today, span, range, fd };
+window.AFK = { erRed, PACK, daysTo, TEKSTER, RULES, rules, sortKey, renderTexts, dateTile, lastScript, at, api, S, $, esc, toast, ask, copy, renderAdmin, parseAgenda, AG_STD, SERVER, DEMO, apply, render, loadAdmin, phase, today, span, range, fd };
 
 /* ---------- Oppstart ---------- */
 if (DEMO) $("demo").classList.remove("hide");

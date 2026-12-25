@@ -274,6 +274,7 @@
       <div class="nav-group" role="group" aria-labelledby="nav-for"><span id="nav-for">Før</span>
         <button type="button" data-t="prep">Forberedelser</button>
         <button type="button" data-t="pam">Påmelding</button>
+        <button type="button" data-t="meld">Meldinger</button>
         <button type="button" data-t="bord">Bordoppsett</button>
         <button type="button" data-t="print">Utskrift</button></div>
       <div class="nav-group" role="group" aria-labelledby="nav-under"><span id="nav-under">Under</span>
@@ -400,7 +401,7 @@
     </div>
 
     <div id="t-pam" class="hide">
-      <div class="page-head"><h3>Påmelding</h3><p>Når påmeldingen er åpen, pris, lenke og ferdige meldinger.</p></div>
+      <div class="page-head"><h3>Påmelding</h3><p>Når påmeldingen er åpen, pris og lenke.</p></div>
       <div class="cols">
         <form id="signup" class="panel" data-seen="alle" data-where="på forsiden og påmeldingssiden">
           <h3>Åpning og pris</h3>
@@ -422,9 +423,9 @@
             <div class="actions" style="margin-top:10px"><button type="button" class="sm" id="copy-link">Kopier lenken</button><a class="btn sm" href="#pamelding" target="_blank" rel="noopener">Åpne påmeldingen</a></div>
           </div>
           <div class="panel">
-            <h3>Meldinger</h3>
-            <p class="muted">Ferdige tekster med dato, pris, lenke og frist. Du kan endre teksten før du deler den.</p>
-            <div id="msgs"></div>
+            <h3>Meldinger til Telegram</h3>
+            <p class="muted">Ferdige meldinger med banner, til deltakere, foreldre og LAN-Masters.</p>
+            <div class="actions"><button type="button" class="sm" id="til-meld">Åpne meldingene</button></div>
           </div>
         </div>
       </div>
@@ -580,6 +581,11 @@
       </div>
     </div>
 
+    <div id="t-meld" class="hide">
+      <div class="page-head"><h3>Meldinger</h3><p>Ferdige meldinger med banner til Telegram, fylt ut med dato, pris, program og lenker for neste LAN. Du kan endre alt før du deler.</p></div>
+      <div class="cols" id="meld-liste"></div>
+    </div>
+
     <div id="t-bord" class="hide">
       <div class="page-head"><h3>Bordoppsett</h3><p>Tegn opp rommene med bord, stoler og annet. Dra for å flytte, trykk for å velge. Skriv navn på en plass for å lage plasseringsliste.</p></div>
       <div class="actions" style="margin-bottom:10px" id="b-rooms"></div>
@@ -682,5 +688,6 @@
 <script src="app.js"></script>
 <script src="tools.js"></script>
 <script src="admin.js"></script>
+<script src="meldinger.js"></script>
 </body>
 </html>

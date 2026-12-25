@@ -5,6 +5,7 @@ Påmelding, deltakerliste og admin for AFK LAN.
 - `docs/` – selve nettsiden (vanlig HTML/CSS/JS, publiseres med GitHub Pages)
 - `docs/app.js` – sidene for deltakere, og felles kode
 - `docs/tools.js` – bordoppsett, turneringer, premier og storskjerm
+- `docs/meldinger.js` – ferdige meldinger til Telegram. Banneret er `docs/banner.jpg` med overskrift og dato tegnet oppå i nettleseren
 - `docs/admin.js` – skjemaene i admin, sjekkliste, pengeoversikt, utskrift, avslutning og erfaringer
 - `docs/config.js` – URL til Apps Script-nettappen. Tom = demomodus.
 - `apps-script/Code.gs` – API som lagrer i Google-regnearket «AFK LAN – Påmeldinger (nettside)»
@@ -23,7 +24,7 @@ Regnearket har disse fanene:
 - **Deltakere** – én rad per påmelding. Møtt, betalt og vask kan krysses av her eller på admin-siden.
 - **Innstillinger** – neste LAN, påmelding, kontaktinformasjon og de to kodene.
 - **LAN** – tidligere og kommende LAN.
-- **Data** – planer for kommende LAN, tekster på siden, bordoppsett, turneringer, premier, sjekkliste, pengeoversikt og erfaringer (JSON, ikke rediger for hånd).
+- **Data** – planer for kommende LAN, tekster på siden, hvilke meldinger som er delt, bordoppsett, turneringer, premier, sjekkliste, pengeoversikt og erfaringer (JSON, ikke rediger for hånd).
 - **Arkiv** – deltakere fra avsluttede LAN, uten telefonnumre, foresatte og allergier.
 
 ## Når Code.gs endres

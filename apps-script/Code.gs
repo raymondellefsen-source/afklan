@@ -476,7 +476,7 @@ function startLan(id) {
 
 /* ---------- Bordoppsett og turneringer (JSON i fanen «Data») ---------- */
 
-const DATA_NOKLER = ['bordoppsett', 'turneringer', 'premier', 'sjekkliste', 'budsjett', 'erfaringer', 'planer', 'tekster'];
+const DATA_NOKLER = ['bordoppsett', 'turneringer', 'premier', 'sjekkliste', 'budsjett', 'erfaringer', 'planer', 'tekster', 'meldinger'];
 
 function dataArk() {
   const ss = SpreadsheetApp.getActive();
