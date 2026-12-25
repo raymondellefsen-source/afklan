@@ -97,7 +97,7 @@ async function demo(a, b) {
   if (TEST) lesTest();
   if (a === "besok") return { ok: true };
   const base = () => ({ versjon: SERVER, ev: demoEv, status: calcStatus(demoEv, demoP.length), lan: demoLan });
-  if (a === "public") return { ...base(), lan: demoLan.filter(l => !demoData.planer[l.id]?.skjult), tekster: demoData.tekster || {}, turneringer: (demoData.turneringer || []).filter(t => t.publisert), premier: demoPrem(), naa: Date.now(), antall: demoP.length, deltakere: demoP.map(p => ({ navn: kort(p.navn), betalt: p.betalt })) };
+  if (a === "public") return { ...base(), lan: demoLan.filter(l => !demoData.planer[l.id]?.skjult), tekster: demoData.tekster || {}, turneringer: (demoData.turneringer || []).filter(t => t.publisert), premier: demoPrem(), naa: Date.now(), antall: demoP.length, deltakere: demoP.map(p => ({ navn: kort(p.navn) })) };
   if (a === "register") { const d = b.data; demoP.push({ id:"d"+Date.now(), ...d, betalt:false, vask:false, mott:false }); return { ok:true, navn:d.navn }; }
   const rolle = { [demoKode.admin]: "admin", [demoKode.redaktor]: "redaktor" }[b.kode], lanPlan = () => demoLan.map(l => ({ ...l, plan: demoData.planer[l.id] || null }));
   if (!rolle) throw new Error("Feil kode. I demomodus er kodene «demo» (admin) og «redaktor».");
@@ -300,7 +300,7 @@ function renderLan() {
 }
 function renderList() {
   $("dl-count").textContent = S.antall;
-  $("dl-list").innerHTML = S.pub.length ? S.pub.map(p => "<li><span>" + esc(p.navn) + '</span><span class="badge ' + (p.betalt ? "b-ok" : "b-wait") + '">' + (p.betalt ? "Betalt" : "Venter på betaling") + "</span></li>").join("") : '<li class="muted">Ingen påmeldte ennå.</li>';
+  $("dl-list").innerHTML = S.pub.length ? S.pub.map(p => "<li><span>" + esc(p.navn) + "</span></li>").join("") : '<li class="muted">Ingen påmeldte ennå.</li>';
 }
 
 const FANER = ["neste","prep","pam","meld","bord","print","del","turn","prem","slutt","erf","lan","side","tilg","kopi"];

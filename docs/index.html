@@ -242,7 +242,7 @@
       <div class="amount"><span class="e-pris"></span> kr</div>
       <p class="muted">Skriv navnet ditt i meldingsfeltet i Vipps, så vi ser hvem som har betalt.</p>
       <div class="row"><a class="btn vipps" id="vipps-link" target="_blank" rel="noopener">Betal med Vipps</a></div>
-      <p class="muted small" style="margin-top:24px">Du står som «Venter på betaling» til en admin har bekreftet betalingen. Får du ikke opp lenken? Søk etter «AFK-LAN Kassa» i Vipps.</p>
+      <p class="muted small" style="margin-top:24px">Får du ikke opp lenken? Søk etter «AFK-LAN Kassa» i Vipps.</p>
       <div class="tg hide"><p>Bli med i Telegram-gruppa for LANet, så får du beskjedene.</p><a class="btn" target="_blank" rel="noopener">Åpne Telegram-gruppa</a></div>
       <div class="row"><a class="btn" href="#deltakere">Se deltakerlista</a></div>
     </div>
@@ -259,8 +259,7 @@
 <!-- DELTAKERE -->
 <div id="v-deltakere" class="view hide"><section class="band"><div class="wrap">
   <h2>Deltakere</h2>
-  <p style="margin:0 0 6px"><b id="dl-count">0</b> påmeldte</p>
-  <p class="muted small" style="margin:0 0 24px">Står du som «Venter på betaling»? Sjekk at du har betalt med navnet ditt i Vipps-meldingen.</p>
+  <p style="margin:0 0 18px"><b id="dl-count">0</b> påmeldte</p>
   <ul class="plist" id="dl-list"></ul>
 </div></section></div>
 
@@ -308,7 +307,7 @@
 
     <div id="t-del">
       <div class="page-head"><h3>Deltakere</h3><p>Kryss av når noen møter opp, når betalingen er kommet i Vipps, og når vasken er godkjent.</p></div>
-      <p data-seen="alle"><b>Synlig for alle</b> er fornavn, første bokstav i etternavnet og om deltakeren har betalt. Resten ser bare admin.</p>
+      <p data-seen="alle"><b>Synlig for alle</b> er fornavn og første bokstav i etternavnet. Resten, også betaling, ser bare admin.</p>
       <div class="stats" id="stats"></div>
       <div class="actions" style="margin-bottom:10px"><input id="a-sok" placeholder="Søk etter navn" style="flex:1 1 220px;max-width:320px">
         <div class="chips" role="group" aria-label="Vis"><button class="sm on" data-f="alle">Alle</button><button class="sm" data-f="ikke">Ikke betalt</button><button class="sm" data-f="betalt">Betalt</button><button class="sm" data-f="mott">Har møtt</button><button class="sm" data-f="ikkemott">Ikke møtt</button><button class="sm" data-f="u18">Under 18</button></div>

@@ -240,7 +240,7 @@ function offentlig() {
     premier: offentligePremier(),
     naa: Date.now(),
     antall: liste.length,
-    deltakere: liste.map(p => ({ navn: kortNavn(p.navn), betalt: p.betalt }))
+    deltakere: liste.map(p => ({ navn: kortNavn(p.navn) }))
   };
 }
 
