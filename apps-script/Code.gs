@@ -347,7 +347,10 @@ function byttKoder(admin, redaktor) {
 function adminData(rolle) {
   const liste = lesDeltakere();
   const ev = adminInnstillinger();
-  return { ok: true, versjon: VERSJON, rolle: rolle, ev: ev, status: status(ev, liste.length), idag: idag(), lan: lanMedPlan(), deltakere: liste };
+  const ut = { ok: true, versjon: VERSJON, rolle: rolle, ev: ev, status: status(ev, liste.length), idag: idag(), lan: lanMedPlan(), deltakere: liste };
+  // Bare redaktøren får se admin-koden, så den kan deles med LAN-Masters fra fanen Tilgang.
+  if (rolle === 'redaktor') ut.adminKode = String(lesInnstillinger()._kode);
+  return ut;
 }
 
 /* ---------- Tidligere og kommende LAN ---------- */

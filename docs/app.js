@@ -87,7 +87,7 @@ async function demo(a, b) {
   }
   if (a === "adminRegister") { demoP.push({ id:"d"+Date.now(), ...b.data, vask:false, mott:false }); return { ok:true }; }
   if (a === "backup") { const k = { id:"k"+Date.now(), navn:"AFK LAN – Påmeldinger (kopi)", url:"#admin", tid:Date.now() }; demoKopier.unshift(k); return { ok:true, navn:k.navn }; }
-  if (a === "admin") return { ok:true, rolle, ...base(), lan: lanPlan(), deltakere: demoP };
+  if (a === "admin") return { ok:true, rolle, ...(rolle === "redaktor" ? { adminKode: demoKode.admin } : {}), ...base(), lan: lanPlan(), deltakere: demoP };
   if (a === "update") { demoP.find(p => p.id === b.id)[b.felt] = b.verdi; return { ok:true }; }
   if (a === "delete") { demoP = demoP.filter(p => p.id !== b.id); return { ok:true }; }
   if (a === "settings") { Object.assign(demoEv, b.ev); return { ok:true, ev: demoEv }; }

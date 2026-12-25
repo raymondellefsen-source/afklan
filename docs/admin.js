@@ -343,9 +343,15 @@ $("codes").addEventListener("submit", async e => {
   try {
     await api("koder", { kode: S.kode, admin: a, redaktor: r });
     if (r) { S.kode = r; try { sessionStorage.setItem("afk-kode", r); } catch {} }
+    if (a) { S.adm.adminKode = a; visKode(); }
     $("codes").reset(); $("k-msg").textContent = "Koden er byttet.";
   } catch (err) { $("k-msg").textContent = err.message; }
 });
+function visKode() {
+  const k = S.adm?.adminKode || "";
+  $("admin-kode").value = k; $("copy-kode").disabled = $("copy-begge").disabled = !k;
+  $("kode-hint").textContent = k ? "Bare du ser koden her. Ikke legg den i gruppa for deltakere." : "Koden vises her når den nye Code.gs er lagt inn i regnearket.";
+}
 function visKopier(l) {
   $("kopier").innerHTML = l.length ? l.map(k => '<li><a href="' + esc(k.url) + '" target="_blank" rel="noopener">' + esc(k.navn) + '</a><button type="button" class="sm danger" data-kopi="' + esc(k.id) + '">Slett</button></li>').join("") : '<li class="muted">Ingen kopier ennå.</li>';
 }
@@ -369,6 +375,8 @@ document.querySelector(".admin-nav").addEventListener("click", async e => {
   catch (err) { boks.innerHTML = '<p class="muted">' + esc(err.message) + "</p>"; }
 });
 
+$("copy-kode").addEventListener("click", () => copy($("admin-kode").value, "Admin-koden er kopiert."));
+$("copy-begge").addEventListener("click", () => copy("Admin for AFK LAN: " + $("admin-link").value + "\nKode: " + $("admin-kode").value, "Lenken og koden er kopiert."));
 $("copy-admin").addEventListener("click", () => copy($("admin-link").value, "Admin-lenken er kopiert."));
 
 /* ---------- Tegnes hver gang admin har nye data ---------- */
@@ -387,7 +395,7 @@ window.AFK_A = {
   render() {
     const e = S.ev;
     for (const k of Object.keys(FELT)) fill(k, FELT[k].map(f => e[f]));
-    $("admin-link").value = siteUrl() + "#admin";
+    $("admin-link").value = siteUrl() + "#admin"; visKode();
     fill("texts", TXK.map(k => S.tx[k] || ""));
     $("s-vipps").readOnly = !erRed();
     $("vipps-hint").textContent = (erRed() ? "" : "Bare redaktøren kan endre lenken. ") + "Vises etter påmeldingen. Når noen har betalt, krysser du av «Betalt» under Deltakere.";
@@ -405,5 +413,5 @@ window.AFK_A = {
     lanSist = JSON.stringify(S.lan);
   }
 };
-$("logout").addEventListener("click", () => { lastet = false; for (const g of Object.values(G)) g.saved = null; });
+$("logout").addEventListener("click", () => { lastet = false; $("admin-kode").value = ""; for (const g of Object.values(G)) g.saved = null; });
 })();

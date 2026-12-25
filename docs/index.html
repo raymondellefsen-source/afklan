@@ -502,10 +502,12 @@
       <p data-seen="redaktor"><b>Bare du som redaktør</b> ser denne fanen.</p>
       <div class="cols">
         <div class="panel">
-          <h3>Admin-lenken</h3>
-          <p class="muted">Deltakersiden har ingen lenke til admin. Send denne til LAN-Masters sammen med admin-koden, og lagre den selv som bokmerke.</p>
-          <input id="admin-link" readonly aria-label="Admin-lenke">
-          <div class="actions" style="margin-top:10px"><button type="button" class="sm" id="copy-admin">Kopier lenken</button></div>
+          <h3>Del admin-tilgang</h3>
+          <p class="muted">Send lenken og koden til LAN-Masters. Deltakersiden har ingen lenke til admin, så lagre den selv som bokmerke.</p>
+          <label style="margin-bottom:14px">Admin-lenke<input id="admin-link" readonly></label>
+          <label style="margin-bottom:14px">Gjeldende admin-kode<input id="admin-kode" readonly autocomplete="off"></label>
+          <div class="actions"><button type="button" class="red" id="copy-begge">Kopier lenke og kode</button><button type="button" class="sm" id="copy-kode">Kopier koden</button><button type="button" class="sm" id="copy-admin">Kopier lenken</button></div>
+          <p class="hint" id="kode-hint" style="margin:10px 0 0"></p>
         </div>
         <form id="codes" class="panel">
           <h3>Bytt koder</h3>
@@ -520,7 +522,7 @@
         <h3>Hvem kan hva</h3>
         <div class="cols">
           <div><h4>Admin og redaktør</h4><ul class="mini"><li>Neste LAN, program, kontaktperson og påmelding</li><li>Forberedelser, penger, bordoppsett og utskrift</li><li>Deltakere, turneringer, premier og storskjerm</li><li>Planlegge kommende LAN og velge om de vises</li><li>Avslutte LANet og skrive erfaringer</li><li>Ta sikkerhetskopi</li></ul></div>
-          <div><h4>Bare redaktør</h4><ul class="mini"><li>Vipps-lenken</li><li>E-post, info-gruppe, faste tekster og regler</li><li>Besøkstall</li><li>Admin-lenken og kodene</li><li>Åpne og slette sikkerhetskopier</li><li>Slette LAN som har vært</li><li>Slette private opplysninger uten å avslutte LANet</li></ul></div>
+          <div><h4>Bare redaktør</h4><ul class="mini"><li>Vipps-lenken</li><li>E-post, info-gruppe, faste tekster og regler</li><li>Besøkstall</li><li>Se, dele og bytte admin-koden</li><li>Åpne og slette sikkerhetskopier</li><li>Slette LAN som har vært</li><li>Slette private opplysninger uten å avslutte LANet</li></ul></div>
         </div>
       </div>
     </div>
