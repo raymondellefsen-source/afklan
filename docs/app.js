@@ -180,19 +180,23 @@ function renderTexts() {
   $("rules").innerHTML = $("rules-decl").innerHTML = rules().map(r => "<li>" + esc(r) + "</li>").join("");
 }
 $("year").textContent = new Date().getFullYear();
-// Merker det som vises utenfor admin: strek i kanten og en linje om hvem som ser det. Uten strek ser bare admin det.
+// Alt i admin er merket med hvem som ser det: strek i kanten og en linje øverst. Et panel uten eget merke får «Bare admin» av seg selv,
+// og et merke med data-hele gjelder for alt i fanen.
 const SEEN = {
+  admin: ["Bare admin", '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'],
   alle: ["Synlig for alle", '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'],
   skjerm: ["Storskjermen", '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>'],
   redaktor: ["Bare redaktøren", '<circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3 21 2M16 7l3 3"/>']
 };
 const seenTag = (kind, html) => '<span class="seen-tag seen-' + kind + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + SEEN[kind][1] + "</svg><span>" + html + "</span></span>";
+document.querySelectorAll("#a-panel p[data-hele]").forEach(n => n.parentNode.classList.add("bare-" + n.dataset.seen));
+document.querySelectorAll('#a-panel [id^="t-"]:not(.bare-admin):not(.bare-redaktor) .panel:not([data-seen])').forEach(n => { n.dataset.seen = "admin"; n.dataset.where = "Deltakerne ser ikke dette."; });
 document.querySelectorAll("[data-seen]").forEach(n => {
   const k = n.dataset.seen; n.classList.add("seen", "seen-" + k);
   if (n.tagName === "P") n.innerHTML = seenTag(k, n.innerHTML);
   else n.insertAdjacentHTML("afterbegin", seenTag(k, "<b>" + SEEN[k][0] + "</b> " + n.dataset.where));
 });
-$("seen-key").insertAdjacentHTML("beforeend", Object.keys(SEEN).map(k => seenTag(k, "<b>" + SEEN[k][0] + "</b>")).join("") + "<span>Uten merke: bare admin</span>");
+$("seen-key").insertAdjacentHTML("beforeend", Object.keys(SEEN).map(k => seenTag(k, "<b>" + SEEN[k][0] + "</b>")).join(""));
 $("s-pakkeliste").placeholder = "Tomt = standardlista:\n" + PACK.join("\n");
 
 /* ---------- Visning ---------- */

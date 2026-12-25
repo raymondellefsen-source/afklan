@@ -421,6 +421,7 @@ footer b{color:var(--ink);font-weight:600}
 .seen{--seen:oklch(68% .15 150);border-left:5px solid var(--seen)}
 .seen-tag{--seen:oklch(76% .14 150);display:flex;align-items:flex-start;gap:7px;margin:0 0 10px;color:var(--seen);font-size:13.5px;font-weight:400;line-height:1.4}
 .seen-skjerm{--seen:oklch(76% .13 300)}.seen.seen-skjerm{border-left-style:double}
+.seen-admin{--seen:oklch(82% .15 80)}
 .seen-tag svg{flex:none;width:18px;height:18px}
 p.seen{padding-left:12px}p.seen .seen-tag{margin:0;font-size:14px}
 form.seen>.seen-tag{margin:0}
@@ -514,4 +515,6 @@ body.tvmode .adm-bar,body.tvmode .siste{display:none!important}
 .seen{border-left-width:6px}
 .seen:not(p)>.seen-tag{margin-bottom:14px}.seen>.seen-tag svg{margin-top:4px}.seen>.seen-tag{line-height:1.6}
 .seen-tag b{display:inline-block;padding:2px 10px;border-radius:99px;background:var(--seen);color:#140d0e;font-weight:700}
+.bare-admin .panel,#plan-list .panel{border-left:6px solid oklch(82% .15 80)}.bare-redaktor .panel:not(.seen){border-left:6px dotted oklch(76% .15 25)}
+.seen-tag a{color:inherit}
 .panel.seen-alle{background:color-mix(in oklab,var(--card),#15803d 9%);border-top-color:#15803d80;border-right-color:#15803d80;border-bottom-color:#15803d80}
