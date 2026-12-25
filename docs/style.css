@@ -355,7 +355,10 @@ body.live .home-top{border:2px solid oklch(55% .14 150)}
 .comp-date span{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
 .comp-text{white-space:pre-line;margin:12px 0 0;overflow-wrap:anywhere}
 #h-status-wrap,#h-now{margin-top:16px;border-top:1px solid var(--line);padding-top:16px}
-#h-status-wrap .count{justify-content:flex-start;margin-top:14px}
+/* Kortet for neste LAN og boksen før skjemaet er midtstilt */
+#h-card,#reg-closed{text-align:center}#h-card .comp-head{justify-content:center;text-align:left}#h-card .comp-head>div:last-child{flex:0 1 auto}#rc-text:empty,#n-text:empty{display:none}#h-card .kontakt,#reg-closed .kontakt,#h-card .actions{justify-content:center}
+#rc-label{margin:14px 0 0}#rc-label:not(.hide)+.count{margin-top:6px}
+#h-status-wrap .count{margin-top:14px}
 #h-status-wrap .count div{flex:1;text-align:center;min-width:0;box-shadow:none}
 #h-status-wrap .count-label{margin:14px 0 0}#h-status-wrap .count-label:not(.hide)+.count{margin-top:6px}
 #h-cta{margin-top:16px;min-height:54px;font-size:17px}
