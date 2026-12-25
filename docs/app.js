@@ -21,11 +21,11 @@ function span(fra, til, periode) {
   if (a.y === b.y) return a.d + ". " + M[a.m-1] + " – " + fd(til);
   return fd(fra, 1) + " – " + fd(til, 1);
 }
-// På våren må deltakerne ha vært på minst én camp. På høsten kan alle i BUK-alder være med.
+// Vår-LANet er for dem som har hatt anledning til å være med på en camp. Ingen trenger å ha vært på en.
 const varLan = () => S.ev?.fra ? dp(S.ev.fra).m <= 6 : !/høst/i.test(S.ev?.navn || "");
 // BUK-alder: på høsten de som fyller 13 det året og eldre. På våren må de fylle minst 14 det året. Uten dato er året ukjent.
 const fodt = () => S.ev?.fra ? dp(S.ev.fra).y - (varLan() ? 14 : 13) : 0;
-const hvemKan = () => fodt() ? "De i BUK-alder: du må være født i " + fodt() + " eller tidligere" + (varLan() ? ", og ha vært på minst én camp." : ".") : TEKSTER.find(t => t[0] === "hvem")[2];
+const hvemKan = () => fodt() ? "De i BUK-alder: du må være født i " + fodt() + " eller tidligere" + (varLan() ? ". Du må ha hatt anledning til å være med på en camp, men trenger ikke ha vært på en." : ".") : TEKSTER.find(t => t[0] === "hvem")[2];
 const range = () => S.ev ? span(S.ev.fra, S.ev.til) : "–";
 // Lokal midnatt for en dato (ÅÅÅÅ-MM-DD), pluss dager
 const at = (s, addDays) => { const x = dp(s); return new Date(x.y, x.m-1, x.d + (addDays||0)).getTime() };
@@ -274,7 +274,7 @@ function renderEv() {
   for (const id of ["h-cta","n-cta"]) { const b = $(id); b.textContent = open ? (i.haster === 3 ? "Meld deg på i dag" : "Meld deg på") : i.st === "snart" ? "Åpner " + fd(e.apner) : i.title; b.classList.toggle("red", open); b.classList.toggle("hide", i.st === "venter" || id === "h-cta" && !open); }
   // Datoen og nedtellingen skal stå ett sted: på forsiden i kortet, og på påmeldingssiden i boksen der skjemaet kommer
   $("p-pill").classList.toggle("hide", !open);
-  $("r-camp-t").textContent = "Jeg er i BUK-alder" + (fodt() ? " (født i " + fodt() + " eller tidligere)" : "") + (varLan() ? " og har vært på minst én camp" : "");
+  $("r-camp-t").textContent = "Jeg er i BUK-alder" + (fodt() ? " (født i " + fodt() + " eller tidligere)" : "") + (varLan() ? " og har hatt anledning til å være med på en camp" : "");
   renderBetal();
   // Påmeldingsskjema
   $("reg-closed").classList.toggle("hide", open || S.done);
