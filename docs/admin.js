@@ -72,7 +72,19 @@ const saveEv = key => async () => {
   if (lost.length) throw new Error("Noe ble ikke lagret, fordi Apps Script må oppdateres. Se beskjeden øverst.");
 };
 watch("settings", "Neste LAN", "neste", $("settings"), FELT.settings.map(k => "s-" + k), saveEv("settings"));
-watch("signup", "Påmelding", "pam", $("signup"), FELT.signup.map(k => "s-" + k), saveEv("signup"));
+watch("signup", "Påmelding", "pam", $("signup"), FELT.signup.map(k => "s-" + k), saveEv("signup")).after = renderBryter;
+// Bryteren og linjen under sier hva som skjer med det som står i skjemaet nå, også før det er lagret
+function renderBryter() {
+  const pa = $("s-open").checked, apner = $("s-apner").value, frist = $("s-frist").value, senere = apner > today(), ute = frist && frist < today();
+  $("s-open-t").textContent = senere ? "Åpne automatisk " + fd(apner) : "Ta imot påmeldinger";
+  $("s-open-h").textContent = senere ? "" : "På: deltakerne kan melde seg på nå. Av: påmeldingen er stengt.";
+  const n = $("s-status"); n.classList.toggle("warn", !pa && senere); n.classList.toggle("ok", pa && !ute);
+  n.innerHTML = (ute ? "<b>Stengt:</b> Fristen var " + fd(frist) + "."
+    : pa && senere ? "<b>Åpner av seg selv " + fd(apner) + ".</b> Ingen kan melde seg på før det."
+    : pa ? "<b>Åpen nå</b>" + (frist ? " til og med " + fd(frist) : "") + "."
+    : senere ? "<b>Åpner ikke " + fd(apner) + ".</b> Slå på bryteren, så åpner påmeldingen av seg selv den dagen."
+    : "<b>Stengt.</b> Slå på bryteren for å åpne nå, eller velg en dato den skal åpne.");
+}
 const GEN = ["gnavn", "gtlf"]; // ligger i tekstene på siden, se genKontakt() i app.js
 const medTekster = v => { const u = { ...S.tx }; for (const k in v) if (v[k]) u[k] = v[k]; else delete u[k]; return u; };
 watch("site", "Generell kontakt", "side", $("site"), [...FELT.site, ...GEN].map(k => "s-" + k), async () => {
@@ -174,7 +186,7 @@ function renderHusk() {
     if (!e.agenda) add("Programmet er ikke lagt inn.", "neste");
     if (S.versjon >= SERVER && !e.ansvarlige) add("Ingen er satt opp som ansvarlige.", "neste");
     if (ph === "kommer") {
-      if (!e.open) add("Påmeldingen er slått av" + (e.apner && e.apner > today() ? ", så den åpner ikke av seg selv " + fd(e.apner) : "") + ".", "pam");
+      if (!e.open) add((e.apner && e.apner > today() ? "Påmeldingen åpner ikke " + fd(e.apner) + ", fordi bryteren er av." : "Påmeldingen er slått av."), "pam");
       else if (S.status === "snart") add("Påmeldingen åpner " + om(dager(e.apner)) + ". Del meldingen «Påmeldingen åpner snart».", "pam");
       if (!e.frist) add("Påmeldingen har ingen frist.", "pam");
       else if (S.status === "apen" && f <= 3) add("Fristen går ut " + om(f) + ". Send påminnelsen.", "pam");
@@ -421,7 +433,7 @@ window.AFK_A = {
     $("old-server").classList.toggle("hide", !old);
     $("old-what").textContent = (S.versjon ? "" : "bordoppsett, turneringer, premier, program, pakkeliste, «Har møtt», sjekkliste, pengeoversikt, erfaringer, kontaktinformasjon, ") + "planer for kommende LAN, ansvarlige, endring av deltakere, tekster på siden og besøkstall. Skillet mellom redaktør og admin virker heller ikke ennå, så alle med admin-koden ser alt";
     $("private-left").classList.toggle("hide", !(e.til && today() > e.til && S.adm.deltakere.length));
-    renderPrep(); renderSlutt(); renderPenger(); check();
+    renderPrep(); renderSlutt(); renderPenger(); renderBryter(); check();
     if (!lastet) load();
     else if (erf && lanSist !== JSON.stringify(S.lan)) renderErf();
     lanSist = JSON.stringify(S.lan);
