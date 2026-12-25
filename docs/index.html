@@ -5,11 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AFK LAN – påmelding</title>
 <meta name="description" content="Påmelding til AFK LAN: gaming, turneringer og god stemning hele helgen.">
+<!-- Kortet som vises når lenken deles i Telegram. Bildet må ha full adresse, så bytt den hvis siden flyttes -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AFK LAN">
+<meta property="og:title" content="AFK LAN">
+<meta property="og:description" content="Se program og meld deg på neste LAN.">
+<meta property="og:locale" content="nb_NO">
+<meta property="og:image" content="https://raymondellefsen-source.github.io/afklan/deling.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="AFK LAN">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="favicon.png" type="image/png">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
-<body>
+<body class="laster">
 <div class="testbar hide" id="testbar" role="note"><span><b>Testside.</b> Alt her er eksempler. Den ekte siden endres ikke, og påmeldinger her teller ikke.</span>
   <div class="actions"><select id="test-fase" aria-label="Vis siden som om"><option value="" selected disabled>Hopp til …</option><option value="for">Før påmeldingen åpner</option><option value="apen">Påmeldingen er åpen</option><option value="siste">Siste dag for påmelding</option><option value="stengt">Fristen er ute</option><option value="pagar">LANet pågår</option></select><button type="button" class="sm" id="test-ny">Start på nytt</button><a class="btn sm" href="./#admin">Til den ekte siden</a></div></div>
 <div class="demo hide" id="demo">Demomodus: påmeldinger lagres ikke, og deltakerne er eksempler.</div>
@@ -24,6 +35,8 @@
 </header>
 
 <main>
+<!-- Vises på undersidene til dato, pris og påmeldte er hentet (laster() i app.js) -->
+<div class="wrap laste-side" id="laste-side"><div class="card laste" role="status"><p class="laste-t">Laster …</p><button type="button" class="hide" data-igjen>Prøv igjen</button></div></div>
 <!-- Forsiden vises over admindelen når admin er logget inn -->
 <div class="pub-mark hide" id="pub-mark"><div class="wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><div><strong>Synlig for alle</strong><small id="pub-hint"></small></div><div class="actions"><button type="button" class="sm" id="pub-vis"></button><button type="button" class="sm" id="pub-ned">Til admindelen ↓</button></div></div></div>
 <!-- FORSIDE -->
@@ -64,6 +77,7 @@
         </div>
         <p class="comp-text hide" id="h-info"></p>
         <div id="h-now" class="hide"></div>
+        <div class="betal hide"></div>
         <div id="h-status-wrap">
           <span class="pill" id="h-pill"><span class="dot"></span><span id="h-status">Laster …</span></span>
           <div id="h-count-wrap" class="hide">
@@ -76,7 +90,7 @@
         <div class="sporsmal hide"><b>Spørsmål om LANet?</b><div class="kontakt"></div></div>
         <div class="tg hide"><a class="btn" target="_blank" rel="noopener">Åpne Telegram-gruppa</a></div>
       </article>
-      <p class="muted" id="h-wait">Henter neste LAN …</p>
+      <div class="laste" id="h-wait" role="status"><p class="muted laste-t">Laster …</p><button type="button" class="hide" data-igjen>Prøv igjen</button></div>
     </div>
   </section>
 
@@ -91,7 +105,7 @@
 
   <nav class="tiles" aria-label="Mer om LANet">
     <a href="#lan"><b>Program og pakkeliste</b><span class="muted">Hva skjer, og hva du skal ha med</span></a>
-    <a href="#deltakere"><b>Deltakerliste</b><span class="muted"><span id="h-antall">0</span> påmeldte</span></a>
+    <a href="#deltakere"><b>Deltakerliste</b><span class="muted"><span id="h-antall">…</span> påmeldte</span></a>
     <a href="#info"><b>Regler</b><span class="muted">Gjelder alle på LAN</span></a>
     <a href="#turneringer" id="tile-tur" class="hide"><b>Turneringer</b><span class="muted">Følg kampene</span></a>
   </nav>
@@ -109,7 +123,7 @@
     <p class="muted" style="margin:0 0 20px"><span class="e-dato"></span> · <span class="e-sted"></span></p>
     <div class="grid">
       <div class="card"><h3>Pris</h3><p class="muted"><span class="e-pris"></span> kr, betales med Vipps når du melder deg på. Frist <span class="e-frist"></span>.</p></div>
-      <div class="card"><h3>Hvem kan bli med?</h3><p class="muted" data-text="hvem">De i BUK-alder. På vår-LANet må du ha vært på minst én camp.</p></div>
+      <div class="card"><h3>Hvem kan bli med?</h3><p class="muted" data-text="hvem">De i BUK-alder. På høst-LANet må du fylle minst 13 år det året. På vår-LANet må du fylle minst 14 år det året og ha vært på minst én camp.</p></div>
       <div class="card hide" id="n-info-wrap"><h3>Mer informasjon</h3><p class="muted comp-text" id="n-info"></p></div>
       <div class="card sporsmal hide"><h3>Spørsmål om LANet?</h3><div class="kontakt"></div></div>
       <div class="card tg hide"><h3>Telegram-gruppe</h3><p class="muted">Gruppa for dette LANet. Her kommer beskjeder før og under LANet.</p><a class="btn" target="_blank" rel="noopener">Åpne Telegram-gruppa</a></div>
@@ -192,12 +206,13 @@
       <ol class="how">
         <li><span>Fyll ut skjemaet. Det tar under ett minutt.</span></li>
         <li><span>Betal <b><span class="e-pris"></span> kr</b> i Vipps med navnet ditt i meldingen.</span></li>
-        <li><span>Vi bekrefter betalingen og legger deg til i info-gruppa.</span></li>
+        <li><span>Vi bekrefter betalingen og legger deg til i Telegram-gruppa.</span></li>
         <li><span>Bli med på rydding og vask søndag før du drar.</span></li>
       </ol>
     </div>
   </aside>
   <div>
+    <div class="card betal hide"></div>
     <div id="reg-closed" class="card hide">
       <h2 id="rc-title" style="font-size:30px">Påmeldingen er stengt</h2>
       <p class="muted" id="rc-text"></p>
@@ -228,12 +243,12 @@
         <input id="r-nettside" name="nettside" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
         <label>Allergier eller annet vi bør vite<textarea id="r-info" maxlength="500" placeholder="La stå tomt hvis ingen"></textarea></label>
         <details class="decl"><summary>Regler for LANet – les før du godtar</summary><ol class="rules" id="rules-decl" style="margin-top:10px"></ol></details>
-        <label class="chk"><input type="checkbox" id="r-camp"><span>Jeg er i BUK-alder og har vært på minst én camp</span></label>
+        <label class="chk"><input type="checkbox" id="r-camp"><span id="r-camp-t">Jeg er i BUK-alder og har vært på minst én camp</span></label>
         <label class="chk"><input type="checkbox" id="r-regler"><span>Jeg har lest og godtar reglene</span></label>
         <label class="chk"><input type="checkbox" id="r-vask"><span>Jeg blir med å rydde og vaske søndag før jeg drar</span></label>
         <p class="err" id="r-err" role="alert"></p>
         <button class="red block" type="submit" id="r-btn">Gå videre til betaling</button>
-        <p class="privacy"><b>Personvern:</b> Vi lagrer navn, om du er under eller over 18, mobilnummer, foresatt (for under 18) og det du skriver om allergier. Det brukes bare til å gjennomføre LANet, og bare LAN-Masters ser det. På deltakerlista vises bare fornavn og forbokstaven i etternavnet. Telefonnumre, foresatte og allergier slettes når LANet avsluttes.</p>
+        <p class="privacy"><b>Personvern:</b> Vi lagrer navn, om du er under eller over 18, mobilnummer, foresatt (for under 18) og det du skriver om allergier. Det brukes bare til å gjennomføre LANet, og bare LAN-Masters ser det. På deltakerlista vises bare fornavn og forbokstaven i etternavnet. Telefonnumre, foresatte og allergier slettes når LANet avsluttes. Navnet huskes også på denne enheten, så du finner Vipps-lenken igjen.</p>
       </form>
     </div>
     <div id="reg-done" class="card done hide">
@@ -242,6 +257,7 @@
       <div class="amount"><span class="e-pris"></span> kr</div>
       <p class="muted">Skriv navnet ditt i meldingsfeltet i Vipps, så vi ser hvem som har betalt.</p>
       <div class="row"><a class="btn vipps" id="vipps-link" target="_blank" rel="noopener">Betal med Vipps</a></div>
+      <p class="muted small">Lukker du siden, finner du Vipps-lenken igjen på forsiden på denne enheten.</p>
       <p class="muted small" style="margin-top:24px">Får du ikke opp lenken? Søk etter «AFK-LAN Kassa» i Vipps.</p>
       <div class="tg hide"><p>Bli med i Telegram-gruppa for LANet, så får du beskjedene.</p><a class="btn" target="_blank" rel="noopener">Åpne Telegram-gruppa</a></div>
       <div class="row"><a class="btn" href="#deltakere">Se deltakerlista</a></div>
@@ -267,7 +283,7 @@
 <div id="v-admin" class="view hide"><div class="adm-mark hide" id="adm-mark"><div class="wrap"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3z"/></svg><div><strong>Bare for admin</strong><small>Alt herfra og ned vises bare for admin. Deltakerne ser det ikke.</small></div></div></div><section class="band"><div class="wrap">
   <div id="a-login" class="card" style="max-width:440px">
     <h2 style="font-size:28px">Admin</h2>
-    <form id="login"><label>Admin-kode<input id="a-pin" type="password" autocomplete="current-password"></label><p class="err" id="a-err" role="alert"></p><button class="red block" type="submit">Logg inn</button></form>
+    <form id="login"><label>Admin-kode<input id="a-pin" type="password" autocomplete="current-password"></label><label class="chk"><input type="checkbox" id="a-husk"><span>Husk meg på denne enheten<br><small class="muted">Ikke bruk dette på en PC flere deler.</small></span></label><p class="err" id="a-err" role="alert"></p><button class="red block" type="submit">Logg inn</button></form>
     <p class="hint" style="margin-bottom:0">For LAN-Masters. Spør redaktøren hvis du ikke har koden.</p>
   </div>
   <div id="a-panel" class="hide">
@@ -439,7 +455,7 @@
         <div>
           <div class="panel">
             <h3>Påmeldingslenke</h3>
-            <p class="muted">Del lenken i info-gruppene, på Facebook eller på SMS.</p>
+            <p class="muted">Del lenken i Telegram-gruppene.</p>
             <input id="s-link" readonly aria-label="Påmeldingslenke">
             <div class="actions" style="margin-top:10px"><button type="button" class="sm" id="copy-link">Kopier lenken</button><a class="btn sm" href="#pamelding" target="_blank" rel="noopener">Åpne påmeldingen</a></div>
           </div>
@@ -503,7 +519,7 @@
         <h3>Generell kontakt</h3>
         <p class="muted">Står hele året, uansett LAN. Et tomt felt vises ikke. Kontakten for neste LAN legges inn under «Neste LAN».</p>
         <div class="f2" style="margin-bottom:14px"><label>Navn (valgfritt)<input id="s-gnavn" maxlength="80" autocomplete="off"></label><label>Telefon (valgfritt)<input id="s-gtlf" type="tel" maxlength="20" autocomplete="off"></label></div>
-        <div class="f2"><label>E-post<input id="s-kontaktepost" type="email" maxlength="100" autocomplete="off"></label><label>Lenke til info-gruppa<input id="s-gruppe" type="url" maxlength="200" autocomplete="off" placeholder="https://"><span class="hint">Alle som åpner siden, kan bruke lenken.</span></label></div>
+        <div class="f2"><label>E-post<input id="s-kontaktepost" type="email" maxlength="100" autocomplete="off"></label><label>Lenke til info-gruppa på Telegram<input id="s-gruppe" type="url" maxlength="200" autocomplete="off" placeholder="https://t.me/+…"><span class="hint">Alle som åpner siden, kan bruke lenken.</span></label></div>
         <div class="actions"><button class="red" type="submit">Lagre generell kontakt</button></div>
       </form>
       <form id="texts" class="panel" data-seen="alle" data-where="på forsiden og LAN-siden">
@@ -652,6 +668,7 @@
         </div>
         <label>Deltakere eller lag (én per linje)<textarea id="tu-names" rows="6" placeholder="Lag 1&#10;Lag 2&#10;Lag 3&#10;Lag 4"></textarea></label>
         <div class="actions"><button type="button" class="sm" id="tu-fill">Fyll inn alle betalte deltakere</button><label class="chk" style="margin-left:6px"><input type="checkbox" id="tu-shuffle" checked><span>Bland rekkefølgen</span></label></div>
+        <p class="hint" style="margin:0">Påmeldte får fornavn og forbokstav, som på deltakerlista, for turneringen kan vises for alle.</p>
         <div class="actions"><button class="red" type="submit">Lag turnering</button><span class="muted small" id="tu-msg"></span></div>
       </form>
       <div id="tu-view"></div>

@@ -7,6 +7,7 @@ Påmelding, deltakerliste og admin for AFK LAN.
 - `docs/tools.js` – bordoppsett, turneringer, premier og storskjerm
 - `docs/meldinger.js` – ferdige meldinger til Telegram. Banneret er `docs/banner.jpg` med overskrift og dato tegnet oppå i nettleseren
 - `docs/admin.js` – skjemaene i admin, sjekkliste, pengeoversikt, utskrift, avslutning og erfaringer
+- `docs/deling.jpg` – bildet i kortet når lenken deles. Adressen i `og:image` i `docs/index.html` må byttes når siden får eget domene
 - `docs/config.js` – URL til Apps Script-nettappen. Tom = demomodus.
 - `apps-script/Code.gs` – API som lagrer i Google-regnearket «AFK LAN – Påmeldinger (nettside)»
 
@@ -21,12 +22,17 @@ Adressen er `/#admin`. Deltakersiden skal ikke ha noen lenke dit. Det finnes to 
 
 Når noen er logget inn, vises forsiden øverst på adminsiden, og deltakersidene får en linje tilbake til admin (`visning()` i `docs/app.js`). Andre ser ingen av delene.
 
+«Husk meg» lagrer koden i nettleseren (`localStorage`) til man logger ut. Er koden byttet, glemmes den av seg selv.
+
 ## Data
 Regnearket har disse fanene:
 - **Deltakere** – én rad per påmelding. Møtt, betalt og vask kan krysses av her eller på admin-siden.
 - Påmeldingen: en åpningsdato fram i tid lagres alltid med `open` = JA, så den åpner av seg selv. «Åpne med en gang» setter datoen til i dag (`tilArk()` i `docs/admin.js`).
 - Testsiden er samme side med `?test=1`. Den kontakter aldri Apps Script, men bruker eksempeldata og husker endringer i nettleseren (`localStorage`, `afk-test-v1`). Hver nettleser har sine egne testdata.
 - Telegram-gruppa for ett LAN lagres som siste linje i `info` («Telegram-gruppe: https://t.me/…») og deles ut i `delInfo()` i `docs/app.js`. Den tømmes når LANet avsluttes.
+- Navnet på den som er meldt på, huskes i nettleseren (`afk-mine`), så forsiden kan vise Vipps-lenken til man trykker «Jeg har betalt».
+- Det åpne svaret fra forrige besøk (`afk-sist`) vises med en gang mens det nyeste hentes.
+- Turneringer kan vises for alle, så påmeldte får korte navn (`forkort()` i `docs/tools.js`).
 - Kontakt: den for ett LAN ligger i «Innstillinger» og tømmes når LANet avsluttes. Den generelle er e-post og info-gruppe i «Innstillinger» og navn og telefon (`gnavn`, `gtlf`) under `tekster` i «Data».
 - **Innstillinger** – neste LAN, påmelding, kontaktinformasjon og de to kodene.
 - **LAN** – tidligere og kommende LAN.
@@ -34,7 +40,7 @@ Regnearket har disse fanene:
 - **Arkiv** – deltakere fra avsluttede LAN, uten telefonnumre, foresatte og allergier.
 
 ## Når Code.gs endres
-Øk `VERSJON` i `Code.gs` og `SERVER` i `docs/app.js` sammen. Da viser admin en beskjed til den nye koden er distribuert som «Ny versjon» i Apps Script.
+Øk `VERSJON` i `Code.gs`. Trenger nettsiden den nye koden, økes `SERVER` i `docs/app.js` til det samme. Da viser admin en beskjed til den nye koden er distribuert som «Ny versjon» i Apps Script.
 
 ## Sette opp Apps Script
 1. Åpne regnearket > Utvidelser > Apps Script.
