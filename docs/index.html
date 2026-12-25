@@ -70,6 +70,7 @@
           <a class="btn red block" href="#pamelding" id="h-cta">Meld deg på</a>
           <p class="muted small" id="n-text"></p>
         </div>
+        <div class="sporsmal hide"><b>Spørsmål om LANet?</b><div class="kontakt"></div></div>
       </article>
       <p class="muted" id="h-wait">Henter neste LAN …</p>
     </div>
@@ -106,7 +107,7 @@
       <div class="card"><h3>Pris</h3><p class="muted"><span class="e-pris"></span> kr, betales med Vipps når du melder deg på. Frist <span class="e-frist"></span>.</p></div>
       <div class="card"><h3>Hvem kan bli med?</h3><p class="muted" data-text="hvem">De i BUK-alder. På vår-LANet må du ha vært på minst én camp.</p></div>
       <div class="card hide" id="n-info-wrap"><h3>Mer informasjon</h3><p class="muted comp-text" id="n-info"></p></div>
-      <div class="card hide" id="n-kontakt-wrap"><h3>Kontakt for LANet</h3><div class="kontakt" id="n-kontakt"></div></div>
+      <div class="card sporsmal hide"><h3>Spørsmål om LANet?</h3><div class="kontakt"></div></div>
       <div class="card"><h3>Vask søndag</h3><p class="muted" data-text="vask">Alle rydder og vasker sammen før vi drar. Foreldrene får beskjed når det er klart for henting.</p></div>
     </div>
     <div id="n-agenda-wrap" class="hide" style="margin-top:28px">
@@ -179,6 +180,7 @@
       <h3 style="margin-top:14px" class="e-navn"></h3>
       <p class="muted" style="margin:0"><span class="e-dato"></span> på <span class="e-sted"></span></p>
       <p class="muted" style="margin:6px 0 0">Frist <span class="e-frist"></span> · <span class="e-pris"></span> kr</p>
+      <div class="sporsmal hide"><b>Spørsmål om LANet?</b><div class="kontakt"></div></div>
     </div>
     <div class="card">
       <h3>Slik fungerer det</h3>
@@ -354,9 +356,9 @@
           <div class="f2" style="margin-top:14px"><label>Første dag<input id="s-fra" type="date"></label><label>Siste dag<input id="s-til" type="date"></label></div>
           <label style="margin-top:14px">Mer informasjon (valgfritt)<textarea id="s-info" rows="3" maxlength="600" placeholder="F.eks. Vi har kostymekonkurranse på lørdag."></textarea></label>
         </div>
-        <div class="panel" data-seen="alle" data-where="på LAN-siden og nederst på alle sidene">
+        <div class="panel" data-seen="alle" data-where="sammen med infoen om LANet: på forsiden, LAN-siden og påmeldingen">
           <h3>Kontakt for dette LANet</h3>
-          <p class="muted">Den deltakere og foreldre ringer før og under LANet. Slettes av seg selv når LANet avsluttes. Generell kontakt, som står hele året, legger redaktøren inn under «Nettsiden».</p>
+          <p class="muted">Den folk kan spørre før de melder seg på, og ringe under LANet. Er den tom, vises den generelle kontakten i stedet. Slettes av seg selv når LANet avsluttes.</p>
           <div class="f2"><label>Kontaktperson (valgfritt)<input id="s-kontaktnavn" maxlength="80" autocomplete="off"></label><label>Telefon<input id="s-kontakttlf" type="tel" maxlength="20" autocomplete="off"></label></div>
           <p class="hint" style="margin:6px 0 0">Spør personen først.</p>
         </div>
@@ -685,10 +687,8 @@
 </div></section></div>
 </main>
 <footer id="foot"><div class="wrap">
-  <div class="kontakter">
-    <div class="hide" id="kontakt-lan-boks"><b id="kontakt-lan-t"></b><div class="kontakt" id="kontakt-lan"></div></div>
-    <div><b>Generell kontakt</b><div class="kontakt" id="kontakt"></div></div>
-  </div>
+  <b>Generell kontakt</b>
+  <div class="kontakt" id="kontakt"></div>
   <span class="foot-end">© <span id="year">2026</span> AFK LAN</span>
 </div></footer>
 <div id="print-area" aria-hidden="true"></div>

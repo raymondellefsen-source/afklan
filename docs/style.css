@@ -372,7 +372,8 @@ details[open].past summary::after,details[open].fold>summary::after,details[open
 .past-list p{flex-basis:100%;margin:2px 0 0}
 footer{color:var(--mut);font-size:14px;text-align:center}
 footer .wrap{padding-block:20px 28px;display:grid;gap:4px}
-.kontakter{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 56px}.kontakter b{color:var(--ink,#fff);font-weight:600}
+.sporsmal:not(.card){margin-top:16px;padding-top:14px;border-top:1px solid var(--line);font-size:15px}.sporsmal.card h3{margin-bottom:4px}
+footer b{color:var(--ink);font-weight:600}
 .kontakt{display:flex;flex-wrap:wrap;gap:0 18px}footer .kontakt{justify-content:center}
 .kontakt>*{padding:8px 0;overflow-wrap:anywhere}
 .foot-end{font-size:13px;margin-top:4px}

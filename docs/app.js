@@ -232,11 +232,10 @@ const genKontakt = () => ({ navn: S.tx.gnavn || "", tlf: S.tx.gtlf || "", epost:
 function renderContact() {
   const a = (href, txt, extra) => '<a href="' + esc(href) + '"' + (extra || "") + ">" + esc(txt) + "</a>";
   const linjer = k => [k.navn && "<span>" + esc(k.navn) + "</span>", k.tlf && a("tel:" + String(k.tlf).replace(/[^\d+]/g, ""), k.tlf), k.epost && a("mailto:" + k.epost, k.epost), k.gruppe && a(k.gruppe, "Info-gruppa", ' target="_blank" rel="noopener"')].filter(Boolean).join("");
-  const lan = linjer(lanKontakt()), gen = linjer(genKontakt());
-  $("kontakt-lan-t").textContent = "Kontakt for " + S.ev.navn;
-  $("kontakt-lan").innerHTML = $("n-kontakt").innerHTML = lan;
-  for (const id of ["kontakt-lan-boks", "n-kontakt-wrap"]) $(id).classList.toggle("hide", !lan);
-  $("kontakt").innerHTML = gen || "<span>Spørsmål? Ta kontakt med LAN-Masters.</span>";
+  const gen = genKontakt(), hvem = linjer(lanKontakt()) || linjer({ ...gen, gruppe: "" });
+  // Sammen med infoen om LANet: kontakten for LANet, eller den generelle når LANet ikke har noen
+  document.querySelectorAll(".sporsmal").forEach(n => { n.classList.toggle("hide", !hvem); n.querySelector(".kontakt").innerHTML = hvem; });
+  $("kontakt").innerHTML = linjer(gen) || "<span>Spørsmål? Ta kontakt med LAN-Masters.</span>";
 }
 function comingCard(l) {
   const p = [l.sted, l.fra ? "" : l.periode ? "dato kommer" : ""].filter(Boolean).join(" · ");
