@@ -225,14 +225,18 @@ function renderHome() {
 }
 const MND = M.map(m => m.slice(0, 3));
 const dateTile = fra => { const x = dp(fra); return "<b>" + x.d + "</b><span>" + MND[x.m-1] + "</span>"; };
+// Kontakten for ett LAN (Innstillinger, tømmes når LANet avsluttes) og den generelle, som står hele året.
+// Det generelle navnet og nummeret ligger sammen med tekstene på siden (gnavn, gtlf), for det er bare redaktøren som endrer dem.
+const lanKontakt = () => ({ navn: S.ev?.kontaktnavn || "", tlf: S.ev?.kontakttlf || "" });
+const genKontakt = () => ({ navn: S.tx.gnavn || "", tlf: S.tx.gtlf || "", epost: S.ev?.kontaktepost || "", gruppe: /^https:\/\//i.test(S.ev?.gruppe || "") ? S.ev.gruppe : "" });
 function renderContact() {
-  const e = S.ev, tel = String(e.kontakttlf || "").replace(/[^\d+]/g, ""), l = [];
   const a = (href, txt, extra) => '<a href="' + esc(href) + '"' + (extra || "") + ">" + esc(txt) + "</a>";
-  if (e.kontaktnavn) l.push("<span>" + esc(e.kontaktnavn) + "</span>");
-  if (tel) l.push(a("tel:" + tel, e.kontakttlf));
-  if (e.kontaktepost) l.push(a("mailto:" + e.kontaktepost, e.kontaktepost));
-  if (/^https:\/\//i.test(e.gruppe || "")) l.push(a(e.gruppe, "Info-gruppa", ' target="_blank" rel="noopener"'));
-  $("kontakt").innerHTML = l.join("") || "<span>Spørsmål? Ta kontakt med LAN-Masters.</span>";
+  const linjer = k => [k.navn && "<span>" + esc(k.navn) + "</span>", k.tlf && a("tel:" + String(k.tlf).replace(/[^\d+]/g, ""), k.tlf), k.epost && a("mailto:" + k.epost, k.epost), k.gruppe && a(k.gruppe, "Info-gruppa", ' target="_blank" rel="noopener"')].filter(Boolean).join("");
+  const lan = linjer(lanKontakt()), gen = linjer(genKontakt());
+  $("kontakt-lan-t").textContent = "Kontakt for " + S.ev.navn;
+  $("kontakt-lan").innerHTML = $("n-kontakt").innerHTML = lan;
+  for (const id of ["kontakt-lan-boks", "n-kontakt-wrap"]) $(id).classList.toggle("hide", !lan);
+  $("kontakt").innerHTML = gen || "<span>Spørsmål? Ta kontakt med LAN-Masters.</span>";
 }
 function comingCard(l) {
   const p = [l.sted, l.fra ? "" : l.periode ? "dato kommer" : ""].filter(Boolean).join(" · ");
@@ -426,7 +430,7 @@ $("backup").addEventListener("click", async x => {
 
 window.AFK_apply = j => { apply(j); render(); };
 const lastScript = src => new Promise((ok, feil) => { if (window.qrcode) return ok(); const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => feil(new Error("Fikk ikke hentet QR-koden. Prøv igjen.")); document.head.append(s); });
-window.AFK = { erRed, PACK, daysTo, TEKSTER, RULES, rules, sortKey, renderTexts, dateTile, lastScript, at, api, S, $, esc, toast, ask, copy, renderAdmin, parseAgenda, AG_STD, SERVER, DEMO, apply, render, loadAdmin, phase, today, span, range, fd };
+window.AFK = { erRed, lanKontakt, genKontakt, PACK, daysTo, TEKSTER, RULES, rules, sortKey, renderTexts, dateTile, lastScript, at, api, S, $, esc, toast, ask, copy, renderAdmin, parseAgenda, AG_STD, SERVER, DEMO, apply, render, loadAdmin, phase, today, span, range, fd };
 
 /* ---------- Oppstart ---------- */
 if (DEMO) $("demo").classList.remove("hide");

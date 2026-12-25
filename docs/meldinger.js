@@ -1,6 +1,6 @@
 // Ferdige meldinger til Telegram, med banner. Ingen bot: admin deler selv fra mobilen, eller kopierer på PC.
 (() => {
-const { api, S, $, esc, toast, copy, parseAgenda, today, range, fd, daysTo, rules, PACK, SERVER, sortKey } = window.AFK;
+const { api, S, $, esc, toast, copy, parseAgenda, today, range, fd, daysTo, rules, PACK, lanKontakt, genKontakt, SERVER, sortKey } = window.AFK;
 const BILDE = "banner.jpg"; // logo og gaming-tilbehør. Overskriften tegnes oppå, så dato og tekst kan endres
 const side = h => location.href.split("#")[0] + (h || "");
 
@@ -14,7 +14,10 @@ const kl = re => dager().at(-1)?.[1].find(([, x]) => re.test(x))?.[0] || "";
 const tid = () => S.ev.fra ? "📅 " + range() : "📅 Datoen kommer";
 const sted = () => S.ev.sted ? "📍 " + S.ev.sted : "";
 const pris = () => +S.ev.pris ? "💰 " + S.ev.pris + " kr, betales med Vipps" : "";
-const kontakt = () => S.ev.kontaktnavn || S.ev.kontakttlf ? "📞 Kontaktperson: " + [S.ev.kontaktnavn, S.ev.kontakttlf].filter(Boolean).join(", ") : "";
+// Kontakten for LANet, eller den generelle når LANet ikke har noen
+const person = k => [k.navn, k.tlf].filter(Boolean).join(", ");
+const kontakt = () => { const p = person(lanKontakt()) || person(genKontakt()); return p ? "📞 Kontaktperson: " + p : ""; };
+const generell = () => { const k = genKontakt(), p = [person(k), k.epost].filter(Boolean).join(", "); return p ? "✉️ Kontakt: " + p : ""; };
 const frist = () => S.ev.frist ? "⏰ Påmeldingsfrist: " + fd(S.ev.frist) : "";
 // På våren må deltakerne ha vært på minst én camp. På høsten kan alle i BUK-alder være med.
 const hvem = () => "⚠️ LANet er for dem som er i BUK-alder." + (/^\d+-0[1-6]/.test(S.ev.fra) ? " På vår-LANet må du ha vært på minst én camp." : "");
@@ -55,7 +58,7 @@ const M = [
   ["Når som helst",
     ["egen", "Alle", "Egen beskjed", "Skriv det du vil", "Viktig beskjed", () => "Les meldingen under.", () => "", null, false],
     ["endring", "Deltakere og foreldre", "Endring", "Når tid, sted eller program er endret", "Ny informasjon", () => "Noe er endret.", () => T("📣 Ny informasjon om " + S.ev.navn, LUFT, "[hva som er endret]", LUFT, tid(), sted(), LUFT, "Det nyeste ligger alltid her: " + side("#lan"))],
-    ["gruppe", "Deltakere og foreldre", "Velkommen til gruppa", "Fest den øverst i gruppa", "Velkommen til gruppa!", () => "Her får du vite om alt som skjer.", () => T("👋 Velkommen til gruppa for AFK LAN!", LUFT, "Her kommer all viktig informasjon før, under og etter LANet.", LUFT, "🌐 Program, pakkeliste, regler og deltakerliste: " + side(), kontakt(), S.ev.kontaktepost ? "✉️ " + S.ev.kontaktepost : "", LUFT, "🔔 Ha gjerne varsler på, så går du ikke glipp av noe."), null, false],
+    ["gruppe", "Deltakere og foreldre", "Velkommen til gruppa", "Fest den øverst i gruppa", "Velkommen til gruppa!", () => "Her får du vite om alt som skjer.", () => T("👋 Velkommen til gruppa for AFK LAN!", LUFT, "Her kommer all viktig informasjon før, under og etter LANet.", LUFT, "🌐 Program, pakkeliste, regler og deltakerliste: " + side(), generell(), LUFT, "🔔 Ha gjerne varsler på, så går du ikke glipp av noe."), null, false],
     ["nettside", "Alle", "Ny nettside", "Når den nye siden er klar", "Ny nettside!", () => "Alt om LANet på ett sted.", () => T("🎉 AFK LAN har fått ny nettside!", LUFT, "👉 " + side(), LUFT, "Der finner du:", punkt(["Dato, sted og påmelding", "Program, pakkeliste og regler", "Turneringer og resultater", "Hvem som er påmeldt"]), LUFT, "Ta en titt, og si fra her hvis noe er uklart."), null, false]]
 ].map(([navn, ...l]) => ({ navn, l: l.map(([k, til, tittel, nar, hode, under, tekst, na, dato]) => ({ k, til, tittel, nar, hode, under, tekst, na, dato: dato !== false })) }));
 const ALLE = M.flatMap(g => g.l), finn = k => ALLE.find(m => m.k === k);

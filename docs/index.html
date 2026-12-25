@@ -106,6 +106,7 @@
       <div class="card"><h3>Pris</h3><p class="muted"><span class="e-pris"></span> kr, betales med Vipps når du melder deg på. Frist <span class="e-frist"></span>.</p></div>
       <div class="card"><h3>Hvem kan bli med?</h3><p class="muted" data-text="hvem">De i BUK-alder. På vår-LANet må du ha vært på minst én camp.</p></div>
       <div class="card hide" id="n-info-wrap"><h3>Mer informasjon</h3><p class="muted comp-text" id="n-info"></p></div>
+      <div class="card hide" id="n-kontakt-wrap"><h3>Kontakt for LANet</h3><div class="kontakt" id="n-kontakt"></div></div>
       <div class="card"><h3>Vask søndag</h3><p class="muted" data-text="vask">Alle rydder og vasker sammen før vi drar. Foreldrene får beskjed når det er klart for henting.</p></div>
     </div>
     <div id="n-agenda-wrap" class="hide" style="margin-top:28px">
@@ -351,9 +352,13 @@
           <h3>Grunninfo</h3>
           <div class="f2"><label>Navn på LANet<input id="s-navn" maxlength="100"></label><label>Sted<input id="s-sted" maxlength="100"></label></div>
           <div class="f2" style="margin-top:14px"><label>Første dag<input id="s-fra" type="date"></label><label>Siste dag<input id="s-til" type="date"></label></div>
-          <div class="f2" style="margin-top:14px"><label>Kontaktperson (valgfritt)<input id="s-kontaktnavn" maxlength="80" autocomplete="off"></label><label>Telefon til kontaktpersonen<input id="s-kontakttlf" type="tel" maxlength="20" autocomplete="off"></label></div>
-          <p class="hint" style="margin:6px 0 0">Vises nederst på alle sidene til LANet avsluttes. Spør personen først.</p>
           <label style="margin-top:14px">Mer informasjon (valgfritt)<textarea id="s-info" rows="3" maxlength="600" placeholder="F.eks. Vi har kostymekonkurranse på lørdag."></textarea></label>
+        </div>
+        <div class="panel" data-seen="alle" data-where="på LAN-siden og nederst på alle sidene">
+          <h3>Kontakt for dette LANet</h3>
+          <p class="muted">Den deltakere og foreldre ringer før og under LANet. Slettes av seg selv når LANet avsluttes. Generell kontakt, som står hele året, legger redaktøren inn under «Nettsiden».</p>
+          <div class="f2"><label>Kontaktperson (valgfritt)<input id="s-kontaktnavn" maxlength="80" autocomplete="off"></label><label>Telefon<input id="s-kontakttlf" type="tel" maxlength="20" autocomplete="off"></label></div>
+          <p class="hint" style="margin:6px 0 0">Spør personen først.</p>
         </div>
         <div class="panel" data-seen="alle" data-where="på LAN-siden og storskjermen, der punktet som pågår er uthevet">
           <h3>Program</h3>
@@ -483,10 +488,11 @@
       <div class="page-head"><h3>Nettsiden</h3><p>Det som gjelder hele nettsiden, uansett LAN.</p></div>
       <p data-seen="redaktor"><b>Bare du som redaktør</b> ser denne fanen.</p>
       <form id="site" class="panel" data-seen="alle" data-where="nederst på alle sidene">
-        <h3>Kontaktinformasjon</h3>
-        <p class="muted">Et tomt felt vises ikke. Kontaktpersonen for ett LAN legges inn under «Neste LAN».</p>
+        <h3>Generell kontakt</h3>
+        <p class="muted">Står hele året, uansett LAN. Et tomt felt vises ikke. Kontakten for neste LAN legges inn under «Neste LAN».</p>
+        <div class="f2" style="margin-bottom:14px"><label>Navn (valgfritt)<input id="s-gnavn" maxlength="80" autocomplete="off"></label><label>Telefon (valgfritt)<input id="s-gtlf" type="tel" maxlength="20" autocomplete="off"></label></div>
         <div class="f2"><label>E-post<input id="s-kontaktepost" type="email" maxlength="100" autocomplete="off"></label><label>Lenke til info-gruppa<input id="s-gruppe" type="url" maxlength="200" autocomplete="off" placeholder="https://"><span class="hint">Alle som åpner siden, kan bruke lenken.</span></label></div>
-        <div class="actions"><button class="red" type="submit">Lagre kontaktinformasjon</button></div>
+        <div class="actions"><button class="red" type="submit">Lagre generell kontakt</button></div>
       </form>
       <form id="texts" class="panel" data-seen="alle" data-where="på forsiden og LAN-siden">
         <h3>Tekster på siden</h3>
@@ -526,8 +532,8 @@
       <div class="panel">
         <h3>Hvem kan hva</h3>
         <div class="cols">
-          <div><h4>Admin og redaktør</h4><ul class="mini"><li>Neste LAN, program, kontaktperson og påmelding</li><li>Forberedelser, penger, bordoppsett og utskrift</li><li>Deltakere, turneringer, premier og storskjerm</li><li>Planlegge kommende LAN og velge om de vises</li><li>Avslutte LANet og skrive erfaringer</li><li>Ta sikkerhetskopi</li></ul></div>
-          <div><h4>Bare redaktør</h4><ul class="mini"><li>Vipps-lenken</li><li>E-post, info-gruppe, faste tekster og regler</li><li>Besøkstall</li><li>Se, dele og bytte admin-koden</li><li>Åpne og slette sikkerhetskopier</li><li>Slette LAN som har vært</li><li>Slette private opplysninger uten å avslutte LANet</li></ul></div>
+          <div><h4>Admin og redaktør</h4><ul class="mini"><li>Neste LAN, program, kontakt for LANet og påmelding</li><li>Forberedelser, penger, bordoppsett og utskrift</li><li>Deltakere, turneringer, premier og storskjerm</li><li>Planlegge kommende LAN og velge om de vises</li><li>Avslutte LANet og skrive erfaringer</li><li>Ta sikkerhetskopi</li></ul></div>
+          <div><h4>Bare redaktør</h4><ul class="mini"><li>Vipps-lenken</li><li>Generell kontakt, info-gruppe, faste tekster og regler</li><li>Besøkstall</li><li>Se, dele og bytte admin-koden</li><li>Åpne og slette sikkerhetskopier</li><li>Slette LAN som har vært</li><li>Slette private opplysninger uten å avslutte LANet</li></ul></div>
         </div>
       </div>
     </div>
@@ -679,8 +685,10 @@
 </div></section></div>
 </main>
 <footer id="foot"><div class="wrap">
-  <span>Kontaktinformasjon</span>
-  <div id="kontakt"></div>
+  <div class="kontakter">
+    <div class="hide" id="kontakt-lan-boks"><b id="kontakt-lan-t"></b><div class="kontakt" id="kontakt-lan"></div></div>
+    <div><b>Generell kontakt</b><div class="kontakt" id="kontakt"></div></div>
+  </div>
   <span class="foot-end">© <span id="year">2026</span> AFK LAN</span>
 </div></footer>
 <div id="print-area" aria-hidden="true"></div>

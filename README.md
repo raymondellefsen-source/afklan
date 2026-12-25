@@ -24,6 +24,7 @@ Når noen er logget inn, vises forsiden øverst på adminsiden, og deltakersiden
 ## Data
 Regnearket har disse fanene:
 - **Deltakere** – én rad per påmelding. Møtt, betalt og vask kan krysses av her eller på admin-siden.
+- Kontakt: den for ett LAN ligger i «Innstillinger» og tømmes når LANet avsluttes. Den generelle er e-post og info-gruppe i «Innstillinger» og navn og telefon (`gnavn`, `gtlf`) under `tekster` i «Data».
 - **Innstillinger** – neste LAN, påmelding, kontaktinformasjon og de to kodene.
 - **LAN** – tidligere og kommende LAN.
 - **Data** – planer for kommende LAN, tekster på siden, hvilke meldinger som er delt, bordoppsett, turneringer, premier, sjekkliste, pengeoversikt og erfaringer (JSON, ikke rediger for hånd).
