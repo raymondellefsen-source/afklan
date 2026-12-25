@@ -447,7 +447,7 @@ function savePrem(now, quiet) {
 const people = () => (S.adm?.deltakere || []);
 function candidates() {
   const k = $("w-kilde").value;
-  let n = k === "egen" ? $("w-egen").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean) : people().filter(p => k === "alle" || p.betalt).map(p => p.navn);
+  let n = k === "egen" ? $("w-egen").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean) : people().filter(p => k === "alle" || (k === "mott" ? p.mott : p.betalt)).map(p => p.navn);
   n = [...new Set(n)];
   if ($("w-uten").checked) { const won = new Set(P.d.liste.map(p => p.vinner).filter(Boolean)); n = n.filter(x => !won.has(x)); }
   return n.filter(x => !P.skip.has(x)).slice(0, 80);
@@ -603,12 +603,12 @@ function renderPublic() {
 
 // Last data når admin åpner fanene
 document.querySelector(".admin-nav").addEventListener("click", e => {
-  const t = e.target.dataset.t;
+  const t = e.target.closest("[data-t]")?.dataset.t;
   if (t === "bord") { if (!B.loaded) loadBord(); else setTimeout(renderBord); }
   if (t === "turn") loadTur();
   if (t === "prem") loadPrem();
 });
 addEventListener("beforeunload", e => { if (B.dirty) { e.preventDefault(); e.returnValue = ""; } });
-window.AFK_T = { renderPublic: () => { renderPublic(); renderTv(); } };
+window.AFK_T = { timeline, renderPublic: () => { renderPublic(); renderTv(); } };
 renderPublic(); tvMode();
 })();

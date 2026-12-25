@@ -18,8 +18,10 @@ const ARK_LAN = 'LAN';
 const ARK_ARKIV = 'Arkiv';
 const ARK_DATA = 'Data';
 const KOLONNER = ['ID', 'Registrert', 'Navn', 'Alder', 'Mobil', 'Utstyr', 'Foresatt',
-  'Foresatt mobil', 'Info', 'Betalt', 'Vask godkjent', 'Kommentar'];
+  'Foresatt mobil', 'Info', 'Betalt', 'Vask godkjent', 'Kommentar', 'Møtt'];
 const TZ = 'Europe/Oslo';
+// Nettsiden sier fra i admin når denne er lavere enn den trenger (SERVER i docs/app.js). Øk begge når nettsiden trenger ny kode her.
+const VERSJON = 3;
 
 function doGet(e) {
   const a = (e && e.parameter && e.parameter.a) || 'public';
@@ -94,6 +96,11 @@ function lesInnstillinger() {
     vipps: ev.vipps || '',
     agenda: ev.agenda || '',
     pakkeliste: ev.pakkeliste || '',
+    info: ev.info || '',
+    kontaktnavn: ev.kontaktnavn || '',
+    kontakttlf: ev.kontakttlf || '',
+    kontaktepost: ev.kontaktepost || '',
+    gruppe: /^https:\/\//i.test(ev.gruppe || '') ? ev.gruppe : '',
     open: /^(ja|true|1)$/i.test(ev.open || ''),
     _kode: ev.admin_kode || ''
   };
@@ -108,14 +115,16 @@ function offentligeInnstillinger() {
 function lagreInnstillinger(ny) {
   const s = ark(ARK_INNSTILLINGER);
   const rader = s.getDataRange().getValues();
-  const tillatt = ['navn', 'sted', 'fra', 'til', 'frist', 'apner', 'maks', 'pris', 'dep', 'vipps', 'open', 'agenda', 'pakkeliste'];
+  const tillatt = ['navn', 'sted', 'fra', 'til', 'frist', 'apner', 'maks', 'pris', 'dep', 'vipps', 'open', 'agenda', 'pakkeliste',
+    'info', 'kontaktnavn', 'kontakttlf', 'kontaktepost', 'gruppe'];
   tillatt.forEach(k => {
     if (!(k in ny)) return;
     let v = ny[k];
     if (k === 'open') v = v ? 'JA' : 'NEI';
     else if (['maks', 'pris', 'dep'].includes(k)) v = Number(v) || 0;
     else if (k === 'agenda' || k === 'pakkeliste') v = rens(v, 3000);
-    else v = String(v).slice(0, 300);
+    else if (k === 'info') v = rens(v, 600);
+    else v = rens(v, 300);
     if (['fra', 'til', 'frist', 'apner'].includes(k)) v = v ? "'" + v : ''; // hold datoer som tekst
     const i = rader.findIndex(r => String(r[0]).trim() === k);
     if (i >= 0) s.getRange(i + 1, 2).setValue(v);
@@ -142,7 +151,8 @@ function lesDeltakere() {
     info: tilTekst(r[8]),
     betalt: r[9] === true || /^(ja|true)$/i.test(String(r[9])),
     vask: r[10] === true || /^(ja|true)$/i.test(String(r[10])),
-    kommentar: tilTekst(r[11])
+    kommentar: tilTekst(r[11]),
+    mott: r[12] === true || /^(ja|true)$/i.test(String(r[12]))
   }));
 }
 
@@ -180,6 +190,7 @@ function offentlig() {
   const liste = lesDeltakere();
   const ev = offentligeInnstillinger();
   return {
+    versjon: VERSJON,
     ev: ev,
     status: status(ev, liste.length),
     idag: idag(),
@@ -197,6 +208,15 @@ function rens(v, maks) {
   let s = String(v == null ? '' : v).trim().slice(0, maks || 200);
   if (/^[=+\-@]/.test(s)) s = "'" + s;
   return s;
+}
+
+/** Kolonnen «Møtt» kom til senere enn de andre, så overskriften legges inn første gang den trengs. */
+function mottKolonne(s) {
+  const nr = KOLONNER.length;
+  if (s.getMaxColumns() < nr) s.insertColumnsAfter(s.getMaxColumns(), nr - s.getMaxColumns());
+  const topp = s.getRange(1, nr);
+  if (!topp.getValue()) topp.setValue('Møtt');
+  return nr;
 }
 
 function registrer(d, admin) {
@@ -223,8 +243,9 @@ function registrer(d, admin) {
     const id = Utilities.getUuid().slice(0, 8);
     const s = ark(ARK_DELTAKERE);
     s.appendRow([id, new Date(), navn, alder, tlf, rens(d.utstyr, 30), fnavn, ftlf,
-      rens(d.info, 500), !!(admin && d.betalt), false, '']);
+      rens(d.info, 500), !!(admin && d.betalt), false, '', false]);
     s.getRange(s.getLastRow(), 10, 1, 2).insertCheckboxes();
+    s.getRange(s.getLastRow(), mottKolonne(s)).insertCheckboxes();
     return { ok: true, id: id, navn: navn };
   } finally {
     lock.releaseLock();
@@ -247,7 +268,7 @@ function sjekkKode(kode) {
 function adminData() {
   const liste = lesDeltakere();
   const ev = offentligeInnstillinger();
-  return { ok: true, ev: ev, status: status(ev, liste.length), idag: idag(), lan: lesLan(), deltakere: liste };
+  return { ok: true, versjon: VERSJON, ev: ev, status: status(ev, liste.length), idag: idag(), lan: lesLan(), deltakere: liste };
 }
 
 /* ---------- Tidligere og kommende LAN ---------- */
@@ -305,7 +326,7 @@ function slettLan(id) {
 
 /* ---------- Bordoppsett og turneringer (JSON i fanen «Data») ---------- */
 
-const DATA_NOKLER = ['bordoppsett', 'turneringer', 'premier'];
+const DATA_NOKLER = ['bordoppsett', 'turneringer', 'premier', 'sjekkliste', 'budsjett', 'erfaringer'];
 
 function dataArk() {
   const ss = SpreadsheetApp.getActive();
@@ -375,7 +396,9 @@ function avsluttLan() {
     sikkerhetskopi();
     const ev = lesInnstillinger();
     const liste = lesDeltakere();
-    lanArk().appendRow(lanRad({ status: 'tidligere', navn: ev.navn, fra: ev.fra, til: ev.til, sted: ev.sted, deltakere: liste.length }, Utilities.getUuid().slice(0, 8)));
+    const lanId = Utilities.getUuid().slice(0, 8);
+    lagreErfaring(lanId, ev, liste);
+    lanArk().appendRow(lanRad({ status: 'tidligere', navn: ev.navn, fra: ev.fra, til: ev.til, sted: ev.sted, deltakere: liste.length }, lanId));
     const ss = SpreadsheetApp.getActive();
     let a = ss.getSheetByName(ARK_ARKIV);
     if (!a) { a = ss.insertSheet(ARK_ARKIV); a.appendRow(['LAN', 'Navn', 'Alder', 'Betalt', 'Vask godkjent', 'Arkivert']); }
@@ -386,13 +409,37 @@ function avsluttLan() {
     }
     const d = ark(ARK_DELTAKERE);
     if (d.getLastRow() > 1) d.deleteRows(2, d.getLastRow() - 1);
-    lagreInnstillinger({ open: false, agenda: '' });
+    lagreInnstillinger({ open: false, fra: '', til: '', apner: '', frist: '', agenda: '', info: '' });
     skrivData('turneringer', []);
     skrivData('premier', null);
+    skrivData('budsjett', null);
+    const sjekk = lesData('sjekkliste');
+    if (Array.isArray(sjekk)) skrivData('sjekkliste', sjekk.map(x => ({ t: x.t, ok: false })));
     return { ok: true, arkivert: liste.length };
   } finally {
     lock.releaseLock();
   }
+}
+
+/** Husker hvordan LANet var, til fanen Erfaringer. Aldri navn på deltakere eller vinnere. */
+function lagreErfaring(id, ev, liste) {
+  const alle = lesData('erfaringer') || {};
+  const penger = lesData('budsjett') || {};
+  alle[id] = { fakta: {
+    pameldt: liste.length, mott: liste.filter(p => p.mott).length, betalt: liste.filter(p => p.betalt).length,
+    u18: liste.filter(p => p.alder === 'Under 18').length, pris: ev.pris, frist: ev.frist,
+    mat: Number(penger.mat) || 0, premieutgift: Number(penger.premier) || 0, annet: Number(penger.annet) || 0,
+    agenda: ev.agenda, pakkeliste: ev.pakkeliste,
+    premier: ((lesData('premier') || {}).liste || []).map(p => p.navn),
+    turneringer: (lesData('turneringer') || []).map(t => t.navn),
+    sjekkliste: (lesData('sjekkliste') || []).map(x => (x.ok ? '✓ ' : '○ ') + x.t)
+  } };
+  // Fanen «Data» tar maks 45 000 tegn per nøkkel. Notatene beholdes, men detaljene fra de eldste LANene fjernes først.
+  for (const gammel of Object.keys(alle)) {
+    if (JSON.stringify(alle).length < 38000) break;
+    if (gammel !== id) delete alle[gammel].fakta;
+  }
+  skrivData('erfaringer', alle);
 }
 
 function finnRad(id) {
@@ -402,10 +449,12 @@ function finnRad(id) {
 }
 
 function oppdater(id, felt, verdi) {
-  const kol = { betalt: 10, vask: 11, kommentar: 12 }[felt];
+  const kol = { betalt: 10, vask: 11, kommentar: 12, mott: 13 }[felt];
   if (!kol) throw new Error('Ukjent felt');
   const v = felt === 'kommentar' ? rens(verdi, 300) : !!verdi;
-  ark(ARK_DELTAKERE).getRange(finnRad(id), kol).setValue(v);
+  const s = ark(ARK_DELTAKERE);
+  if (felt === 'mott') mottKolonne(s);
+  s.getRange(finnRad(id), kol).setValue(v);
   return { ok: true };
 }
 
