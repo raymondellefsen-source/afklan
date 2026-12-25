@@ -307,15 +307,14 @@
 
     <div id="t-del">
       <div class="page-head"><h3>Deltakere</h3><p>Kryss av når noen møter opp, når betalingen er kommet i Vipps, og når vasken er godkjent.</p></div>
-      <p data-seen="admin" data-hele><b>Bare admin</b> ser denne siden, med fullt navn, betaling, mobil, foresatte, allergier, oppmøte og vask.</p>
-      <p data-seen="alle"><b>Synlig for alle</b> er bare det som står i grønt under «Deltakerne ser». <a href="#deltakere">Se listen slik deltakerne ser den</a></p>
-      <div class="stats" id="stats"></div>
+      <p data-seen="alle"><b>Synlig for alle</b> er bare fornavn og første bokstav i etternavnet, som «Ola N.». Resten ser bare admin. <a href="#deltakere">Se listen deres</a></p>
+      <div class="stats tett" id="stats"></div>
       <div class="actions" style="margin-bottom:10px"><input id="a-sok" placeholder="Søk etter navn" style="flex:1 1 220px;max-width:320px">
         <div class="chips" role="group" aria-label="Vis"><button class="sm on" data-f="alle">Alle</button><button class="sm" data-f="ikke">Ikke betalt</button><button class="sm" data-f="betalt">Betalt</button><button class="sm" data-f="mott">Har møtt</button><button class="sm" data-f="ikkemott">Ikke møtt</button><button class="sm" data-f="u18">Under 18</button></div>
       </div>
+      <div class="panel delt-panel"><table class="delt"><thead><tr><th>Navn</th><th class="bred">Alder</th><th class="bred">Mobil</th><th>Møtt</th><th>Betalt</th><th>Vasket</th></tr></thead><tbody id="a-rows"></tbody></table></div>
+      <p class="hint" style="margin:0 0 8px">Trykk på et navn for mobil, foresatt, info og for å endre eller fjerne. Rød strek = ikke betalt.</p>
       <div class="actions" style="margin-bottom:12px"><button class="sm" id="refresh">Oppdater</button><button class="sm" id="export-csv">Eksporter CSV</button><button class="sm" id="copy-tlf">Kopier mobilnumre til foresatte</button></div>
-      <p class="hint" style="margin:0 0 8px">Rød strek til venstre = ikke betalt.</p>
-      <div class="panel scroll" style="padding:8px 16px"><table class="stack delt"><thead><tr><th class="ser-alle">Deltakerne ser</th><th class="ser-admin">Bare admin ser: Navn</th><th>Alder</th><th>Mobil</th><th>Foresatt</th><th>Info</th><th>Møtt</th><th>Betalt</th><th>Vasket</th><th class="np"></th></tr></thead><tbody id="a-rows"></tbody></table></div>
       <form id="endre" class="panel hide">
         <h3 id="en-title">Endre deltaker</h3>
         <div class="f2"><label>Fullt navn<input id="en-navn" maxlength="80"></label><label>Mobil<input id="en-tlf" type="tel" maxlength="20"></label></div>
@@ -365,10 +364,12 @@
           <label style="margin-top:14px">Mer informasjon (valgfritt)<textarea id="s-info" rows="3" maxlength="480" placeholder="F.eks. Vi har kostymekonkurranse på lørdag."></textarea></label>
         </div>
         <div class="panel" data-seen="alle" data-where="sammen med infoen om LANet: på forsiden, LAN-siden og påmeldingen">
-          <h3>Kontakt for dette LANet</h3>
-          <p class="muted">Den folk kan spørre før de melder seg på, og ringe under LANet. Er den tom, vises den generelle kontakten i stedet. Slettes av seg selv når LANet avsluttes.</p>
-          <div class="f2"><label>Kontaktperson (valgfritt)<input id="s-kontaktnavn" maxlength="80" autocomplete="off"></label><label>Telefon<input id="s-kontakttlf" type="tel" maxlength="20" autocomplete="off"></label></div>
+          <h3>Ansvarlig for LANet</h3>
+          <p class="muted">Kontaktpersonen folk kan spørre før de melder seg på, og ringe under LANet. Er den tom, vises den generelle kontakten i stedet. Slettes av seg selv når LANet avsluttes.</p>
+          <div class="f2"><label>Navn<input id="s-kontaktnavn" maxlength="80" autocomplete="off"></label><label>Telefon<input id="s-kontakttlf" type="tel" maxlength="20" autocomplete="off"></label></div>
           <p class="hint" style="margin:6px 0 0">Spør personen først.</p>
+          <input type="hidden" id="s-ansvarlige">
+          <div class="note hide" id="ansv-for" style="margin:14px 0 0"><p>Fra før står «<b id="ansv-navn"></b>» som ansvarlig. Det vises ikke for deltakerne.</p><div class="actions"><button type="button" class="sm" id="ansv-bruk">Bruk dette navnet</button><button type="button" class="sm" id="ansv-fjern">Fjern det</button></div></div>
         </div>
         <div class="panel" data-seen="alle" data-where="på forsiden, LAN-siden og etter påmeldingen">
           <h3>Telegram-gruppe for dette LANet</h3>
@@ -386,10 +387,6 @@
             <div class="actions"><button type="button" class="sm" data-min="10">+10 min</button><button type="button" class="sm" data-min="30">+30 min</button><button type="button" class="sm" data-min="60">+1 time</button><button type="button" class="sm" data-min="-10">−10 min</button></div>
           </div>
         </div>
-        <div class="panel" data-seen="admin" data-where="Deltakerne ser ikke hvem som har ansvaret.">
-          <h3>Ansvarlige</h3>
-          <label>Hvem i LAN-Masters har ansvaret?<input id="s-ansvarlige" maxlength="200" placeholder="F.eks. Kari (hovedansvarlig), Ola (mat)"><span class="hint">Lagres også under Erfaringer etterpå.</span></label>
-        </div>
         <div class="panel" data-seen="alle" data-where="på LAN-siden">
           <h3>Pakkeliste</h3>
           <p class="muted">Én ting per linje. La stå tomt for å bruke standardlista.</p>
@@ -402,7 +399,6 @@
 
     <div id="t-prep" class="hide">
       <div class="page-head"><h3>Forberedelser</h3><p>Handlehjelp og sjekkliste før LANet. Sjekklisten er felles for alle i LAN-Masters.</p></div>
-      <p data-seen="admin" data-hele><b>Bare admin</b> ser denne fanen. Deltakerne ser ingenting av det som står her.</p>
       <div class="panel" id="husk"><h3>Husk nå</h3><ul class="todo" id="husk-list"></ul></div>
       <div class="stats" id="prep-stats"></div>
       <div class="cols">
@@ -469,7 +465,6 @@
 
     <div id="t-print" class="hide">
       <div class="page-head"><h3>Utskrift</h3><p>Lister og plakat til å ha på papir under LANet.</p></div>
-      <p data-seen="admin" data-hele><b>Bare admin</b> ser denne fanen. Deltakerne ser ingenting av det som står her.</p>
       <div class="cols">
         <div class="panel"><h3>Deltakerliste</h3><p class="muted">Alle påmeldte med ruter for møtt, betalt og vasket.</p><button type="button" class="red" data-print="liste">Skriv ut deltakerliste</button></div>
         <div class="panel"><h3>Foresatte og allergier</h3><p class="muted">Telefonnumre til foresatte og det deltakerne har skrevet. Makuler arket etter LANet.</p><button type="button" class="red" data-print="foresatte">Skriv ut foresatte og allergier</button></div>
@@ -481,7 +476,6 @@
 
     <div id="t-slutt" class="hide">
       <div class="page-head"><h3>Avslutt LANet</h3><p>Gjøres når LANet er over og alle har vasket.</p></div>
-      <p data-seen="admin" data-hele><b>Bare admin</b> ser denne fanen. Deltakerne ser ingenting av det som står her.</p>
       <div class="stats" id="slutt-stats"></div>
       <div class="panel">
         <h3>Dette skjer</h3>
@@ -497,7 +491,6 @@
 
     <div id="t-erf" class="hide">
       <div class="page-head"><h3>Erfaringer</h3><p>Slik var de tidligere LANene, og hva dere lærte. Nyttig når du skal lage det neste.</p></div>
-      <p data-seen="admin" data-hele><b>Bare admin</b> ser denne fanen. Deltakerne ser ingenting av det som står her.</p>
       <p class="muted">Ikke skriv navn på deltakere i notatene.</p>
       <div id="erf-list"></div>
     </div>
@@ -520,7 +513,7 @@
         <label>Regler, én per linje<textarea id="tx-regler" rows="12" maxlength="4000"></textarea><span class="hint">Vises under Regler og i påmeldingen.</span></label>
         <div class="actions"><button class="red" type="submit">Lagre tekstene</button><button type="button" id="tx-std">Fyll inn standardreglene for å endre dem</button></div>
       </form>
-      <div class="panel" data-seen="redaktor" data-where="Verken deltakere eller andre admins ser dette.">
+      <div class="panel">
         <h3>Besøk på nettsiden</h3>
         <p class="muted">Anonym telling. Bare antall per dag lagres, så den som kommer to ganger, telles to ganger. Admin og storskjermen telles ikke.</p>
         <div id="besok"></div>
@@ -529,7 +522,7 @@
 
     <div id="t-tilg" class="hide">
       <div class="page-head"><h3>Tilgang</h3><p>Hvem som kommer inn i admin, og hva de kan gjøre.</p></div>
-      <p data-seen="redaktor" data-hele><b>Bare du som redaktør</b> ser denne fanen.</p>
+      <p data-seen="redaktor"><b>Bare du som redaktør</b> ser denne fanen.</p>
       <div class="cols">
         <div class="panel">
           <h3>Del admin-tilgang</h3>
@@ -559,7 +552,7 @@
 
     <div id="t-kopi" class="hide">
       <div class="page-head"><h3>Arkiv</h3><p>Sikkerhetskopier av regnearket. Ingenting her slettes av seg selv.</p></div>
-      <p data-seen="redaktor" data-hele><b>Bare du som redaktør</b> ser denne fanen.</p>
+      <p data-seen="redaktor"><b>Bare du som redaktør</b> ser denne fanen.</p>
       <div class="panel">
         <h3>Sikkerhetskopier</h3>
         <p class="muted">Kopiene har navn, telefonnumre, foresatte og allergier fra da de ble tatt. Slett dem når du ikke trenger dem lenger. En slettet kopi ligger 30 dager i papirkurven i Drive.</p>
@@ -570,7 +563,6 @@
 
     <div id="t-lan" class="hide">
       <div class="page-head"><h3>Alle LAN</h3><p>Planlegg LAN som kommer, og se dem som har vært. Et nytt LAN trenger bare navn. Resten fyller dere ut underveis.</p></div>
-      <p data-seen="admin"><b>Bare admin</b> ser planene. Deltakerne ser bare navn, dato, sted og notat, og bare når det står «Vises på forsiden».</p>
       <div id="plan-list"></div>
       <form id="lan-form" class="panel" data-seen="alle" data-where="på forsiden når LANet er tidligere, eller «Vis på forsiden» er på">
         <h3 id="lf-title">Legg til LAN</h3>
@@ -593,7 +585,7 @@
           <label class="switch-row"><span><strong>Vis på forsiden</strong><small>Av: bare admin ser LANet. På: navn, dato, sted og notat vises under «Kommende LAN».</small></span><input type="checkbox" class="switch" id="l-p-synlig"></label>
           <h4>Planen (bare admin ser den)</h4>
           <p class="muted" style="margin:0">Alt under er valgfritt. Det fylles inn av seg selv når dere gjør LANet til «Neste LAN».</p>
-          <label>Ansvarlige<input id="l-p-ansvarlige" maxlength="200"></label>
+          <label>Ansvarlig<input id="l-p-ansvarlige" maxlength="200"></label>
           <div class="f2"><label>Påmeldingen åpner<input id="l-p-apner" type="date"></label><label>Påmeldingsfrist<input id="l-p-frist" type="date"></label><label>Pris (kr)<input id="l-p-pris" type="number" min="0" inputmode="numeric"></label></div>
           <label>Program<textarea id="l-p-agenda" rows="6" maxlength="3000" placeholder="Fredag&#10;18:00 Opprigg"></textarea></label>
           <label>Mer informasjon<textarea id="l-p-info" rows="2" maxlength="600"></textarea></label>
@@ -613,13 +605,11 @@
 
     <div id="t-meld" class="hide">
       <div class="page-head"><h3>Meldinger</h3><p>Ferdige meldinger med banner til Telegram, fylt ut med dato, pris, program og lenker for neste LAN. Du kan endre alt før du deler.</p></div>
-      <p data-seen="admin" data-hele><b>Bare admin</b> ser denne fanen. Deltakerne ser ingenting av det som står her. Meldingene sendes ikke før du deler dem selv.</p>
       <div class="cols" id="meld-liste"></div>
     </div>
 
     <div id="t-bord" class="hide">
       <div class="page-head"><h3>Bordoppsett</h3><p>Tegn opp rommene med bord, stoler og annet. Dra for å flytte, trykk for å velge. Skriv navn på en plass for å lage plasseringsliste.</p></div>
-      <p data-seen="admin" data-hele><b>Bare admin</b> ser denne fanen. Deltakerne ser ingenting av det som står her.</p>
       <div class="actions" style="margin-bottom:10px" id="b-rooms"></div>
       <div class="panel" style="padding:12px">
         <div class="actions" style="margin-bottom:10px" id="b-palette"></div>
