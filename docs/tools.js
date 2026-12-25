@@ -1,6 +1,6 @@
 // Bordoppsett og turneringer (admin), og visning av publiserte turneringer.
 (() => {
-const { api, S, $, esc, toast, ask, copy, parseAgenda } = window.AFK;
+const { api, S, $, esc, toast, ask, copy, parseAgenda, phase, at, lastScript } = window.AFK;
 const uid = () => Math.random().toString(36).slice(2, 9);
 const clone = o => JSON.parse(JSON.stringify(o));
 const r1 = n => Math.round(n * 10) / 10;
@@ -462,9 +462,12 @@ function renderPrem() {
     const t = p.kilde.startsWith("t:"), h = p.kilde === "hjul";
     return '<div class="p-row" data-p="' + p.id + '"><div class="p-top"><b>' + esc(p.navn) + '</b><button class="sm danger" data-pa="del">Slett</button></div>' +
       '<div class="f2"><label>Vinner bestemmes av<select data-pf="kilde">' + src.map(([v, l]) => '<option value="' + esc(v) + '"' + (v === p.kilde ? " selected" : "") + ">" + esc(l) + "</option>").join("") + "</select></label>" +
-      '<label>Vinner<input data-pf="vinner" list="p-names" maxlength="60" value="' + esc(p.vinner || "") + '"' + (t ? ' readonly placeholder="Ikke klart ennå"' : h ? ' placeholder="Trekkes med lykkehjulet"' : ' placeholder="Skriv navnet"') + "></label></div>" +
+      '<label>Vinner<input data-pf="vinner" list="p-names" maxlength="60" value="' + esc(p.vinner || "") + '"' + (t ? ' readonly placeholder="Ikke klart ennå"' : h ? ' placeholder="Trekkes med lykkehjulet"' : ' placeholder="Skriv navnet"') + "></label>" +
+      '<label>Verdi i kr (valgfritt)<input data-pf="verdi" type="number" min="0" inputmode="numeric" value="' + esc(p.verdi || "") + '"></label></div>' +
       '<label class="chk"><input type="checkbox" data-pf="vist"' + (p.vist ? " checked" : "") + "><span>Vis vinneren på storskjermen</span></label></div>";
   }).join("") : '<p class="empty">Ingen premier ennå. Legg til den første under.</p>';
+  const verdi = P.d.liste.reduce((n, p) => n + (+p.verdi || 0), 0);
+  $("p-sum").textContent = P.d.liste.length ? P.d.liste.length + (P.d.liste.length === 1 ? " premie" : " premier") + (verdi ? ", til sammen " + verdi.toLocaleString("no-NO") + " kr" : "") + ". Verdien vises bare i admin." : "";
   const open = P.d.liste.filter(p => p.kilde === "hjul" && !p.vinner), cur = $("w-premie").value;
   $("w-premie").innerHTML = '<option value="">Ingen premie, bare trekning</option>' + open.map(p => '<option value="' + p.id + '">' + esc(p.navn) + "</option>").join("");
   $("w-premie").value = open.some(p => p.id === cur) ? cur : P.noPrize ? "" : open[0]?.id || "";
@@ -476,10 +479,20 @@ $("p-add").addEventListener("submit", e => {
   e.preventDefault(); const n = $("p-navn").value.trim(); if (!n) return;
   P.d.liste.push({ id: uid(), navn: n.slice(0, 60), kilde: "hjul", vinner: "", vist: true }); $("p-navn").value = ""; renderPrem(); savePrem(true);
 });
+// Én premie per linje. «2 Gavekort» blir to premier.
+$("p-bulk").addEventListener("submit", e => {
+  e.preventDefault();
+  for (const l of $("p-bulk-t").value.split(/\r?\n/).map(x => x.trim()).filter(Boolean).slice(0, 60)) {
+    const m = l.match(/^(\d{1,2})\s+(.+)$/);
+    for (let i = 0; i < Math.min(20, m ? +m[1] || 1 : 1); i++) P.d.liste.push({ id: uid(), navn: (m ? m[2] : l).slice(0, 60), kilde: "hjul", vinner: "", vist: true });
+  }
+  $("p-bulk-t").value = ""; renderPrem(); savePrem(true);
+});
 $("p-rows").addEventListener("change", e => {
   const row = e.target.closest("[data-p]"), f = e.target.dataset.pf; if (!row || !f) return;
   const p = P.d.liste.find(x => x.id === row.dataset.p);
-  if (f === "vist") p.vist = e.target.checked; else if (f === "vinner") p.vinner = e.target.value.trim().slice(0, 60);
+  if (f === "verdi") p.verdi = Math.max(0, +e.target.value || 0);
+  else if (f === "vist") p.vist = e.target.checked; else if (f === "vinner") p.vinner = e.target.value.trim().slice(0, 60);
   else { p.kilde = e.target.value; if (!p.kilde.startsWith("t:") && p.vinner && p.kilde === "hjul") p.vinner = ""; syncTour(); }
   renderPrem(); savePrem();
 });
@@ -521,7 +534,7 @@ $("w-again").addEventListener("click", () => {
 });
 
 /* =================== STORSKJERM =================== */
-const TV = { on: false, poll: null, slide: 0, slideT: 0, seen: null, busy: false };
+const TV = { on: false, poll: null, fail: 0, slide: 0, slideT: 0, seen: null, busy: false, agenda: "", qr: "" };
 const hm = d => String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
 function timeline() {
   const e = S.ev || {}, days = parseAgenda(e.agenda);
@@ -541,58 +554,185 @@ function timeline() {
   });
   return out;
 }
+const TVROW = 12; // premier per lysbilde
 function tvSlides() {
-  const s = [], L = S.tur || [], pr = S.prem?.liste || [];
-  for (const t of L) s.push('<h2>' + esc(t.navn) + '</h2><p class="tv-sub">' + (t.type === "utslag" ? "Utslag" : "Gruppespill") + "</p>" + tourHtml(t, false));
-  if (pr.length) s.push('<h2>Premievinnere</h2><ul class="tv-prizes">' + pr.map(p => "<li><span>" + esc(p.navn) + "</span><b>" + esc(p.vinner) + "</b></li>").join("") + "</ul>");
+  const s = [], pr = S.prem?.liste || [];
+  for (const t of S.tur || []) s.push("<h2>" + esc(t.navn) + '</h2><p class="tv-sub">' + (t.type === "utslag" ? "Utslag" : "Gruppespill") + "</p>" + tourHtml(t, false));
+  for (let i = 0; i < pr.length; i += TVROW) {
+    const l = pr.slice(i, i + TVROW);
+    s.push('<h2>Premievinnere</h2><ul class="tv-prizes' + (l.length > 6 ? " many" : "") + '">' + l.map(p => "<li><span>" + esc(p.navn) + "</span><b>" + esc(p.vinner) + "</b></li>").join("") + "</ul>");
+  }
   return s;
 }
-function renderTv(force) {
-  if (!TV.on) return;
-  const now = new Date(Date.now() + (S.skew || 0)), e = S.ev || {};
-  $("tv-clock").textContent = hm(now);
-  $("tv-name").textContent = e.navn || "AFK LAN";
-  const m = S.prem?.melding || ""; $("tv-msg").textContent = m; $("tv-msg").classList.toggle("hide", !m);
-  const tl = timeline(); let ni = -1; tl.forEach((x, i) => { if (x.at <= now) ni = i; });
-  const nxt = tl[ni + 1], cur = tl[ni];
-  let h = "";
-  if (!tl.length) h = '<h2>Velkommen!</h2><p class="tv-big">' + esc(e.navn || "AFK LAN") + '</p><p class="tv-sub">' + (S.antall || 0) + " deltakere</p>";
-  else {
-    h = '<div class="tv-now"><p class="tv-lab">Nå</p><p class="tv-big">' + (cur ? esc(cur.txt) : "Snart i gang") + "</p></div>";
-    if (nxt) { const mins = Math.round((nxt.at - now) / 6e4); h += '<div class="tv-next"><p class="tv-lab">Neste</p><p class="tv-mid"><b>' + esc(nxt.tid) + "</b> " + esc(nxt.txt) + '</p><p class="tv-sub">' + (mins < 60 ? "om " + mins + " min" : mins < 1440 ? "om " + Math.floor(mins / 60) + " t " + (mins % 60) + " min" : esc(nxt.dag)) + "</p></div>"; }
-    const day = (cur || nxt || tl[0]).dag;
-    h += '<p class="tv-lab" style="margin-top:22px">' + esc(day) + '</p><ul class="tv-list">' + tl.filter(x => x.dag === day).map(x => '<li class="' + (x === cur ? "cur" : x.at < now ? "past" : "") + '"><b>' + esc(x.tid) + "</b>" + esc(x.txt) + "</li>").join("") + "</ul>";
-  }
-  if ($("tv-prog").dataset.h !== h) { $("tv-prog").innerHTML = h; $("tv-prog").dataset.h = h; }
-  const sl = tvSlides();
-  if (Date.now() - TV.slideT > 15000) { TV.slide++; TV.slideT = Date.now(); force = true; }
-  const side = sl.length ? sl[TV.slide % sl.length] + (sl.length > 1 ? '<p class="tv-dots">' + sl.map((_, i) => i === TV.slide % sl.length ? "●" : "○").join(" ") + "</p>" : "") : '<h2>Påmeldte</h2><p class="tv-huge">' + (S.antall || 0) + '</p><p class="tv-sub">Ha et fantastisk LAN!</p>';
-  if (force || $("tv-side").dataset.h !== side) { $("tv-side").innerHTML = side; $("tv-side").dataset.h = side; }
-  $("tv-foot").textContent = location.host + location.pathname.replace(/index\.html$/, "");
+/** Logoen, så turneringer og premievinnere etter tur (15 sekunder på hver). Innholdet skaleres så alt får plass. */
+function tvSlide() {
+  const sl = tvSlides(), n = sl.length + 1, box = $("tv-slide"), fit = $("tv-fit");
+  if (Date.now() - TV.slideT > 15000) { TV.slide++; TV.slideT = Date.now(); }
+  const h = sl[TV.slide % n - 1] || "", key = h + innerWidth + "x" + innerHeight;
+  if (fit.dataset.h === key) return;
+  fit.dataset.h = key; box.classList.toggle("hide", !h);
+  if (!h) return;
+  if (fit.dataset.html !== h) { fit.innerHTML = h; fit.dataset.html = h; box.style.animation = "none"; void box.offsetWidth; box.style.animation = ""; }
+  fit.style.zoom = 1;
+  fit.style.zoom = Math.min(box.clientWidth * .92 / fit.offsetWidth, box.clientHeight * .9 / fit.offsetHeight, innerWidth / 640);
+}
+function tvLeft(ms) {
+  const s = Math.max(0, Math.ceil(ms / 1000)), t = Math.floor(s / 3600), p = x => String(x).padStart(2, "0");
+  if (t >= 48) return Math.floor(t / 24) + " dager";
+  return (t ? t + ":" + p(Math.floor(s % 3600 / 60)) : Math.floor(s / 60)) + ":" + p(s % 60);
+}
+/** Dagens program, med punktet som pågår uthevet. Er det ikke plass til alt, faller de eldste bort først. */
+function tvAgenda(tl, ci, now) {
+  const cur = tl[ci], nxt = tl[ci + 1], idag = d => d && d.at.toDateString() === now.toDateString();
+  const day = (idag(nxt) ? nxt : cur || nxt)?.dag, list = tl.filter(x => x.dag === day);
+  $("tv-agenda").classList.toggle("hide", !list.length);
+  const key = JSON.stringify([list.map(x => [x.tid, x.txt]), list.indexOf(cur), innerWidth, $("tv-agenda").clientHeight]);
+  if (TV.agenda === key) return;
+  TV.agenda = key;
+  if (!list.length) return;
+  $("tv-day").textContent = list.some(idag) ? "Program i dag" : "Program " + day.toLowerCase();
+  const ol = $("tv-list");
+  ol.classList.toggle("wide", list.some(x => x.tid.length > 5));
+  ol.innerHTML = list.map(x => '<li class="' + (x === cur ? "now" : x.at <= now ? "past" : "") + '"><b>' + esc(x.tid) + "</b><span>" + esc(x.txt) + "</span></li>").join("");
+  while (ol.scrollHeight > ol.clientHeight + 1 && ol.children.length > 1) (ol.firstElementChild.className === "past" ? ol.firstElementChild : ol.lastElementChild).remove();
+}
+async function tvQr(url) {
+  if (TV.qr === url) return;
+  TV.qr = url;
+  try {
+    await lastScript("vendor/qrcode.js");
+    const q = window.qrcode(0, "M"); q.addData(url); q.make();
+    if (TV.qr === url) $("tv-qr").innerHTML = q.createSvgTag({ cellSize: 8, margin: 0, scalable: true });
+  } catch { TV.qr = ""; }
+}
+function renderTv() {
+  if (!TV.on || !S.ev) return;
+  const now = new Date(Date.now() + (S.skew || 0)), e = S.ev, ph = phase(), none = ph === "ingen", pr = S.prem || {};
   tvDraw(now);
+  const show = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; $(id).classList.toggle("hide", !t); };
+  $("tv").classList.toggle("none", none);
+  $("tv-name").textContent = e.navn || "AFK LAN";
+  $("tv-name").classList.toggle("long", (e.navn || "").length > 26);
+  show("tv-msg", pr.melding || (none ? "Ingen LAN akkurat nå. Følg med for neste LAN!" : ""));
+  // Vinneren står ikke her før hjulet har stoppet.
+  const t = !none && !TV.busy && pr.trekning, last = t ? "Siste trekning" + (t.premie ? " – " + esc(t.premie) : "") + ": <b>" + esc(t.vinner) + "</b>" : "";
+  if ($("tv-last").dataset.h !== last) { $("tv-last").innerHTML = last; $("tv-last").dataset.h = last; }
+  $("tv-last").classList.toggle("hide", !last);
+  if (none) { $("tv-slide").classList.add("hide"); $("tv-fit").dataset.h = ""; return; }
+
+  const tl = timeline(); let ci = -1; tl.forEach((x, i) => { if (x.at <= now) ci = i; });
+  const nxt = tl[ci + 1], start = tl[0]?.at || at(e.fra);
+  let label = "", val = hm(now), txt = false;
+  if (now < start) { label = "Starter om"; val = tvLeft(start - now); }
+  else if (nxt) { label = nxt.txt + " om"; val = tvLeft(nxt.at - now); }
+  else if (tl.length) { val = "Takk for denne gang!"; txt = true; }
+  $("tv-time").textContent = now.toLocaleDateString("nb-NO", { weekday: "long" }) + (val === hm(now) ? "" : " " + hm(now));
+  $("tv-clabel").textContent = label; $("tv-clock").textContent = val; $("tv-clock").className = txt ? "text" : "";
+  const meld = ph === "kommer" && S.status === "apen", n = S.antall || 0;
+  $("tv-jtext").textContent = meld ? "Skann og meld deg på!" : "Skann og følg med!";
+  $("tv-count").textContent = n === 1 ? "1 påmeldt" : n + " påmeldte";
+  tvQr(location.href.split("#")[0] + (meld ? "#pamelding" : ""));
+  tvAgenda(tl, ci, now); // etter klokken, som avgjør hvor mye plass programmet får
+  tvSlide();
+}
+
+/* Trekningen: vinneren er alltid trukket på forhånd, hjulet snurrer bare frem til den. */
+const TVCOL = ["#c8202b", "#f59e0b", "#0e9f9a", "#6d5dfc", "#7a141b", "#ef7d1a", "#2f80ed", "#16a34a"];
+const tvLogo = new Image(); tvLogo.src = "afk-logo.png";
+/** Tegner feltene én gang, så animasjonen bare trenger å rotere bildet. */
+function tvWheelImg(names, W) {
+  const cv = document.createElement("canvas"), c = cv.getContext("2d"), R = W * .45, seg = 2 * Math.PI / names.length;
+  cv.width = cv.height = W; c.translate(W / 2, W / 2);
+  names.forEach((name, i) => {
+    let col = TVCOL[i % 8]; if (i && i === names.length - 1 && i % 8 === 0) col = TVCOL[2]; // ikke samme farge som nabofeltet
+    c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, R, i * seg, (i + 1) * seg); c.closePath();
+    c.fillStyle = col; c.fill(); c.strokeStyle = "#ffffff55"; c.lineWidth = Math.max(1, W / 500); c.stroke();
+  });
+  c.textAlign = "right"; c.textBaseline = "middle"; c.lineJoin = "round";
+  names.forEach((name, i) => {
+    const fs = Math.min(Math.min(seg, Math.PI / 2) * R * .5, R * .13), len = R * .7;
+    if (fs < W / 110) return;
+    c.save(); c.rotate((i + .5) * seg); c.font = "800 " + fs + "px Inter, sans-serif";
+    let t = name; while (t.length > 3 && c.measureText(t).width > len) t = t.slice(0, -1);
+    if (t !== name) t = t.slice(0, -1) + "…";
+    c.lineWidth = fs / 6; c.strokeStyle = "#00000066"; c.strokeText(t, R * .93, 0); c.fillStyle = "#fff"; c.fillText(t, R * .93, 0); c.restore();
+  });
+  return cv;
+}
+function tvWheel(cv, img, rot, lights, win, seg, now) {
+  const c = cv.getContext("2d"), W = cv.width, R = W * .45;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, W); c.translate(W / 2, W / 2);
+  const ring = (r, a = 0, b = 2 * Math.PI) => { c.beginPath(); c.arc(0, 0, r, a, b); };
+  ring(R * 1.07); c.fillStyle = "#120b0b"; c.fill(); c.strokeStyle = "#ffd166"; c.lineWidth = W / 160; c.stroke();
+  c.save(); c.rotate(rot); c.drawImage(img, -W / 2, -W / 2);
+  if (win >= 0) {
+    c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, R, win * seg, (win + 1) * seg); c.closePath();
+    c.fillStyle = "rgba(255,255,255," + (.25 + .25 * Math.sin(now / 120)) + ")"; c.fill(); c.lineWidth = W / 120; c.strokeStyle = "#ffd166"; c.stroke();
+  }
+  c.restore();
+  for (let i = 0; i < 28; i++) {
+    const a = i / 14 * Math.PI;
+    c.beginPath(); c.arc(Math.cos(a) * R * 1.035, Math.sin(a) * R * 1.035, W / 140, 0, 2 * Math.PI); c.fillStyle = (i + lights) % 2 ? "#ffd16655" : "#fff7d6"; c.fill();
+  }
+  ring(R * .17); c.fillStyle = "#1c1010"; c.fill(); c.lineWidth = W / 90; c.strokeStyle = TVCOL[0]; c.stroke();
+  if (tvLogo.naturalWidth) { const w = R * .25, h = w * tvLogo.naturalHeight / tvLogo.naturalWidth; c.drawImage(tvLogo, -w / 2, -h / 2, w, h); }
+  c.beginPath(); c.moveTo(-W / 22, -R * 1.1); c.lineTo(W / 22, -R * 1.1); c.lineTo(0, -R * 1.1 + W / 13); c.closePath();
+  c.fillStyle = "#ffd166"; c.fill(); c.lineWidth = W / 300; c.strokeStyle = "#7a5600"; c.stroke();
+}
+function tvConfetti() {
+  const cv = $("tv-confetti"), c = cv.getContext("2d"), W = cv.width = innerWidth, H = cv.height = innerHeight, col = [...TVCOL, "#ffd166", "#ffffff"], rnd = k => (Math.random() - .5) * k;
+  const l = Array.from({ length: 160 }, (_, i) => ({ x: W / 2 + rnd(W * .3), y: H * .45, vx: rnd(18), vy: -Math.random() * 18 - 6, r: Math.random() * 6 + 4, a: rnd(6), va: rnd(.3), c: col[i % col.length] }));
+  const t0 = performance.now();
+  requestAnimationFrame(function step(now) {
+    c.clearRect(0, 0, W, H);
+    if (now - t0 > 4000) return;
+    for (const p of l) { p.vy += .45; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += p.va; c.save(); c.translate(p.x, p.y); c.rotate(p.a); c.fillStyle = p.c; c.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); c.restore(); }
+    requestAnimationFrame(step);
+  });
 }
 async function tvDraw(now) {
   const t = S.prem?.trekning;
-  if (!t || TV.busy) return;
+  if (!t || TV.busy || !t.kandidater?.length) return;
   if (TV.seen === null) { TV.seen = now - t.tid > 90000 ? t.id : ""; }
   if (t.id === TV.seen) return;
   TV.seen = t.id; TV.busy = true;
-  const ov = $("tv-wheel"); ov.classList.remove("hide", "done");
-  $("tv-wprem").textContent = t.premie ? "Trekning: " + t.premie : "Trekning";
-  $("tv-wwin").textContent = "";
-  await spinWheel($("tv-canvas"), t.kandidater, Math.min(t.widx, t.kandidater.length - 1), 9000, 0);
-  ov.classList.add("done"); $("tv-wwin").textContent = t.vinner;
-  setTimeout(() => { ov.classList.add("hide"); TV.busy = false; }, 20000);
+  const ov = $("tv-wheel"), cv = $("tv-canvas"), names = t.kandidater, seg = 2 * Math.PI / names.length, idx = Math.min(t.widx, names.length - 1);
+  ov.classList.remove("hide", "won"); $("tv-won").textContent = "";
+  $("tv-wprem").textContent = t.premie || "Hvem blir trukket ut?";
+  $("tv-wprem").style.fontSize = "min(clamp(30px,4.6vw,90px)," + (40 / Math.max(...$("tv-wprem").textContent.split(/\s+/).map(w => w.length))).toFixed(1) + "vw)"; // lange ord skal ikke deles
+  $("tv-wcat").textContent = names.length + " navn i hjulet";
+  $("tv-wwin").textContent = t.vinner;
+  cv.width = cv.height = Math.round((cv.clientWidth || 600) * Math.min(2, devicePixelRatio || 1));
+  await document.fonts?.load("800 20px Inter").catch(() => {});
+  const img = tvWheelImg(names, cv.width), ms = 9000, t0 = performance.now(), wait = 800;
+  const to = -Math.PI / 2 - (idx + .2 + Math.random() * .6) * seg + 2 * Math.PI * 9;
+  let done = false;
+  const stop = () => { if (done) return; done = true; ov.classList.add("won"); $("tv-won").textContent = "🏆 " + t.vinner; tvConfetti(); };
+  requestAnimationFrame(function step(ts) {
+    if (!TV.busy) return;
+    const k = Math.min(1, Math.max(0, (ts - t0 - wait) / ms));
+    tvWheel(cv, img, to * (1 - Math.pow(1 - k, 4)), Math.floor(ts / (k > 0 && k < .8 ? 90 : 300)), k < 1 ? -1 : idx, seg, ts);
+    if (k === 1) stop();
+    requestAnimationFrame(step);
+  });
+  setTimeout(() => { stop(); setTimeout(() => { ov.classList.add("hide"); TV.busy = false; renderTv(); }, 20000); }, wait + ms + 300);
 }
-async function tvPoll() { try { const j = await api("public"); window.AFK_apply?.(j); } catch {} }
+async function tvPoll() {
+  try { const j = await api("public"); TV.fail = 0; window.AFK_apply?.(j); } catch { TV.fail++; }
+  $("tv-off").classList.toggle("hide", TV.fail < 2);
+}
 function tvMode() {
   const on = location.hash === "#skjerm";
   if (on === TV.on) return; TV.on = on;
   clearInterval(TV.poll); clearInterval(TV.tick);
-  if (on) { TV.seen = null; TV.poll = setInterval(tvPoll, 8000); TV.tick = setInterval(renderTv, 1000); renderTv(true); }
+  if (on) { TV.seen = TV.busy ? TV.seen : null; TV.fail = 0; TV.slide = 0; TV.slideT = Date.now(); TV.poll = setInterval(tvPoll, 8000); TV.tick = setInterval(renderTv, 1000); renderTv(); }
 }
 addEventListener("hashchange", tvMode);
-$("v-skjerm").addEventListener("click", () => { document.documentElement.requestFullscreen?.().catch(() => {}); navigator.wakeLock?.request("screen").catch(() => {}); });
+$("v-skjerm").addEventListener("click", () => {
+  const tips = () => { $("tv-fs").textContent = "Trykk F11 for fullskjerm"; }, el = document.documentElement;
+  if (!document.fullscreenElement) { if (el.requestFullscreen) el.requestFullscreen().catch(tips); else tips(); }
+  navigator.wakeLock?.request("screen").catch(() => {});
+});
 
 /* =================== Offentlig visning =================== */
 function renderPublic() {
