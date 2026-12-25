@@ -1,6 +1,6 @@
 // Admin: skjemaer med «Ikke lagret ennå», forberedelser, pengeoversikt, utskrift, avslutning og erfaringer.
 (() => {
-const { api, S, $, esc, toast, ask, copy, SERVER, apply, render, loadAdmin, phase, today, span, range, fd, sortKey } = window.AFK;
+const { lastScript, api, S, $, esc, toast, ask, copy, SERVER, apply, render, loadAdmin, phase, today, span, range, fd, sortKey } = window.AFK;
 const kr = n => (n < 0 ? "− " : "") + Math.abs(n).toLocaleString("no-NO") + " kr";
 const linjer = t => String(t || "").split(/\r?\n/).map(x => x.trim()).filter(Boolean);
 const get = async key => (await api("dataGet", { kode: S.kode, key })).verdi;
@@ -188,7 +188,6 @@ function printHtml(h) {
   Promise.all(bilder).then(() => window.print());
 }
 const siteUrl = () => location.href.split("#")[0];
-const lastScript = src => new Promise((ok, feil) => { if (window.qrcode) return ok(); const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => feil(new Error("Fikk ikke hentet QR-koden. Prøv igjen.")); document.head.append(s); });
 const UT = {
   liste() {
     const P = S.adm.deltakere.slice().sort((a, b) => a.navn.localeCompare(b.navn, "no")), r = v => '<td class="box-cell"><i>' + (v ? "✓" : "") + "</i></td>";

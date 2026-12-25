@@ -374,7 +374,8 @@ $("backup").addEventListener("click", async x => {
 });
 
 window.AFK_apply = j => { apply(j); render(); };
-window.AFK = { api, S, $, esc, toast, ask, copy, renderAdmin, parseAgenda, AG_STD, SERVER, DEMO, apply, render, loadAdmin, phase, today, span, range, fd, sortKey };
+const lastScript = src => new Promise((ok, feil) => { if (window.qrcode) return ok(); const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => feil(new Error("Fikk ikke hentet QR-koden. Prøv igjen.")); document.head.append(s); });
+window.AFK = { lastScript, at, api, S, $, esc, toast, ask, copy, renderAdmin, parseAgenda, AG_STD, SERVER, DEMO, apply, render, loadAdmin, phase, today, span, range, fd, sortKey };
 
 /* ---------- Oppstart ---------- */
 if (DEMO) $("demo").classList.remove("hide");
