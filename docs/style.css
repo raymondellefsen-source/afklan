@@ -576,6 +576,11 @@ body.laster :is(#v-lan,#v-pamelding,#v-deltakere,#v-turneringer){display:none}
 .spill-kort.lett{background:oklch(12% .015 20/.5);pointer-events:none}
 .spill-kort>div{max-width:380px}.spill-kort h3{margin:0 0 8px;font:italic 400 clamp(24px,7vw,34px)/1.1 "Archivo Black",sans-serif;text-transform:uppercase}
 .spill-kort p{margin:0 0 12px;font-size:16px;line-height:1.45}.spill-res b{font-size:24px}.spill-kort .actions{justify-content:center}
+.spill-kort{overflow:auto;place-items:safe center;touch-action:pan-y}.spill-kort .actions{gap:8px}.spill-kort button{min-height:42px;padding:0 16px;font-size:15px}
+@media(max-width:360px){.spill-kort{padding:8px}.spill-kort p{font-size:14px;margin-bottom:8px}.spill-kort h3{font-size:21px}.spill-kort button{min-height:38px;padding:0 11px;font-size:13px}}#sp-plass:empty{display:none}
+.spill-topp10{list-style:none;margin:0 0 14px;padding:0;width:min(300px,68vw);max-height:min(260px,46vw);overflow:auto;touch-action:pan-y;font-size:15px}
+.spill-topp10 li{display:grid;grid-template-columns:28px 1fr auto;gap:6px;padding:4px 8px;text-align:left;border-radius:6px}.spill-topp10 li>span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.spill-topp10 .meg{background:var(--red)}
+.lapp label{color:inherit;margin-bottom:16px}.lapp input{background:#fff;color:#1c1412;border-color:oklch(60% .06 90)}
 .spill-styr{display:none}
 @media(pointer:coarse){
   .spill{width:min(100%,560px,100dvh - 290px)}

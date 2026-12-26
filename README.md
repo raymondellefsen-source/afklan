@@ -7,7 +7,7 @@ Påmelding, deltakerliste og admin for AFK LAN.
 - `docs/tools.js` – bordoppsett, turneringer, premier og storskjerm
 - `docs/meldinger.js` – ferdige meldinger til Telegram. Banneret er `docs/banner.jpg` med overskrift og dato tegnet oppå i nettleseren
 - `docs/admin.js` – skjemaene i admin, sjekkliste, pengeoversikt, utskrift, avslutning og erfaringer
-- `docs/spill.js` – påskeegg for admins. Hentes bare når noen er logget inn, og lagrer rekorden i nettleseren (`afk-spill`). Løsningen står i filen
+- `docs/spill.js` – påskeegg for admins. Hentes bare når noen er logget inn, og husker fremgangen i nettleseren (`afk-spill`). Fra `VERSJON` 7 av `Code.gs` lagres også spillernavn, fremgang og rekord i fanen «Kabelkaos» i regnearket. Løsningen står i filen
 - `docs/deling.jpg` – bildet i kortet når lenken deles. Adressen i `og:image` i `docs/index.html` må byttes når siden får eget domene
 - `docs/config.js` – URL til Apps Script-nettappen. Tom = demomodus.
 - `apps-script/Code.gs` – API som lagrer i Google-regnearket «AFK LAN – Påmeldinger (nettside)»

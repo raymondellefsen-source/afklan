@@ -1,10 +1,11 @@
 // Påskeegg for admins: løse kabler i admin gir tre lapper, lappene gir et ord, og ordet på tastene på forsiden starter «Kabelkaos».
-// Filen hentes først når noen er logget inn i admin (se slutten av docs/admin.js). Alt lagres bare i denne nettleseren.
+// Fra VERSJON 7 av Code.gs velger man et spillernavn, og navn, fremgang og rekord lagres i fanen «Kabelkaos» i regnearket. Med en eldre Code.gs blir alt på enheten.
+// Filen hentes først når noen er logget inn i admin (se slutten av docs/admin.js).
 (() => {
-const { S, $, copy, toast } = window.AFK;
-const ORD = "GASS", LAGER = "afk-spill";
+const { S, $, esc, api, erRed, copy, toast } = window.AFK;
+const ORD = "GASS", LAGER = document.body.classList.contains("test") ? "afk-test-spill" : "afk-spill";
 const UTGAVE = 3; // øk når løypa endres, så alle må lete på nytt. Rekorden beholdes
-let husk = { lapper: [], fram: [], lost: false, best: 0, lyd: false };
+let husk = { lapper: [], fram: [], lost: false, best: 0, nett: 0, lyd: false, id: "", navn: "", usendt: false };
 try { husk = { ...husk, ...JSON.parse(localStorage.getItem(LAGER)) }; } catch {}
 if (husk.utgave !== UTGAVE) Object.assign(husk, { utgave: UTGAVE, lapper: [], fram: [], lost: false });
 const lagre = () => { try { localStorage.setItem(LAGER, JSON.stringify(husk)); } catch {} };
@@ -23,6 +24,32 @@ function vindu(klasse, navn, html, vedLukk) {
   return v;
 }
 
+/* ---------- Spillernavn og fremgang i regnearket ---------- */
+const medArk = () => !!S.adm && S.versjon >= 7;
+// 1 første lapp, 2 kabel 2 fram, 3 lapp 2, 4 kabel 3 fram, 5 lapp 3, 6 spillet
+const steg = () => husk.lost ? 6 : husk.lapper.includes(2) ? 5 : husk.fram.includes(2) ? 4 : husk.lapper.includes(1) ? 3 : husk.fram.includes(1) ? 2 : husk.lapper.includes(0) ? 1 : 0;
+// Hele tilstanden sendes hver gang, så noe som ikke kom fram, blir med neste gang. Svarer med topplisten når man har kommet til spillet.
+let ko = Promise.resolve();
+function send() {
+  if (!medArk() || !husk.navn) return Promise.resolve(null);
+  husk.usendt = true; lagre();
+  return ko = ko.then(async () => {
+    try { const j = await api("spill", { kode: S.kode, id: husk.id, navn: husk.navn, steg: steg(), best: husk.best, nett: husk.nett }); husk.usendt = false; lagre(); return j.toppliste || null; }
+    catch { return null; }
+  });
+}
+// Den som ikke har valgt navn ennå, gjør det først. Teksten skal alltid si at fremgangen lagres
+function medNavn(videre) {
+  if (!medArk() || husk.navn) return videre();
+  const v = vindu("lapp-v", "Velg spillernavn", '<form class="lapp"><p class="lapp-nr">Hvem der?</p><p>Velg et spillernavn til topplisten. Navnet og hvor langt du kommer, lagres i regnearket.</p>' +
+    '<label>Spillernavn<input maxlength="20" autocomplete="off" required></label><div class="actions"><button type="submit" class="sm red">Fortsett</button><button type="button" class="sm" data-lukk>Avbryt</button></div></form>');
+  const felt = v.querySelector("input"); felt.focus();
+  v.querySelector("form").addEventListener("submit", e => {
+    e.preventDefault(); const n = felt.value.trim(); if (!n) { felt.value = ""; return; }
+    husk.navn = n; husk.id = husk.id || "s" + Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, "0")).join(""); lagre(); lukk(); videre(); send();
+  });
+}
+
 /* ---------- Lappene ---------- */
 const LAPPER = [
   ["0x42 0x4F 0x52 0x44", "For en datamaskin er dette et helt vanlig ord. Der ligger neste kabel, men under gulvet. Den kommer frem med starten på en gammel juksekode: ↑ ↑ ↓ ↓ Ingen piltaster? Pluss er også oppover."], // BORD i ASCII (hex): fanen Bordoppsett, og zoom + + – –
@@ -31,7 +58,7 @@ const LAPPER = [
 ];
 const KABEL = '<svg viewBox="0 0 132 40" aria-hidden="true"><path class="k-led" d="M0 27C24 27 22 11 44 12S66 30 88 21"/><path class="k-plugg" d="M86 12l22-7 6 17-22 8z"/><path class="k-pinner" d="M103 10l5-2M105 15l5-2M107 20l5-2"/></svg>';
 function visLapp(i) {
-  if (!husk.lapper.includes(i)) { husk.lapper.push(i); lagre(); visKabler(); }
+  if (!husk.lapper.includes(i)) { husk.lapper.push(i); lagre(); visKabler(); send(); }
   const v = vindu("lapp-v", "Lapp " + (i + 1) + " av 3", '<div class="lapp"><p class="lapp-nr">Lapp ' + (i + 1) + " av 3</p><p><b>" + LAPPER[i][0] + "</b></p><p>" + LAPPER[i][1] + "</p>" +
     '<p class="lapp-funnet">Du har funnet ' + husk.lapper.length + ' av 3 lapper.</p><button type="button" class="sm" data-lukk>Lukk</button></div>');
   v.addEventListener("click", e => { if (e.target === v) lukk?.(); });
@@ -39,7 +66,7 @@ function visLapp(i) {
 }
 function kabel(i, hvor) {
   const b = document.createElement("button"); b.type = "button"; b.className = "los-kabel"; b.innerHTML = KABEL;
-  b.addEventListener("click", () => husk.lost && !i ? spill() : visLapp(i));
+  b.addEventListener("click", () => medNavn(() => husk.lost && !i ? spill() : visLapp(i)));
   hvor.append(b); return b;
 }
 const kabler = [$("t-neste"), $("t-bord"), $("t-erf")].map((n, i) => kabel(i, n));
@@ -56,7 +83,7 @@ visKabler();
    Ingenting her endrer eller lagrer noe i bordoppsettet eller erfaringene. Zoom er bare visning, og overskriften gjør ellers ingenting. */
 const venter = i => !!S.adm && !lukk && husk.lapper.includes(i - 1) && !husk.fram.includes(i);
 function frem(i, tekst) {
-  husk.fram.push(i); lagre(); visKabler(); toast(tekst);
+  husk.fram.push(i); lagre(); visKabler(); send(); toast(tekst);
   kabler[i].classList.add("kryper"); kabler[i].scrollIntoView({ block: "center", behavior: rolig.matches ? "auto" : "smooth" });
 }
 let kode = "";
@@ -90,8 +117,8 @@ function trykk(b) {
     if (bokstav(g) === b) { g.classList.add("tast-ned"); setTimeout(() => g.classList.remove("tast-ned"), 130); }
   }
   if (skrevet !== ORD) return;
-  skrevet = ""; husk.lost = true; lagre(); visKabler();
-  setTimeout(() => { taster().forEach(g => g.classList.remove("tast-lys")); if (S.adm) spill(); }, 350);
+  skrevet = ""; husk.lost = true; lagre(); visKabler(); send();
+  setTimeout(() => { taster().forEach(g => g.classList.remove("tast-lys")); if (S.adm) medNavn(spill); }, 350);
 }
 document.addEventListener("click", e => {
   if (!S.adm) return;
@@ -188,9 +215,14 @@ function spill() {
     else { g.k.splice(Math.max(3, g.k.length - 3)); g.hale = null; g.vokse = 0; g.poeng += 5; sprut(h, "#fff", 10); si(h, "Strips! Kortere kabel"); pip(988, 740); }
     tall();
   }
-  function slutt() { modus = "slutt"; const ny = g.poeng > husk.best; if (ny) { husk.best = g.poeng; lagre(); } tall(); return ny; }
-  const resultat = ny => '<p class="spill-res"><b>' + g.poeng + "</b> poeng" + (ny ? ", ny rekord!" : "") + "</p>";
-  const KNAPPER = '<div class="actions"><button type="button" class="red" data-ny>Spill igjen</button><button type="button" data-kopi>Kopier resultatet</button></div>';
+  function slutt() { modus = "slutt"; const ny = g.poeng > husk.best; if (ny) husk.best = g.poeng; husk.nett = Math.max(husk.nett, g.nett); lagre(); tall(); plass(); return ny; }
+  // Plassen på topplisten fylles inn når regnearket har svart
+  let plassT = "";
+  const visPlass = () => { const n = $("sp-plass"); if (n) n.textContent = plassT; };
+  function plass() { plassT = ""; send().then(l => { const i = l ? l.findIndex(p => p.meg) : -1; if (i >= 0) { plassT = "Du er nr. " + (i + 1) + " på topplisten."; visPlass(); } }); }
+  const resultat = ny => '<p class="spill-res"><b>' + g.poeng + "</b> poeng" + (ny ? ", ny rekord!" : "") + '</p><p id="sp-plass"></p>';
+  const TOPP = '<button type="button" data-topp>Toppliste</button>';
+  const KNAPPER = '<div class="actions"><button type="button" class="red" data-ny>Spill igjen</button><button type="button" data-kopi>Kopier resultatet</button>' + (medArk() ? TOPP : "") + "</div>";
   function tapt(type, p) {
     const ny = slutt(); g.tid = 1e9; g.rist = 1; sprut(p, "#ff5a4d", 26); pip(220, 165, 110);
     const n = g; setTimeout(() => { if (g === n && lukk) kort("<h3>Nettet er nede</h3><p>" + velg(TAPT[type]) + "</p>" + resultat(ny) + KNAPPER); }, 550);
@@ -202,13 +234,23 @@ function spill() {
   function pause() { if (modus !== "spiller" && modus !== "dag") return; g.for = modus; modus = "pause"; kort('<h3>Pause</h3><p>Du er AFK.</p><div class="actions"><button type="button" class="red" data-videre>Fortsett</button></div>'); }
   function videre() { modus = g.for; if (modus === "dag") kort("<h3>" + DAGER[g.dag].navn + "</h3><p>" + DAGER[g.dag].tekst + "</p>", true); else skjul(); c.focus(); }
 
+  async function toppliste() {
+    const k = $("sp-kort"), for0 = k.firstElementChild, tilbake = () => { k.replaceChildren(for0); for0.querySelector("[data-topp]")?.focus(); };
+    kort('<h3>Toppliste</h3><p>Henter …</p>'); const her = k.firstElementChild, l = await send();
+    if (k.firstElementChild !== her) return;
+    const rad = (p, i) => "<li" + (p.meg ? ' class="meg"' : "") + "><span>" + (i + 1) + ".</span><span>" + esc(p.navn) + "</span><b>" + p.best + "</b></li>", meg = l ? l.findIndex(p => p.meg) : -1;
+    her.innerHTML = "<h3>Toppliste</h3>" + (!l ? "<p>Fikk ikke hentet topplisten. Prøv igjen.</p>" : !l.length ? "<p>Ingen har fått poeng ennå.</p>" : '<ol class="spill-topp10">' + l.slice(0, 10).map(rad).join("") + (meg > 9 ? rad(l[meg], meg) : "") + "</ol>") + '<div class="actions"><button type="button" class="red">Tilbake</button></div>';
+    const b = her.querySelector("button"); b.addEventListener("click", tilbake); b.focus();
+  }
+
   /* Kort oppå brettet og tallene over det */
-  function kort(html, lett) { const k = $("sp-kort"); k.innerHTML = "<div>" + html + "</div>"; k.className = "spill-kort" + (lett ? " lett" : ""); k.querySelector("button")?.focus(); }
+  function kort(html, lett) { const k = $("sp-kort"); k.innerHTML = "<div>" + html + "</div>"; k.className = "spill-kort" + (lett ? " lett" : ""); k.querySelector("button")?.focus(); visPlass(); }
   const skjul = () => { $("sp-kort").className = "spill-kort hide"; };
   function tall() { $("sp-dag").textContent = DAGER[g ? g.dag : 0].navn; $("sp-nett").textContent = (g ? g.nett : 0) + "/" + PER_DAG * DAGER.length; $("sp-poeng").textContent = g ? g.poeng : 0; $("sp-best").textContent = husk.best; }
   $("sp-kort").addEventListener("click", e => {
     if (e.target.closest("[data-ny]")) ny();
     else if (e.target.closest("[data-videre]")) videre();
+    else if (e.target.closest("[data-topp]")) toppliste();
     else if (e.target.closest("[data-kopi]")) {
       if (navigator.clipboard) copy("Jeg fikk " + g.nett + " av " + PER_DAG * DAGER.length + " på nett og " + g.poeng + " poeng i Kabelkaos. Klarer du å slå det?", "Resultatet er kopiert."); else toast("Nettleseren stoppet kopieringen.");
     }
@@ -311,9 +353,25 @@ function spill() {
   addEventListener("resize", mal); mal(); tall();
   const touch = matchMedia("(pointer:coarse)").matches;
   kort("<h3>Kabelkaos</h3><p>Du er nettverkskabelen. Koble alle 30 skjermene på nett før LANet er over, og ikke snubl i deg selv.</p>" +
-    "<p>" + (touch ? "Sveip på brettet eller bruk knappene." : "Styr med piltastene eller WASD. Mellomrom gir pause.") + ' Pizza gir ekstra poeng, og strips gjør kabelen kortere.</p><div class="actions"><button type="button" class="red" data-ny>Koble til</button></div>');
+    "<p>" + (touch ? "Sveip på brettet eller bruk knappene." : "Styr med piltastene eller WASD. Mellomrom gir pause.") + ' Pizza gir ekstra poeng, og strips gjør kabelen kortere.</p><div class="actions"><button type="button" class="red" data-ny>Koble til</button>' + (medArk() ? TOPP : "") + "</div>");
   ramme = requestAnimationFrame(kjor);
 }
+/* ---------- Oversikten for redaktøren, i fanen «Nettsiden» ---------- */
+const STEG = ["", "Fant første kabel", "Fikk frem kabel 2", "Leste lapp 2", "Fikk frem kabel 3", "Har alle tre lappene", "Kom til spillet"];
+$("t-side").insertAdjacentHTML("beforeend", '<div class="panel"><h3>Kabelkaos</h3><p class="muted">Påskeegget i admin: hvem som har funnet det, og hvor langt de andre har kommet. Bare du som redaktør ser denne oversikten.</p><div id="sp-oversikt"></div></div>');
+async function oversikt() {
+  if (!S.adm || !erRed()) return;
+  const n = $("sp-oversikt"), dato = t => t ? new Date(t).toLocaleDateString("no-NO", { day: "numeric", month: "short" }) : "–";
+  if (!medArk()) { n.innerHTML = '<p class="muted">Kommer når Apps Script er oppdatert.</p>'; return; }
+  try {
+    const l = (await api("spillOversikt", { kode: S.kode })).spillere.sort((a, b) => b.steg - a.steg || b.best - a.best || b.sist - a.sist);
+    n.innerHTML = l.length ? '<table class="stack"><thead><tr><th>Spillernavn</th><th>Fremgang</th><th>Kom til spillet</th><th>Rekord</th><th>Sist aktiv</th></tr></thead><tbody>' + l.map(p => "<tr><td><b>" + esc(p.navn) + "</b></td><td>" + p.steg + " av 6: " + STEG[p.steg] + "</td><td>" + dato(p.kom) + "</td><td>" + (p.best ? p.best + " poeng" + (p.nett ? ", " + p.nett + " på nett" : "") : "–") + "</td><td>" + dato(p.sist) + "</td></tr>").join("") + "</tbody></table>" : '<p class="muted">Ingen har funnet noe ennå.</p>';
+  } catch (err) { n.innerHTML = '<p class="muted">' + esc(err.message) + "</p>"; }
+}
+document.querySelector('.admin-nav [data-t="side"]').addEventListener("click", oversikt);
+if (S.tab === "side") oversikt();
+if (husk.usendt) send();
+
 // Lappene lukkes også med Escape
 addEventListener("keydown", e => { if (e.key === "Escape" && lukk) lukk(); });
 })();

@@ -17,11 +17,12 @@ const ARK_INNSTILLINGER = 'Innstillinger';
 const ARK_LAN = 'LAN';
 const ARK_ARKIV = 'Arkiv';
 const ARK_DATA = 'Data';
+const ARK_SPILL = 'Kabelkaos';
 const KOLONNER = ['ID', 'Registrert', 'Navn', 'Alder', 'Mobil', 'Utstyr', 'Foresatt',
   'Foresatt mobil', 'Info', 'Betalt', 'Vask godkjent', 'Kommentar', 'Møtt'];
 const TZ = 'Europe/Oslo';
 // Nettsiden sier fra i admin når denne er lavere enn den trenger (SERVER i docs/app.js). Øk begge når nettsiden trenger ny kode her.
-const VERSJON = 6;
+const VERSJON = 7;
 
 function doGet(e) {
   const a = (e && e.parameter && e.parameter.a) || 'public';
@@ -63,7 +64,9 @@ function doPost(e) {
       case 'dataSet':
         if (b.key === 'tekster') krevRedaktor(rolle);
         return svar(skrivData(b.key, b.verdi));
+      case 'spill': return svar(lagreSpill(b));
       // Bare redaktøren
+      case 'spillOversikt': return svar({ ok: true, spillere: lesSpill().map(({ rad, id, ...p }) => p) });
       case 'koder': return svar(byttKoder(b.admin, b.redaktor));
       case 'kopier': return svar({ ok: true, kopier: lesKopier() });
       case 'kopiSlett': return svar(slettKopi(b.id));
@@ -76,7 +79,7 @@ function doPost(e) {
   }
 }
 
-const BARE_REDAKTOR = ['koder', 'kopier', 'kopiSlett', 'slettPrivat', 'besokTall'];
+const BARE_REDAKTOR = ['koder', 'kopier', 'kopiSlett', 'slettPrivat', 'besokTall', 'spillOversikt'];
 // Innstillinger bare redaktøren kan endre
 const REDAKTOR_FELT = ['vipps', 'kontaktepost', 'gruppe'];
 
@@ -579,6 +582,58 @@ function slettPrivat() {
     s.getRange(p.rad, 12).setValue('');
   });
   return { ok: true };
+}
+
+/* ---------- Kabelkaos: påskeegget for admins (docs/spill.js). Én rad per spiller i fanen «Kabelkaos» ---------- */
+
+const SPILL_KOL = ['Spillernavn', 'Steg (av 6)', 'Fremgang', 'Kom til spillet', 'Rekord', 'På nett (av 30)', 'Sist aktiv', 'ID'];
+const SPILL_STEG = ['', 'Fant første kabel', 'Fikk frem kabel 2', 'Leste lapp 2', 'Fikk frem kabel 3', 'Har alle tre lappene', 'Kom til spillet'];
+
+function spillArk() {
+  const ss = SpreadsheetApp.getActive();
+  let s = ss.getSheetByName(ARK_SPILL);
+  if (!s) { s = ss.insertSheet(ARK_SPILL); s.appendRow(SPILL_KOL); s.setFrozenRows(1); }
+  return s;
+}
+
+function lesSpill() {
+  const s = SpreadsheetApp.getActive().getSheetByName(ARK_SPILL);
+  if (!s) return [];
+  const tid = v => v instanceof Date ? v.getTime() : 0;
+  return s.getDataRange().getValues().map((r, i) => ({ rad: i + 1, navn: tilTekst(r[0]), steg: Number(r[1]) || 0, kom: tid(r[3]),
+    best: Number(r[4]) || 0, nett: Number(r[5]) || 0, sist: tid(r[6]), id: tilTekst(r[7]) })).slice(1).filter(p => p.id);
+}
+
+/** Lagrer hvor langt en spiller har kommet. Fremgang og rekord går aldri nedover. Bare den som har kommet til spillet, får topplisten. */
+function lagreSpill(b) {
+  const id = String(b.id || ''), navn = String(b.navn || '').replace(/[\u0000-\u001f]/g, ' ').replace(/^[\s']+/, '').trim().slice(0, 20);
+  if (!/^s[a-z0-9]{8,24}$/.test(id) || !navn) throw new Error('Spillernavnet mangler.');
+  const tall = (v, maks) => Math.max(0, Math.min(maks, Math.floor(Number(v)) || 0));
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  let alle;
+  try {
+    const s = spillArk();
+    alle = lesSpill();
+    let p = alle.find(x => x.id === id);
+    if (!p) {
+      if (alle.length >= 200) throw new Error('Listen er full.');
+      p = { id: id, rad: s.getLastRow() + 1, steg: 0, best: 0, nett: 0, kom: 0 };
+      alle.push(p);
+    }
+    p.navn = navn;
+    p.steg = Math.max(p.steg, tall(b.steg, 6));
+    p.best = Math.max(p.best, tall(b.best, 5000));
+    p.nett = Math.max(p.nett, tall(b.nett, 30));
+    p.sist = Date.now();
+    if (p.steg === 6 && !p.kom) p.kom = p.sist;
+    // Apostrofen gjør at navnet alltid lagres som tekst, aldri som formel eller dato
+    s.getRange(p.rad, 1, 1, SPILL_KOL.length).setValues([["'" + navn, p.steg, SPILL_STEG[p.steg], p.kom ? new Date(p.kom) : '', p.best, p.nett, new Date(p.sist), id]]);
+  } finally {
+    lock.releaseLock();
+  }
+  if (alle.find(x => x.id === id).steg < 6) return { ok: true };
+  return { ok: true, toppliste: alle.filter(p => p.steg === 6 && p.best).sort((x, y) => y.best - x.best || x.kom - y.kom).map(p => ({ navn: p.navn, best: p.best, nett: p.nett, meg: p.id === id })) };
 }
 
 /* ---------- Anonym besøksteller: bare antall per dag, ingenting om hvem ---------- */

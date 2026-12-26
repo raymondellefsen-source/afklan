@@ -5,6 +5,7 @@ const API = TEST ? "" : (window.AFK_API_URL || "").trim();
 const KODE = TEST ? "afk-test-kode" : "afk-kode"; // egen nøkkel, så den ekte koden aldri brukes på testsiden
 const DEMO = !API;
 const SERVER = 4; // VERSJON i apps-script/Code.gs som nettsiden trenger
+const NYESTE = 7; // VERSJON i Code.gs med alt nettsiden kan bruke. Testsiden og demomodus later som de har den
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const S = { tur: [], ev: null, status: "stengt", lan: [], pub: [], antall: 0, adm: null, kode: "", tab: "neste", filter: "alle", done: false, loaded: false, versjon: 0, tx: {}, rolle: "" };
@@ -67,7 +68,8 @@ function statusInfo() {
 const plus = n => { const d = new Date(); d.setDate(d.getDate()+n); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0") };
 const demoEv = { agenda: "Fredag\n18:00 Opprigg\n18:30 Oppstart\n\nLørdag\n10:00 Frokost\n18:00 Middag\n\nSøndag\n10:00 Frokost\n16:00 Vask", navn: "AFK LAN Vår 2027", sted: "Dal Gård", fra: plus(40), til: plus(42), apner: "", frist: plus(30), pris: 300, vipps: "https://qr.vipps.no/box/47bf0e97-e51d-4305-9a24-9f7ddb8983e3/pay-in", open: true, info: "", kontaktnavn: "", kontakttlf: "", kontaktepost: "post@example.no", gruppe: "" };
 let demoLan = [{id:"t1",status:"tidligere",navn:"LAN Vår 2024",periode:"Vår 2024",fra:"",til:"",sted:"Dal Gård",deltakere:"",notat:""},{id:"t4",status:"tidligere",navn:"LAN Høst 2025",periode:"",fra:"2025-11-21",til:"2025-11-23",sted:"Dal Gård",deltakere:35,notat:""},{id:"k1",status:"kommende",navn:"LAN Høst 2027",periode:"Høst 2027",fra:"",til:"",sted:"Dal Gård",deltakere:"",notat:""}];
-const demoData = { planer: {}, tekster: null, bordoppsett: null, turneringer: [], premier: null, sjekkliste: null, budsjett: null, erfaringer: null, meldinger: null };
+const demoData = { planer: {}, tekster: null, bordoppsett: null, turneringer: [], premier: null, sjekkliste: null, budsjett: null, erfaringer: null, meldinger: null,
+  spill: [{ id: "sx1", navn: "Lagg-Lars", steg: 6, best: 610, nett: 30, kom: Date.now() - 3 * 864e5, sist: Date.now() - 864e5 }, { id: "sx2", navn: "PotetPC", steg: 6, best: 240, nett: 17, kom: Date.now() - 2 * 864e5, sist: Date.now() - 2 * 864e5 }, { id: "sx3", navn: "Pinglatt", steg: 3, best: 0, nett: 0, kom: 0, sist: Date.now() - 36e5 }] };
 const demoKode = { admin: "demo", redaktor: "redaktor" };
 let demoKopier = [{ id:"k1", navn:"AFK LAN – Påmeldinger (nettside) – 2026-12-20 18.30", url:"#admin", tid:Date.now() - 5 * 864e5 }];
 let demoP = [["Ola Nordmann",16,"Kari Nordmann",1],["Sara Hansen",15,"Per Hansen",1],["Jonas Berg",19,"",1],["Emil Johansen",14,"Tone Johansen",0],["Nora Larsen",16,"Geir Larsen",1]]
@@ -101,15 +103,21 @@ async function demo(a, b) {
   await new Promise(r => setTimeout(r, 150));
   if (TEST) lesTest();
   if (a === "besok") return { ok: true };
-  const base = () => ({ versjon: SERVER, ev: demoEv, status: calcStatus(demoEv, demoP.length), lan: demoLan });
+  const base = () => ({ versjon: NYESTE, ev: demoEv, status: calcStatus(demoEv, demoP.length), lan: demoLan });
   if (a === "public") return { ...base(), lan: demoLan.filter(l => !demoData.planer[l.id]?.skjult), tekster: demoData.tekster || {}, turneringer: (demoData.turneringer || []).filter(t => t.publisert), premier: demoPrem(), naa: Date.now(), antall: demoP.length, deltakere: demoP.map(p => ({ navn: kort(p.navn) })) };
   if (a === "register") { const d = b.data; demoP.push({ id:"d"+Date.now(), ...d, betalt:false, vask:false, mott:false }); return { ok:true, navn:d.navn }; }
   const rolle = { [demoKode.admin]: "admin", [demoKode.redaktor]: "redaktor" }[b.kode], lanPlan = () => demoLan.map(l => ({ ...l, plan: demoData.planer[l.id] || null }));
   if (!rolle) throw new Error("Feil kode. I demomodus er kodene «demo» (admin) og «redaktor».");
-  if (rolle !== "redaktor" && ["koder","kopier","kopiSlett","slettPrivat","besokTall"].includes(a)) throw new Error("Bare redaktøren har tilgang til dette.");
+  if (rolle !== "redaktor" && ["koder","kopier","kopiSlett","slettPrivat","besokTall","spillOversikt"].includes(a)) throw new Error("Bare redaktøren har tilgang til dette.");
   if (a === "koder") { for (const k of ["admin","redaktor"]) if (b[k]) demoKode[k] = b[k]; return { ok:true }; }
   if (a === "kopier" || a === "kopiSlett") { if (b.id) demoKopier = demoKopier.filter(k => k.id !== b.id); return { ok:true, kopier: demoKopier }; }
   if (a === "slettPrivat") { demoP.forEach(p => { p.fnavn = p.ftlf = p.info = p.kommentar = ""; }); return { ok:true }; }
+  if (a === "spillOversikt") return { ok:true, spillere: demoData.spill };
+  if (a === "spill") {
+    let p = demoData.spill.find(x => x.id === b.id); if (!p) demoData.spill.push(p = { id: b.id, steg: 0, best: 0, nett: 0, kom: 0 });
+    p.navn = b.navn; p.sist = Date.now(); for (const k of ["steg", "best", "nett"]) p[k] = Math.max(p[k], b[k]); if (p.steg === 6) p.kom = p.kom || p.sist;
+    return p.steg < 6 ? { ok:true } : { ok:true, toppliste: demoData.spill.filter(x => x.steg === 6 && x.best).sort((x, y) => y.best - x.best).map(x => ({ navn: x.navn, best: x.best, nett: x.nett, meg: x === p })) };
+  }
   if (a === "besokTall") return { ok:true, idag: today(), dager: Object.fromEntries([...Array(14)].map((_, i) => [plus(-i), [3 + (i * 7) % 11, 9 + (i * 13) % 29]])) };
   if (a === "deltaker") { Object.assign(demoP.find(p => p.id === b.id), b.data); return { ok:true }; }
   if (a === "lanStart") {
@@ -573,7 +581,7 @@ if (TEST) {
   $("testbar").classList.remove("hide"); $("test-link").classList.add("hide"); $("logout").classList.add("hide");
   const last = () => location.reload();
   $("test-fase").addEventListener("change", e => { testFase(e.target.value); last(); });
-  $("test-ny").addEventListener("click", async () => { if (await ask("Starte testsiden på nytt?", "Alt du har prøvd her, byttes ut med eksempeldata. Den ekte siden endres ikke.")) { try { localStorage.removeItem(TESTLAGER); localStorage.removeItem(MINE); sessionStorage.removeItem(KODE); } catch {} last(); } });
+  $("test-ny").addEventListener("click", async () => { if (await ask("Starte testsiden på nytt?", "Alt du har prøvd her, byttes ut med eksempeldata. Den ekte siden endres ikke.")) { try { localStorage.removeItem(TESTLAGER); localStorage.removeItem("afk-test-spill"); localStorage.removeItem(MINE); sessionStorage.removeItem(KODE); } catch {} last(); } });
   document.addEventListener("click", e => { if (!e.target.closest("#vipps-link,[data-vipps]")) return; e.preventDefault(); toast("Dette er testsiden, så Vipps åpnes ikke."); });
   // Eksempeldataene er ikke hemmelige, så den som åpner admin på testsiden, slipper å skrive en kode
   const inn = () => { if (S.adm || location.hash !== "#admin") return; lesTest(); S.kode = demoKode[testRolle()]; loadAdmin().catch(() => { S.kode = ""; }); };
