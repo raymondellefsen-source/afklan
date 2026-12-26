@@ -117,6 +117,12 @@ function trykk(b) {
     if (bokstav(g) === b) { g.classList.add("tast-ned"); setTimeout(() => g.classList.remove("tast-ned"), 130); }
   }
   if (skrevet !== ORD) return;
+  // Riktig ord, men ikke alle lappene: den som har fått ordet av andre, må løse løypa selv. Den som alt har kommet til spillet, slipper
+  const mangler = LAPPER.length - husk.lapper.length;
+  if (!husk.lost && mangler) {
+    skrevet = ""; setTimeout(() => taster().forEach(g => g.classList.remove("tast-lys")), 350);
+    toast("Motoren hoster, men starter ikke. Du mangler " + mangler + " av " + LAPPER.length + " lapper. Juksing gir 999 i ping."); return;
+  }
   skrevet = ""; husk.lost = true; lagre(); visKabler(); send();
   setTimeout(() => { taster().forEach(g => g.classList.remove("tast-lys")); if (S.adm) medNavn(spill); }, 350);
 }
