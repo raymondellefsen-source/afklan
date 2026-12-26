@@ -555,6 +555,8 @@ body.laster :is(#v-lan,#v-pamelding,#v-deltakere,#v-turneringer){display:none}
 .los-kabel svg{width:112px;height:auto;overflow:visible}
 .k-led{fill:none;stroke:oklch(42% .13 27);stroke-width:5;stroke-linecap:round}.k-plugg{fill:oklch(74% .02 20)}.k-pinner{fill:none;stroke:oklch(60% .1 80);stroke-width:2}
 .koblet .k-led{stroke:var(--red2)}
+/* Bokstavene er en del av tegningen: ingen skrivestrek og ingen markering når man trykker */
+.wall{user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}.wall text{pointer-events:none}
 .tast-lys .key-dark-top,.tast-lys .key-red-top{fill:oklch(62% .16 150)}
 .tast-ned>:not(.shade){transform:translateY(6px)}
 .spill-apent{overflow:hidden}
