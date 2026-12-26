@@ -38,10 +38,10 @@ function send() {
     catch { return null; }
   });
 }
-// Den som ikke har valgt navn ennå, gjør det først. Teksten skal alltid si at fremgangen lagres
+// Den som ikke har valgt navn ennå, gjør det først
 function medNavn(videre) {
   if (!medArk() || husk.navn) return videre();
-  const v = vindu("lapp-v", "Velg spillernavn", '<form class="lapp"><p class="lapp-nr">Hvem der?</p><p>Velg et spillernavn til topplisten. Navnet og hvor langt du kommer, lagres i regnearket.</p>' +
+  const v = vindu("lapp-v", "Velg spillernavn", '<form class="lapp"><p class="lapp-nr">Hvem der?</p><p>Velg et spillernavn til topplisten.</p>' +
     '<label>Spillernavn<input maxlength="20" autocomplete="off" required></label><div class="actions"><button type="submit" class="sm red">Fortsett</button><button type="button" class="sm" data-lukk>Avbryt</button></div></form>');
   const felt = v.querySelector("input"); felt.focus();
   v.querySelector("form").addEventListener("submit", e => {
