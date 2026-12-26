@@ -40,7 +40,7 @@ function kabel(i, hvor) {
   b.addEventListener("click", () => husk.lost && !i ? spill() : visLapp(i));
   hvor.append(b); return b;
 }
-const kabler = [$("a-panel"), $("t-bord"), $("t-erf")].map((n, i) => kabel(i, n));
+const kabler = [$("t-neste"), $("t-bord"), $("t-erf")].map((n, i) => kabel(i, n));
 function visKabler() {
   kabler.forEach((b, i) => b.setAttribute("aria-label", husk.lost && !i ? "Spill Kabelkaos" : "En løs kabel"));
   kabler[0].classList.toggle("koblet", husk.lost);
