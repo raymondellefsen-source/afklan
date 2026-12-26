@@ -28,7 +28,7 @@ small,.small{font-size:14px}
 .logo img{height:.82em;width:auto}.logo span{color:var(--red);font-size:1.14em}
 
 /* Header + status */
-header{position:sticky;top:0;z-index:10;background:oklch(14% .01 20/.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line)}
 header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:12px;flex-wrap:wrap}
 header .logo{font-size:26px}
 
@@ -39,9 +39,10 @@ header .logo{font-size:26px}
 .p-snart{color:var(--warn);background:var(--warnbg);border-color:oklch(82% .15 80/.35)}
 .p-fullt{color:var(--bad);background:var(--badbg);border-color:oklch(70% .18 27/.35)}
 .p-stengt{color:var(--off);background:var(--offbg);border-color:var(--line)}
-.p-apen .dot{box-shadow:0 0 0 0 oklch(74% .17 150/.6)}
-@media(prefers-reduced-motion:no-preference){.p-apen .dot{animation:pulse 1.8s infinite}}
-@keyframes pulse{0%{box-shadow:0 0 0 0 oklch(74% .17 150/.6)}70%{box-shadow:0 0 0 10px oklch(74% .17 150/0)}100%{box-shadow:0 0 0 0 oklch(74% .17 150/0)}}
+/* Ringen bruker bare transform og opacity, og stopper etter fem ganger. En animert box-shadow tegnes på nytt i hvert bilde og gjør scrollingen tung. */
+.p-apen .dot{position:relative}.p-apen .dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:oklch(74% .17 150/.6);opacity:0}
+@media(prefers-reduced-motion:no-preference){.p-apen .dot::after{animation:pulse 1.8s 5}}
+@keyframes pulse{0%{transform:scale(1);opacity:1}70%,100%{transform:scale(3.4);opacity:0}}
 /* Når påmeldingsfristen nærmer seg: gult den siste uken, rødt siste dag */
 .pill.p-siste{color:#fff;background:#c8161d;border-color:#c8161d}
 @media(prefers-reduced-motion:no-preference){.p-siste .dot{animation:blink 1.8s ease-in-out infinite}}
@@ -411,17 +412,17 @@ footer b{color:var(--ink);font-weight:600}
 /* På PC er det plass til den i topplinjen, mellom rollen og knappene */
 @media(min-width:1100px){.til-test{flex:1 1 0;order:1;margin:0 8px;padding:8px 10px 8px 14px;font-size:13px}.til-test b{display:block;font-size:14px}.admin-top>.actions{order:2}.admin-top>.seen-key{order:3}}
 @media(max-width:600px){.til-test{font-size:13px}.til-test b{display:block;font-size:14px}}
-.admin-nav{position:sticky;top:0;z-index:9;display:flex;align-items:flex-end;gap:4px;margin:14px calc(50% - 50vw) 20px;padding:8px max(16px,calc(50vw - 50%));background:oklch(14% .01 20/.95);backdrop-filter:blur(8px);border-block:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.admin-nav{position:sticky;top:0;z-index:9;display:flex;align-items:flex-end;gap:4px;margin:14px calc(50% - 50vw) 20px;padding:8px max(16px,calc(50vw - 50%));background:var(--bg);border-block:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
 .admin-nav::-webkit-scrollbar{display:none}
 .admin-nav button{flex:none;min-height:40px;padding:0 13px;border:0;border-radius:10px;background:transparent;color:var(--mut);font-size:15px;white-space:nowrap}
 .admin-nav button:hover{background:var(--soft);color:var(--ink)}
-.nav-group{flex:none;display:flex;flex-wrap:wrap;gap:3px 6px;width:max-content;padding:3px 6px 6px;border-radius:12px;background:oklch(70% .15 var(--g)/var(--ga,.15))}
-/* Hver gruppe har sin farge (--g er fargetonen), og valgt fane er fylt med den */
-.ng-for{--g:245;--ga:.24}.ng-under{--g:60}.ng-etter{--g:340}.ng-gen{--g:195}
-.nav-group button{padding:0 11px;border:1px solid oklch(75% .1 var(--g)/.45);background:oklch(75% .1 var(--g)/.17);color:oklch(94% .015 var(--g))}
-.nav-group button:hover{background:oklch(75% .12 var(--g)/.32)}
-.nav-group button.on{background:oklch(50% .12 var(--g));border-color:oklch(80% .12 var(--g));color:#fff}
-.nav-group>span{flex:1 0 100%;width:0;text-indent:6px;color:oklch(84% .12 var(--g));font-size:14px;font-weight:700;line-height:1.4;white-space:nowrap}
+.nav-group{flex:none;display:flex;flex-wrap:wrap;gap:3px 6px;width:max-content;padding:3px 6px 6px;border-radius:12px;background:oklch(27% calc(var(--c)*.42) var(--g))}
+/* Hver gruppe har sin farge fra sidens varme palett: --g er fargetonen og --c hvor sterk den er. Valgt fane er fylt med den */
+.ng-for{--g:27;--c:.17}.ng-under{--g:68;--c:.11}.ng-etter{--g:345;--c:.11}.ng-gen{--g:35;--c:.022}
+.nav-group button{padding:0 11px;border:1px solid oklch(56% calc(var(--c)*.75) var(--g));background:oklch(35% calc(var(--c)*.5) var(--g));color:oklch(95% .012 var(--g))}
+.nav-group button:hover{background:oklch(42% calc(var(--c)*.7) var(--g))}
+.nav-group button.on{background:oklch(52% var(--c) var(--g));border-color:oklch(82% calc(var(--c)*.6) var(--g));color:#fff}
+.nav-group>span{flex:1 0 100%;width:0;text-indent:6px;color:oklch(84% calc(var(--c)*.75) var(--g));font-size:14px;font-weight:700;line-height:1.4;white-space:nowrap}
 .admin-nav .now-tab,.admin-nav .now-tab:hover{flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;min-height:56px;align-self:stretch;margin-right:4px;border:1px solid oklch(74% .17 150/.45);background:var(--okbg);color:oklch(85% .1 150);line-height:1.25}
 .admin-nav .now-tab.on{background:oklch(43% .11 150);color:#fff}
 .now-tab small{display:flex;align-items:center;gap:6px;font-size:12.5px}
