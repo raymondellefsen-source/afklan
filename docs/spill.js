@@ -2,12 +2,12 @@
 // Fra VERSJON 7 av Code.gs velger man et spillernavn, og navn, fremgang og rekord lagres i fanen «Kabelkaos» i regnearket. Med en eldre Code.gs blir alt på enheten.
 // Filen hentes først når noen er logget inn i admin (se slutten av docs/admin.js).
 (() => {
-const { S, $, esc, api, erRed, copy, toast } = window.AFK;
+const { S, $, esc, api, erRed, ask, copy, toast } = window.AFK;
 const ORD = "GASS", LAGER = document.body.classList.contains("test") ? "afk-test-spill" : "afk-spill";
 const UTGAVE = 3; // øk når løypa endres, så alle må lete på nytt. Rekorden beholdes
-let husk = { lapper: [], fram: [], lost: false, best: 0, nett: 0, lyd: false, id: "", navn: "", usendt: false };
+let husk = { lapper: [], fram: [], lost: false, best: 0, nett: 0, lyd: false, id: "", navn: "", usendt: false, ryddet: false };
 try { husk = { ...husk, ...JSON.parse(localStorage.getItem(LAGER)) }; } catch {}
-if (husk.utgave !== UTGAVE) Object.assign(husk, { utgave: UTGAVE, lapper: [], fram: [], lost: false });
+if (husk.utgave !== UTGAVE) Object.assign(husk, { utgave: UTGAVE, lapper: [], fram: [], lost: false, ryddet: false });
 const lagre = () => { try { localStorage.setItem(LAGER, JSON.stringify(husk)); } catch {} };
 const rolig = matchMedia("(prefers-reduced-motion:reduce)");
 
@@ -70,10 +70,17 @@ function kabel(i, hvor) {
   hvor.append(b); return b;
 }
 const kabler = [$("t-neste"), $("t-bord"), $("t-erf")].map((n, i) => kabel(i, n));
+// Den som har løst gåten, kan rydde bort kablene. Ordet på forsiden virker fortsatt, og i spillet kan de legges tilbake
+const rydd = document.createElement("button"); rydd.type = "button"; rydd.className = "sm rydd-kabler"; rydd.textContent = "Rydd bort kablene"; kabler[0].after(rydd);
+rydd.addEventListener("click", async () => {
+  if (!await ask("Rydde bort kablene?", "De forsvinner fra admin på denne enheten. Du kommer fortsatt til spillet med ordet på forsiden, og der kan du legge kablene tilbake.")) return;
+  husk.ryddet = true; lagre(); visKabler(); toast("Kablene er ryddet bort.");
+});
 $("b-stage").after(kabler[1]); $("t-erf").querySelector(".page-head").after(kabler[2]);
 function visKabler() {
   // Kabel 2 og 3 dukker først opp når gåten på lappen før er løst, se frem()
-  kabler.forEach((b, i) => { b.setAttribute("aria-label", husk.lost && !i ? "Spill Kabelkaos" : "En løs kabel"); b.classList.toggle("hide", i > 0 && !husk.fram.includes(i)); });
+  kabler.forEach((b, i) => { b.setAttribute("aria-label", husk.lost && !i ? "Spill Kabelkaos" : "En løs kabel"); b.classList.toggle("hide", husk.ryddet || i > 0 && !husk.fram.includes(i)); });
+  rydd.classList.toggle("hide", !husk.lost || husk.ryddet);
   kabler[0].classList.toggle("koblet", husk.lost);
   kabler[0].innerHTML = KABEL + (husk.lost ? "<span>Spill Kabelkaos</span>" : "");
 }
@@ -139,6 +146,13 @@ addEventListener("keydown", e => {
 });
 
 /* ---------- Kabelkaos ---------- */
+// Vises på startkortet i spillet, altså bare for den som har kommet dit. Må endres sammen med LAPPER og måten kablene kommer frem på
+const LOSNING = [
+  ["0x42 0x4F 0x52 0x44", "er bokstavene B, O, R og D i tallkoden datamaskiner bruker (ASCII, i heksadesimal). Kabel 2 lå altså i Bordoppsett."],
+  ["↑ ↑ ↓ ↓", "er starten på Konami-koden, en kjent juksekode fra gamle spill. Piltastene virket, og det gjorde også +&nbsp;+&nbsp;–&nbsp;– på zoomknappene."],
+  ["Der gamle LAN gir XP", "er Erfaringer, for XP betyr erfaringspoeng. Bossen var tittelen på siden, og den tålte fem slag."],
+  ["Du holder inne W i bilen", "og gir gass, som i de fleste bilspill. Ordet GASS trykket du på tastene øverst på forsiden."]
+];
 const N = 15, PER_DAG = 10;
 const DAGER = [
   { navn: "Fredag", tekst: "Opprigg. Alle vil på nett samtidig.", ms: 185, gulv: ["#241313", "#291616"] },
@@ -240,23 +254,30 @@ function spill() {
   function pause() { if (modus !== "spiller" && modus !== "dag") return; g.for = modus; modus = "pause"; kort('<h3>Pause</h3><p>Du er AFK.</p><div class="actions"><button type="button" class="red" data-videre>Fortsett</button></div>'); }
   function videre() { modus = g.for; if (modus === "dag") kort("<h3>" + DAGER[g.dag].navn + "</h3><p>" + DAGER[g.dag].tekst + "</p>", true); else skjul(); c.focus(); }
 
+  // Et kort med «Tilbake» til kortet man kom fra, og til knappen man trykket på
+  function visMedTilbake(knapp, for0, html) {
+    const k = $("sp-kort"); kort(html + '<div class="actions"><button type="button" class="red">Tilbake</button></div>');
+    k.querySelector("button").addEventListener("click", () => { k.replaceChildren(for0); for0.querySelector(knapp)?.focus(); });
+  }
+  const visLosning = () => visMedTilbake("[data-losning]", $("sp-kort").firstElementChild, '<h3>Løsningen</h3><ol class="spill-losning">' + LOSNING.map(([t, f]) => "<li><b>" + t + "</b> " + f + "</li>").join("") + "</ol>");
   async function toppliste() {
-    const k = $("sp-kort"), for0 = k.firstElementChild, tilbake = () => { k.replaceChildren(for0); for0.querySelector("[data-topp]")?.focus(); };
+    const k = $("sp-kort"), for0 = k.firstElementChild;
     kort('<h3>Toppliste</h3><p>Henter …</p>'); const her = k.firstElementChild, l = await send();
     if (k.firstElementChild !== her) return;
     const rad = (p, i) => "<li" + (p.meg ? ' class="meg"' : "") + "><span>" + (i + 1) + ".</span><span>" + esc(p.navn) + "</span><b>" + p.best + "</b></li>", meg = l ? l.findIndex(p => p.meg) : -1;
-    her.innerHTML = "<h3>Toppliste</h3>" + (!l ? "<p>Fikk ikke hentet topplisten. Prøv igjen.</p>" : !l.length ? "<p>Ingen har fått poeng ennå.</p>" : '<ol class="spill-topp10">' + l.slice(0, 10).map(rad).join("") + (meg > 9 ? rad(l[meg], meg) : "") + "</ol>") + '<div class="actions"><button type="button" class="red">Tilbake</button></div>';
-    const b = her.querySelector("button"); b.addEventListener("click", tilbake); b.focus();
+    visMedTilbake("[data-topp]", for0, "<h3>Toppliste</h3>" + (!l ? "<p>Fikk ikke hentet topplisten. Prøv igjen.</p>" : !l.length ? "<p>Ingen har fått poeng ennå.</p>" : '<ol class="spill-topp10">' + l.slice(0, 10).map(rad).join("") + (meg > 9 ? rad(l[meg], meg) : "") + "</ol>"));
   }
 
   /* Kort oppå brettet og tallene over det */
-  function kort(html, lett) { const k = $("sp-kort"); k.innerHTML = "<div>" + html + "</div>"; k.className = "spill-kort" + (lett ? " lett" : ""); k.querySelector("button")?.focus(); visPlass(); }
+  function kort(html, lett) { const k = $("sp-kort"); k.innerHTML = "<div>" + html + "</div>"; k.className = "spill-kort" + (lett ? " lett" : ""); k.querySelector("button")?.focus({ preventScroll: true }); k.scrollTop = 0; visPlass(); }
   const skjul = () => { $("sp-kort").className = "spill-kort hide"; };
   function tall() { $("sp-dag").textContent = DAGER[g ? g.dag : 0].navn; $("sp-nett").textContent = (g ? g.nett : 0) + "/" + PER_DAG * DAGER.length; $("sp-poeng").textContent = g ? g.poeng : 0; $("sp-best").textContent = husk.best; }
   $("sp-kort").addEventListener("click", e => {
     if (e.target.closest("[data-ny]")) ny();
     else if (e.target.closest("[data-videre]")) videre();
     else if (e.target.closest("[data-topp]")) toppliste();
+    else if (e.target.closest("[data-losning]")) visLosning();
+    else if (e.target.closest("[data-tilbake]")) { husk.ryddet = false; lagre(); visKabler(); e.target.remove(); toast("Kablene ligger i admin igjen."); $("sp-kort").querySelector("button")?.focus(); }
     else if (e.target.closest("[data-kopi]")) {
       if (navigator.clipboard) copy("Jeg fikk " + g.nett + " av " + PER_DAG * DAGER.length + " på nett og " + g.poeng + " poeng i Kabelkaos. Klarer du å slå det?", "Resultatet er kopiert."); else toast("Nettleseren stoppet kopieringen.");
     }
@@ -359,7 +380,7 @@ function spill() {
   addEventListener("resize", mal); mal(); tall();
   const touch = matchMedia("(pointer:coarse)").matches;
   kort("<h3>Kabelkaos</h3><p>Du er nettverkskabelen. Koble alle 30 skjermene på nett før LANet er over, og ikke snubl i deg selv.</p>" +
-    "<p>" + (touch ? "Sveip på brettet eller bruk knappene." : "Styr med piltastene eller WASD. Mellomrom gir pause.") + ' Pizza gir ekstra poeng, og strips gjør kabelen kortere.</p><div class="actions"><button type="button" class="red" data-ny>Koble til</button>' + (medArk() ? TOPP : "") + "</div>");
+    "<p>" + (touch ? "Sveip på brettet eller bruk knappene." : "Styr med piltastene eller WASD. Mellomrom gir pause.") + ' Pizza gir ekstra poeng, og strips gjør kabelen kortere.</p><div class="actions"><button type="button" class="red" data-ny>Koble til</button>' + (medArk() ? TOPP : "") + '<button type="button" data-losning>Løsningen</button>' + (husk.ryddet ? '<button type="button" data-tilbake>Legg kablene tilbake</button>' : "") + "</div>");
   ramme = requestAnimationFrame(kjor);
 }
 /* ---------- Oversikten for redaktøren, i fanen «Nettsiden» ---------- */

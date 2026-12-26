@@ -579,6 +579,8 @@ body.laster :is(#v-lan,#v-pamelding,#v-deltakere,#v-turneringer){display:none}
 .spill-kort{overflow:auto;place-items:safe center;touch-action:pan-y}.spill-kort .actions{gap:8px}.spill-kort button{min-height:42px;padding:0 16px;font-size:15px}
 @media(max-width:360px){.spill-kort{padding:8px}.spill-kort p{font-size:14px;margin-bottom:8px}.spill-kort h3{font-size:21px}.spill-kort button{min-height:38px;padding:0 11px;font-size:13px}}#sp-plass:empty{display:none}
 .spill-topp10{list-style:none;margin:0 0 14px;padding:0;width:min(300px,68vw);max-height:min(260px,46vw);overflow:auto;touch-action:pan-y;font-size:15px}
+.spill-losning{margin:0 0 12px;padding-left:20px;text-align:left;font-size:14px;line-height:1.4}.spill-losning li{margin-bottom:7px}
+@media(max-width:400px){.spill-losning{font-size:13px}}
 .spill-topp10 li{display:grid;grid-template-columns:28px 1fr auto;gap:6px;padding:4px 8px;text-align:left;border-radius:6px}.spill-topp10 li>span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.spill-topp10 .meg{background:var(--red)}
 .lapp label{color:inherit;margin-bottom:16px}.lapp input{background:#fff;color:#1c1412;border-color:oklch(60% .06 90)}
 .spill-styr{display:none}
@@ -589,4 +591,5 @@ body.laster :is(#v-lan,#v-pamelding,#v-deltakere,#v-turneringer){display:none}
   .spill-styr button:active{background:var(--red);border-color:var(--red2)}
   .spill-styr [data-r=w]{grid-area:1/2}.spill-styr [data-r=a]{grid-area:2/1}.spill-styr [data-r=s]{grid-area:2/2}.spill-styr [data-r=d]{grid-area:2/3}
 }
-@media print{.los-kabel{display:none!important}}
+.rydd-kabler{margin-top:8px}
+@media print{.los-kabel,.rydd-kabler{display:none!important}}
