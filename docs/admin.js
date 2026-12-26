@@ -461,11 +461,13 @@ window.AFK_A = {
     $("old-server").classList.toggle("hide", !old);
     $("old-what").textContent = (S.versjon ? "" : "bordoppsett, turneringer, premier, program, pakkeliste, «Har møtt», sjekkliste, pengeoversikt, erfaringer, kontaktinformasjon, ") + "planer for kommende LAN, ansvarlige, endring av deltakere, tekster på siden og besøkstall. Skillet mellom redaktør og admin virker heller ikke ennå, så alle med admin-koden ser alt";
     $("private-left").classList.toggle("hide", !(e.til && today() > e.til && S.adm.deltakere.length));
-    renderPrep(); renderSlutt(); renderPenger(); renderBryter(); renderAnsv(); check();
+    hentSpill(); renderPrep(); renderSlutt(); renderPenger(); renderBryter(); renderAnsv(); check();
     if (!lastet) load();
     else if (erf && lanSist !== JSON.stringify(S.lan)) renderErf();
     lanSist = JSON.stringify(S.lan);
   }
 };
 $("logout").addEventListener("click", () => { lastet = false; $("admin-kode").value = ""; for (const g of Object.values(G)) g.saved = null; });
+// Påskeegget (docs/spill.js) hentes bare for den som er logget inn
+function hentSpill() { if (hentSpill.gjort) return; hentSpill.gjort = true; const s = document.createElement("script"); s.src = "spill.js"; document.head.append(s); }
 })();
