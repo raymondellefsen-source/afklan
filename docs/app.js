@@ -595,4 +595,28 @@ if (husket) {
 }
 addEventListener("hashchange", view);
 view();
+
+/* ---------- Som app på hjemskjermen ----------
+   Appen kan ligge åpen i dagevis og har ingen oppdater-knapp. Når den hentes fram igjen, hentes ferske data, og er det lagt ut en ny utgave
+   av siden, lastes den på nytt. Aldri midt i noe man skriver, og ikke i admin eller på storskjermen. Det finnes ingen service worker, så ingenting mellomlagres utenom nettleserens vanlige lager. */
+const somApp = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const opptatt = () => side === "admin" || side === "skjerm" || S.done || !$("modal").classList.contains("hide")
+  || [...$("reg").elements].some(e => e.type === "checkbox" ? e.checked !== e.defaultChecked : e.tagName === "SELECT" ? e.selectedIndex > 0 : e.value !== (e.defaultValue ?? ""))
+  || !dispatchEvent(new Event("beforeunload", { cancelable: true }));
+async function sjekkUtgave() {
+  try {
+    const fersk = u => fetch(u, { cache: "no-cache" });
+    const r = await fersk(location.pathname + location.search), ny = Date.parse(r.headers.get("last-modified"));
+    if (!r.ok || !(ny > Date.parse(document.lastModified))) return;
+    // GitHub Pages lar nettleseren beholde filene i ti minutter, så de fornyes før siden lastes
+    const filer = await Promise.all([...document.querySelectorAll("script[src],link[rel=stylesheet]")].map(n => fersk(n.src || n.href)));
+    if (filer.every(f => f.ok) && !opptatt()) location.reload();
+  } catch {}
+}
+let skjultTid = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { skjultTid = Date.now(); return; }
+  if (!somApp() || Date.now() - skjultTid < 6e4 || opptatt()) return;
+  klar = loadPublic(); sjekkUtgave();
+});
 })();

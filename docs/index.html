@@ -18,6 +18,15 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="favicon.png" type="image/png">
+<!-- Som app på hjemskjermen. Alle adresser er relative, så det virker også når siden får eget domene -->
+<link rel="manifest" href="app.webmanifest" id="app-manifest">
+<link rel="apple-touch-icon" href="ikoner/ikon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AFK LAN" id="app-navn">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#0c0808">
+<script>// Appen har ingen adresselinje. Legges siden til fra #admin, åpner den derfor i admin
+(() => { const velg = () => { const a = location.hash === "#admin"; document.getElementById("app-manifest").href = a ? "admin.webmanifest" : "app.webmanifest"; document.getElementById("app-navn").content = a ? "LAN admin" : "AFK LAN"; }; addEventListener("hashchange", velg); velg(); })();</script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body class="laster">
