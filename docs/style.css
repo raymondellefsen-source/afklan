@@ -547,3 +547,35 @@ body.laster :is(#v-lan,#v-pamelding,#v-deltakere,#v-turneringer){display:none}
 .betal{text-align:center}.betal p{margin:0 0 12px}.betal button{margin-top:10px}
 .betal.card{margin-bottom:16px}
 #h-card .betal{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+
+/* ---------- Påskeegget for admins (spill.js) ---------- */
+.los-kabel{display:flex;width:max-content;min-height:44px;margin:26px 0 0;padding:0;border:0;background:none;color:var(--mut);font-size:14px;opacity:.6}
+.los-kabel:hover,.los-kabel:focus-visible,.los-kabel.koblet{opacity:1}
+.los-kabel svg{width:112px;height:auto;overflow:visible}
+.k-led{fill:none;stroke:oklch(42% .13 27);stroke-width:5;stroke-linecap:round}.k-plugg{fill:oklch(74% .02 20)}.k-pinner{fill:none;stroke:oklch(60% .1 80);stroke-width:2}
+.koblet .k-led{stroke:var(--red2)}
+.tast-lys .key-dark-top,.tast-lys .key-red-top{fill:oklch(62% .16 150)}
+.tast-ned>:not(.shade){transform:translateY(6px)}
+.spill-apent{overflow:hidden}
+.lapp{max-width:340px;padding:24px;background:oklch(91% .09 95);color:oklch(24% .03 60);transform:rotate(-1.5deg);box-shadow:0 14px 40px rgb(0 0 0/.5)}
+.lapp p{margin:0 0 14px;font-size:17px;line-height:1.45}.lapp .lapp-nr{font:italic 400 20px/1.2 "Archivo Black",sans-serif}.lapp .lapp-funnet{font-size:14px}
+.modal.spill-v{padding:10px;background:oklch(9% .01 20/.97);touch-action:none;user-select:none;-webkit-user-select:none}
+.spill{width:min(100%,560px,100dvh - 150px);display:grid;gap:10px}
+.spill-topp{display:flex;align-items:center;gap:8px}.spill-topp button{white-space:nowrap;flex:none}.spill-navn{margin-right:auto;font:italic 400 clamp(17px,5.5vw,22px)/1 "Archivo Black",sans-serif;text-transform:uppercase}
+.spill-tall{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;font-size:clamp(12px,3.7vw,14px);color:var(--mut);font-variant-numeric:tabular-nums}.spill-tall b{color:var(--ink)}
+#sp-dag{color:var(--ink);font-weight:700}
+.spill-brett{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.spill-brett canvas{display:block;width:100%;height:100%;outline:none}
+.spill-kort{position:absolute;inset:0;display:grid;place-items:center;padding:16px;text-align:center;background:oklch(12% .015 20/.84)}
+.spill-kort.lett{background:oklch(12% .015 20/.5);pointer-events:none}
+.spill-kort>div{max-width:380px}.spill-kort h3{margin:0 0 8px;font:italic 400 clamp(24px,7vw,34px)/1.1 "Archivo Black",sans-serif;text-transform:uppercase}
+.spill-kort p{margin:0 0 12px;font-size:16px;line-height:1.45}.spill-res b{font-size:24px}.spill-kort .actions{justify-content:center}
+.spill-styr{display:none}
+@media(pointer:coarse){
+  .spill{width:min(100%,560px,100dvh - 290px)}
+  .spill-styr{display:grid;grid-template-columns:repeat(3,64px);gap:8px;justify-content:center}
+  .spill-styr button{min-height:58px;padding:0;border-radius:14px;font-size:20px;border-bottom-width:5px;touch-action:none}
+  .spill-styr button:active{background:var(--red);border-color:var(--red2)}
+  .spill-styr [data-r=w]{grid-area:1/2}.spill-styr [data-r=a]{grid-area:2/1}.spill-styr [data-r=s]{grid-area:2/2}.spill-styr [data-r=d]{grid-area:2/3}
+}
+@media print{.los-kabel{display:none!important}}
