@@ -194,5 +194,4 @@ function render() {
   oppdater();
 }
 window.AFK_M = { render() { if (S.tab !== "meld") { lastet = false; return; } if (!lastet) last(); render(); }, ALLE, tegn };
-$("logout").addEventListener("click", () => { lastet = false; delt = {}; for (const k in tilstand) delete tilstand[k]; bygg(); });
 })();

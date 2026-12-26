@@ -4,6 +4,7 @@ Påmelding, deltakerliste og admin for AFK LAN.
 
 - `docs/` – selve nettsiden (vanlig HTML/CSS/JS, publiseres med GitHub Pages)
 - `docs/app.js` – sidene for deltakere, og felles kode
+- `docs/start.js` – det som må kjøres før siden tegnes. `docs/index.html` har en Content-Security-Policy som ikke tillater skript inni siden, så all kode må ligge i egne filer
 - `docs/tools.js` – bordoppsett, turneringer, premier og storskjerm
 - `docs/meldinger.js` – ferdige meldinger til Telegram. Banneret er `docs/banner.jpg` med overskrift og dato tegnet oppå i nettleseren
 - `docs/admin.js` – skjemaene i admin, sjekkliste, pengeoversikt, utskrift, avslutning og erfaringer
@@ -26,6 +27,8 @@ Når noen er logget inn, vises forsiden øverst på adminsiden, og deltakersiden
 
 «Husk meg» lagrer koden i nettleseren (`localStorage`) til man logger ut. Er koden byttet, glemmes den av seg selv.
 
+Feil koder telles (`sjekkKode` i `Code.gs`). Nettlesere som har vært logget inn før, har en tilfeldig ID (`afk-enhet`) og sin egen teller, så ingen kan stenge LAN-Masters ute ved å gjette. «Logg ut» laster siden på nytt, så ingen opplysninger blir liggende.
+
 ## Data
 Regnearket har disse fanene:
 - **Deltakere** – én rad per påmelding. Møtt, betalt og vask kan krysses av her eller på admin-siden.
@@ -39,6 +42,11 @@ Regnearket har disse fanene:
 - **Innstillinger** – neste LAN, påmelding, kontaktinformasjon og de to kodene.
 - **LAN** – tidligere og kommende LAN.
 - **Data** – planer for kommende LAN, tekster på siden, hvilke meldinger som er delt, bordoppsett, turneringer, premier, sjekkliste, pengeoversikt og erfaringer (JSON, ikke rediger for hånd).
+- Alt som skriver i regnearket, går gjennom `medLas()`, så to som endrer samtidig, ikke treffer feil rad.
+- `dataGet` svarer med `rev`. Sendes den med i `dataSet`, og noen andre har lagret imens, svarer serveren med `konflikt`, og nettsiden slår sammen endringene (`slaSammen()` i `docs/tools.js`). Gjelder bordoppsett, turneringer og premier.
+- Det åpne svaret mellomlagres i 30 sekunder. Endringer fra nettsiden vises med en gang, men det som skrives rett i regnearket, kan bruke et halvt minutt.
+- Påmeldingen tar imot høyst 40 på ti minutter, 6 per mobilnummer og 200 totalt når `maks` er 0 (`sjekkSpam`).
+- Sikkerhetskopier legges i papirkurven etter 30 dager (`ryddKopier`), og Drive sletter dem 30 dager senere.
 - **Arkiv** – deltakere fra avsluttede LAN, uten telefonnumre, foresatte og allergier.
 
 ## Når Code.gs endres

@@ -1,6 +1,6 @@
 // Bordoppsett og turneringer (admin), og visning av publiserte turneringer.
 (() => {
-const { api, S, $, esc, toast, ask, copy, parseAgenda, phase, at, lastScript, kort } = window.AFK;
+const { celle, api, S, $, esc, toast, ask, copy, parseAgenda, phase, at, lastScript, kort } = window.AFK;
 const uid = () => Math.random().toString(36).slice(2, 9);
 const clone = o => JSON.parse(JSON.stringify(o));
 const r1 = n => Math.round(n * 10) / 10;
@@ -17,22 +17,72 @@ async function hentFane(id, hent) {
     fane.querySelector(".hent-feil button").addEventListener("click", () => hentFane(id, hent));
   }
 }
-/** Lagrer én nøkkel, én gang om gangen. ferdig() venter til alt er lagret, så en fane aldri henter en eldre utgave enn den som vises. */
-function lagrer(key, verdi, etter) {
-  let t = null, nr = 0, lagret = 0, ko = Promise.resolve();
+/* ---------- Når to admins endrer det samme ----------
+   Serveren sier fra når noen andre har lagret etter at vi hentet (rev). Da slås endringene sammen: det bare den ene har rørt, tas fra den.
+   Har begge endret det samme, vinner vår. for_ er det begge gikk ut fra. */
+const lik = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const erObj = x => !!x && typeof x === "object" && !Array.isArray(x), medId = l => Array.isArray(l) && l.every(x => erObj(x) && x.id);
+function slaSammen(for_, vi, de) {
+  if (lik(vi, for_) || lik(vi, de)) return de;
+  if (lik(de, for_)) return vi;
+  if (medId(vi) && medId(de)) {
+    const f = medId(for_) ? for_ : [], finn = (l, id) => l.find(x => x.id === id), ut = [];
+    for (const d of de) {
+      const v = finn(vi, d.id), g = finn(f, d.id);
+      if (v) ut.push(slaSammen(g, v, d)); else if (!g) ut.push(d); // finnes den i for_, har vi slettet den
+    }
+    for (const v of vi) if (!finn(de, v.id)) { const g = finn(f, v.id); if (!g || !lik(v, g)) ut.push(v); }
+    return ut;
+  }
+  if (erObj(vi) && erObj(de) && vi.id === de.id) {
+    const ut = {}, f = erObj(for_) && for_.id === vi.id ? for_ : {};
+    for (const k of new Set([...Object.keys(de), ...Object.keys(vi)])) { const x = slaSammen(f[k], vi[k], de[k]); if (x !== undefined) ut[k] = x; }
+    return ut;
+  }
+  return vi;
+}
+/** Sender en hel nøkkel. Har noen andre lagret imens, får flett() det de lagret, og sendingen gjøres på nytt med det flett() satte sammen. */
+async function sendData(key, lager, verdi, flett) {
+  for (let i = 0; i < 5; i++) {
+    const v = clone(verdi()), j = await api("dataSet", { kode: S.kode, key, verdi: v, ...(lager.rev ? { rev: lager.rev } : {}) });
+    lager.rev = j.rev;
+    if (!j.konflikt) { if (v?.trekning) delete v.trekning.ny; lager.for_ = v; return; }
+    flett(lager.for_, j.verdi); lager.for_ = clone(j.verdi);
+  }
+  throw new Error("Noen andre lagrer samtidig. Prøv igjen.");
+}
+
+/** Lagrer én nøkkel, én gang om gangen. ferdig() venter til alt er lagret, så en fane aldri henter en eldre utgave enn den som vises.
+    Går det ikke, står det i fanen til det er lagret, og det prøves på nytt av seg selv. */
+function lagrer(key, fane, verdi, flett, etter) {
+  let t = null, nr = 0, lagret = 0, feil = 0, ko = Promise.resolve();
+  const lager = { rev: "", for_: null }, boks = document.createElement("div");
+  boks.className = "unsaved hide"; boks.setAttribute("role", "status");
+  boks.innerHTML = '<span>Ikke lagret ennå. Prøver igjen av seg selv.</span><button type="button" class="sm red">Prøv nå</button>';
+  boks.querySelector("button").addEventListener("click", () => send(true));
+  $(fane).append(boks);
   const send = quiet => {
     clearTimeout(t);
     return ko = ko.then(async () => {
       if (lagret === nr) return;
-      const n = nr;
-      try { await api("dataSet", { kode: S.kode, key, verdi: verdi() }); if (n > lagret) lagret = n; etter(quiet); }
-      catch (e) { toast(e.message); }
+      let n = nr;
+      try {
+        await sendData(key, lager, () => { n = nr; return verdi(); }, flett);
+        if (n > lagret) lagret = n; feil = 0; boks.classList.add("hide"); etter(quiet);
+      } catch (e) {
+        if (!S.kode || lagret === nr) return;
+        boks.classList.remove("hide"); if (!feil++ && !boks.offsetParent) toast(e.message); // er en annen fane åpen, synes ikke boksen
+        boks.firstChild.textContent = "Ikke lagret ennå: " + e.message;
+        clearTimeout(t); if (!/kode|for mye data|forsøk/i.test(e.message)) t = setTimeout(() => send(quiet), Math.min(60, 5 * feil) * 1000);
+      }
     });
   };
   return {
     save(now, quiet) { nr++; clearTimeout(t); if (now) return send(quiet); t = setTimeout(() => send(quiet), 700); },
     async ferdig() { await (nr === lagret ? ko : send(true)); if (nr !== lagret) throw new Error("Det du endret sist, er ikke lagret ennå."); },
-    glem() { clearTimeout(t); lagret = nr; },
+    hentet(j) { lager.rev = j.rev; lager.for_ = clone(j.verdi ?? null); },
+    glem() { clearTimeout(t); lagret = nr; feil = 0; boks.classList.add("hide"); },
+    ulagret: () => nr !== lagret,
     nr: () => nr
   };
 }
@@ -77,11 +127,20 @@ const STD = {
     } }
 };
 const stdFixed = k => STD[k].fixed.map(([label, x, y, w, h]) => ({ label, x: m(x), y: m(y), w: m(w), h: m(h) }));
-const stdItems = k => STD[k].items().map(([t, x, y, w = 52, h = 26, label = ""]) => ({ id: uid(), t, x: m(x), y: m(y), w: m(w), h: m(h), r: 0, label }));
-const stdRoom = k => ({ id: uid(), std: k, navn: STD[k].navn, w: m(STD[k].w), h: m(STD[k].h), fixed: stdFixed(k), items: stdItems(k) });
+// Faste ID-er, så to admins som begge starter fra standardoppsettet, flytter på de samme bordene
+const stdItems = k => STD[k].items().map(([t, x, y, w = 52, h = 26, label = ""], i) => ({ id: k + "-" + i, t, x: m(x), y: m(y), w: m(w), h: m(h), r: 0, label }));
+const stdRoom = k => ({ id: "std-" + k, std: k, navn: STD[k].navn, w: m(STD[k].w), h: m(STD[k].h), fixed: stdFixed(k), items: stdItems(k) });
 const DEFAULT = () => ({ rooms: Object.keys(STD).map(stdRoom) });
 const B = { data: null, room: 0, sel: null, undo: [], dirty: false, zoom: 1, loaded: false };
 const room = () => B.data.rooms[B.room];
+const bordLager = { rev: "", for_: null };
+// Tall og ID-er settes rett inn i tegningen, så det som kommer fra arket, må være akkurat det
+function rensBord(d) {
+  const tall = (v, std) => Number.isFinite(+v) ? +v : std, id = v => /^[\w-]{1,40}$/.test(v) ? v : uid();
+  const flate = f => ({ ...f, x: tall(f.x, 0), y: tall(f.y, 0), w: tall(f.w, 1), h: tall(f.h, 1) });
+  return { ...d, rooms: d.rooms.map(r => ({ ...r, id: id(r.id), w: tall(r.w, 10), h: tall(r.h, 8), ...(r.std && STD[r.std] ? { fixed: stdFixed(r.std) } : r.fixed ? { fixed: r.fixed.map(flate) } : {}),
+    items: (r.items || []).map(i => ({ ...flate(i), id: id(i.id), t: Object.hasOwn(TYPES, i.t) ? i.t : "boks", r: tall(i.r, 0) })) })) };
+}
 
 function snapshot() { B.undo.push(clone(B.data)); if (B.undo.length > 50) B.undo.shift(); }
 function dirty() { B.dirty = true; $("b-unsaved").classList.remove("hide"); }
@@ -89,9 +148,11 @@ function dirty() { B.dirty = true; $("b-unsaved").classList.remove("hide"); }
 async function loadBord() {
   const nr = B.hent = (B.hent || 0) + 1, j = await api("dataGet", { kode: S.kode, key: "bordoppsett" });
   if (nr !== B.hent) return; // fanen ble åpnet en gang til imens
-  B.data = j.verdi && j.verdi.rooms ? j.verdi : DEFAULT();
-  for (const r of B.data.rooms) if (r.std && STD[r.std]) r.fixed = stdFixed(r.std);
-  B.loaded = true; B.room = 0; B.sel = null; B.undo = []; B.dirty = false; $("b-unsaved").classList.add("hide");
+  const ny = rensBord(j.verdi && j.verdi.rooms?.length ? j.verdi : DEFAULT()); bordLager.rev = j.rev;
+  if (B.loaded && lik(ny, B.data)) { bordLager.for_ = clone(ny); return renderBord(); } // ingen andre har endret noe: behold «Angre»
+  const id = B.data && room()?.id;
+  B.data = ny; bordLager.for_ = clone(ny);
+  B.loaded = true; B.room = Math.max(0, ny.rooms.findIndex(r => r.id === id)); B.sel = null; B.undo = []; B.dirty = false; $("b-unsaved").classList.add("hide");
   $("b-palette").innerHTML = Object.entries(TYPES).map(([k, t]) => '<button class="sm" data-add="' + k + '">+ ' + t.navn + "</button>").join("");
   renderBord();
 }
@@ -181,14 +242,23 @@ $("b-rdel").addEventListener("click", async () => {
 });
 $("b-save").addEventListener("click", async e => {
   e.target.disabled = true; $("bo-msg").textContent = "Lagrer …";
-  try { await api("dataSet", { kode: S.kode, key: "bordoppsett", verdi: B.data }); B.dirty = false; $("b-unsaved").classList.add("hide"); $("bo-msg").textContent = ""; toast("Bordoppsettet er lagret"); }
+  let flettet = false, sendt = "";
+  try {
+    await sendData("bordoppsett", bordLager, () => { sendt = JSON.stringify(B.data); return B.data; }, (for_, de) => {
+      const id = room().id; B.data = slaSammen(for_, B.data, rensBord(de?.rooms?.length ? de : DEFAULT())); if (!B.data.rooms.length) B.data = DEFAULT();
+      B.room = Math.max(0, B.data.rooms.findIndex(r => r.id === id)); B.undo = []; flettet = true; renderBord();
+    });
+    // Er noe flyttet mens det ble lagret, er det fortsatt ulagret
+    if (JSON.stringify(B.data) === sendt) { B.dirty = false; $("b-unsaved").classList.add("hide"); }
+    $("bo-msg").textContent = ""; toast(flettet ? "Lagret sammen med det en annen admin har endret" : "Bordoppsettet er lagret");
+  }
   catch (err) { $("bo-msg").textContent = err.message; }
   finally { e.target.disabled = false; }
 });
 $("b-print").addEventListener("click", () => { B.sel = null; renderBord(); document.body.classList.add("printing-bord"); window.print(); setTimeout(() => document.body.classList.remove("printing-bord"), 500); });
 $("b-list").addEventListener("click", () => {
   const lines = [];
-  for (const r of B.data.rooms) { const n = {}; for (const i of r.items) { n[i.t] = (n[i.t] || 0) + 1; if (i.label) lines.push(r.navn + "\t" + (TYPES[i.t]?.navn || "") + " " + n[i.t] + "\t" + i.label); } }
+  for (const r of B.data.rooms) { const n = {}; for (const i of r.items) { n[i.t] = (n[i.t] || 0) + 1; if (i.label) lines.push(celle(r.navn) + "\t" + (TYPES[i.t]?.navn || "") + " " + n[i.t] + "\t" + celle(i.label)); } }
   copy(lines.join("\n") || "Ingen plasser har navn ennå.", "Plasseringslista er kopiert.");
 });
 
@@ -296,12 +366,13 @@ function bracket(t) {
 }
 const roundName = (r, n) => { const left = n - r; return left === 1 ? "Finale" : left === 2 ? "Semifinale" : left === 3 ? "Kvartfinale" : "Runde " + (r + 1); };
 
-function cleanBracket(t) {
-  // Fjern resultater i kamper der en av spillerne ikke lenger er klar
-  for (let i = 0; i < 8; i++) {
-    const { rounds } = bracket(t); let changed = false;
-    for (const ms of rounds) for (const m of ms) if (m.res != null && (m.a == null || m.b == null)) { delete t.res[m.id]; changed = true; }
-    if (!changed) break;
+/** Setter vinneren i en kamp, og fjerner resultatene i senere kamper som nå har andre spillere. Ellers arver den nye vinneren seire den ikke har spilt. */
+function settVinner(t, id, s) {
+  const for_ = bracket(t).rounds.flat(); let fjernet = 0;
+  if (t.res[id] === s) delete t.res[id]; else t.res[id] = s;
+  for (let r = 1; ; r++) {
+    const ms = bracket(t).rounds[r]; if (!ms) return fjernet;
+    for (const m of ms) { const f = for_.find(x => x.id === m.id); if (m.res != null && (m.a !== f.a || m.b !== f.b)) { delete t.res[m.id]; fjernet++; } }
   }
 }
 
@@ -372,14 +443,14 @@ function tourHtml(t, edit) {
 async function hentTur() {
   await turLager.ferdig();
   const n = turLager.nr(), j = await api("dataGet", { kode: S.kode, key: "turneringer" });
-  if (n === turLager.nr() || !T.list) T.list = Array.isArray(j.verdi) ? j.verdi : []; // endret mens den ble hentet: behold det som vises
+  if (n === turLager.nr() || !T.list) { T.list = Array.isArray(j.verdi) ? j.verdi : []; turLager.hentet(j); } // endret mens den ble hentet: behold det som vises
 }
 async function loadTur() {
   await hentTur();
   if (!T.list.find(t => t.id === T.cur)) T.cur = T.list[0]?.id || null;
   renderTur();
 }
-const turLager = lagrer("turneringer", () => T.list, quiet => { if (!quiet) toast("Turneringen er lagret"); S.tur = T.list.filter(t => t.publisert); renderPublic(); });
+const turLager = lagrer("turneringer", "t-turn", () => T.list, (for_, de) => { T.list = slaSammen(for_ || [], T.list, de || []); renderTur(); }, quiet => { if (!quiet) toast("Turneringen er lagret"); S.tur = T.list.filter(t => t.publisert); renderPublic(); });
 const saveTur = turLager.save;
 function renderTur() {
   if (!T.list) return;
@@ -414,7 +485,7 @@ $("tu-list").addEventListener("click", e => { const id = e.target.dataset.tu; if
 $("tu-view").addEventListener("click", async e => {
   const t = T.list.find(x => x.id === T.cur); if (!t) return;
   const m = e.target.closest("[data-m]"), g = e.target.closest("[data-g]");
-  if (m) { const s = +m.dataset.s; if (t.res[m.dataset.m] === s) delete t.res[m.dataset.m]; else t.res[m.dataset.m] = s; cleanBracket(t); renderTur(); saveTur(); }
+  if (m) { const s = +m.dataset.s; if (settVinner(t, m.dataset.m, s)) toast("Senere kamper er nullstilt, fordi spillerne er endret."); renderTur(); saveTur(); }
   if (g) { const v = g.dataset.v; if (t.res[g.dataset.g] === v) delete t.res[g.dataset.g]; else t.res[g.dataset.g] = v; renderTur(); saveTur(); }
   if (e.target.id === "tu-reset" && await ask("Nullstille resultatene?", "Alle vinnere i " + t.navn + " fjernes.")) { t.res = {}; renderTur(); saveTur(true); }
   if (e.target.id === "tu-del" && await ask("Slette " + t.navn + "?", "Turneringen og alle resultater slettes.")) { T.list = T.list.filter(x => x !== t); T.cur = T.list[0]?.id || null; renderTur(); saveTur(true); }
@@ -487,14 +558,18 @@ function syncTour() {
 async function loadPrem() {
   await premLager.ferdig();
   const n = premLager.nr(), [a] = await Promise.all([api("dataGet", { kode: S.kode, key: "premier" }), hentTur()]);
-  if (n === premLager.nr() || !P.d) P.d = a.verdi && a.verdi.liste ? a.verdi : { liste: [], trekning: null, melding: "" };
+  if (n === premLager.nr() || !P.d) { P.d = a.verdi && a.verdi.liste ? a.verdi : { liste: [], trekning: null, melding: "" }; premLager.hentet(a); }
   if (!P.spinning) P.hjul = null;
   $("p-melding").value = P.d.melding || "";
   if (syncTour()) savePrem(true, true);
   renderPrem();
 }
 let sendtTrekning = null; // «ny» fjernes bare fra trekningen som faktisk ble sendt
-const premLager = lagrer("premier", () => { sendtTrekning = P.d.trekning; return P.d; }, quiet => { if (sendtTrekning) delete sendtTrekning.ny; if (!quiet) toast("Lagret"); });
+const premLager = lagrer("premier", "t-prem", () => { sendtTrekning = P.d.trekning; return P.d; }, (for_, de) => {
+  P.d = slaSammen(for_ || {}, P.d, de?.liste ? de : { liste: [], trekning: null, melding: "" });
+  if (document.activeElement !== $("p-melding")) $("p-melding").value = P.d.melding || "";
+  renderPrem();
+}, quiet => { if (sendtTrekning) delete sendtTrekning.ny; if (!quiet) toast("Lagret"); });
 const savePrem = premLager.save;
 const people = () => (S.adm?.deltakere || []);
 function candidates() {
@@ -514,7 +589,7 @@ function renderPrem() {
   $("p-names").innerHTML = people().map(p => '<option value="' + esc(p.navn) + '">').join("");
   $("p-rows").innerHTML = P.d.liste.length ? P.d.liste.map(p => {
     const t = p.kilde.startsWith("t:"), h = p.kilde === "hjul";
-    return '<div class="p-row" data-p="' + p.id + '"><div class="p-top"><b>' + esc(p.navn) + '</b><button class="sm danger" data-pa="del">Slett</button></div>' +
+    return '<div class="p-row" data-p="' + esc(p.id) + '"><div class="p-top"><b>' + esc(p.navn) + '</b><button class="sm danger" data-pa="del">Slett</button></div>' +
       '<div class="f2"><label>Vinner bestemmes av<select data-pf="kilde">' + src.map(([v, l]) => '<option value="' + esc(v) + '"' + (v === p.kilde ? " selected" : "") + ">" + esc(l) + "</option>").join("") + "</select></label>" +
       '<label>Vinner<input data-pf="vinner" list="p-names" maxlength="60" value="' + esc(p.vinner || "") + '"' + (t ? ' readonly placeholder="Ikke klart ennå"' : h ? ' placeholder="Trekkes med lykkehjulet"' : ' placeholder="Skriv navnet"') + "></label>" +
       '<label>Verdi i kr (valgfritt)<input data-pf="verdi" type="number" min="0" inputmode="numeric" value="' + esc(p.verdi || "") + '"></label></div>' +
@@ -523,7 +598,7 @@ function renderPrem() {
   const verdi = P.d.liste.reduce((n, p) => n + (+p.verdi || 0), 0);
   $("p-sum").textContent = P.d.liste.length ? P.d.liste.length + (P.d.liste.length === 1 ? " premie" : " premier") + (verdi ? ", til sammen " + verdi.toLocaleString("no-NO") + " kr" : "") + ". Verdien vises bare i admin." : "";
   const open = P.d.liste.filter(p => p.kilde === "hjul" && !p.vinner), cur = $("w-premie").value;
-  $("w-premie").innerHTML = '<option value="">Ingen premie, bare trekning</option>' + open.map(p => '<option value="' + p.id + '">' + esc(p.navn) + "</option>").join("");
+  $("w-premie").innerHTML = '<option value="">Ingen premie, bare trekning</option>' + open.map(p => '<option value="' + esc(p.id) + '">' + esc(p.navn) + "</option>").join("");
   $("w-premie").value = open.some(p => p.id === cur) ? cur : P.noPrize ? "" : open[0]?.id || "";
   $("w-egen-wrap").classList.toggle("hide", $("w-kilde").value !== "egen");
   const c = candidates(); $("w-count").textContent = c.length + " navn er med i trekningen." + (P.skip.size ? " " + P.skip.size + " er tatt ut fordi de ikke var her." : "");
@@ -596,7 +671,7 @@ function timeline() {
   const base = e.fra ? new Date(e.fra + "T00:00:00") : null, out = [];
   const WD = ["søndag", "mandag", "tirsdag", "onsdag", "torsdag", "fredag", "lørdag"];
   days.forEach(([dag, items], i) => {
-    let d = base ? new Date(base.getTime() + i * 864e5) : null;
+    let d = base ? new Date(base.getFullYear(), base.getMonth(), base.getDate() + i) : null;
     if (!d) { const w = WD.indexOf(dag.toLowerCase().split(/\s/)[0]); if (w < 0) return; d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + ((w - d.getDay() + 7) % 7)); }
     let prev = -1, add = 0;
     for (const [tid, txt] of items) {
@@ -772,7 +847,9 @@ async function tvDraw(now) {
   setTimeout(() => { stop(); setTimeout(() => { ov.classList.add("hide"); TV.busy = false; renderTv(); }, 20000); }, wait + ms + 300);
 }
 async function tvPoll() {
+  if (TV.henter) return; TV.henter = true; // et tregt svar skal ikke komme etter et nyere
   try { const j = await api("public"); TV.fail = 0; window.AFK_apply?.(j); } catch { TV.fail++; }
+  TV.henter = false;
   $("tv-off").classList.toggle("hide", TV.fail < 2);
 }
 function tvMode() {
@@ -785,8 +862,11 @@ addEventListener("hashchange", tvMode);
 $("v-skjerm").addEventListener("click", () => {
   const tips = () => { $("tv-fs").textContent = "Trykk F11 for fullskjerm"; }, el = document.documentElement;
   if (!document.fullscreenElement) { if (el.requestFullscreen) el.requestFullscreen().catch(tips); else tips(); }
-  navigator.wakeLock?.request("screen").catch(() => {});
+  TV.vaken = true; holdVaken();
 });
+// Nettleseren slipper skjermen når fanen skjules, så den må holdes våken på nytt når den vises igjen
+function holdVaken() { if (TV.on && TV.vaken && !document.hidden) navigator.wakeLock?.request("screen").catch(() => {}); }
+document.addEventListener("visibilitychange", holdVaken);
 
 /* =================== Offentlig visning =================== */
 function renderPublic() {
@@ -798,11 +878,12 @@ function renderPublic() {
 // Last data når admin åpner fanene
 document.querySelector(".admin-nav").addEventListener("click", e => {
   const t = e.target.closest("[data-t]")?.dataset.t;
-  if (t === "bord") { if (!B.loaded) hentFane("t-bord", loadBord); else setTimeout(renderBord); }
+  if (t === "bord") { if (!B.dirty) hentFane("t-bord", loadBord); else setTimeout(renderBord); }
   if (t === "turn") hentFane("t-turn", loadTur);
   if (t === "prem") hentFane("t-prem", loadPrem);
 });
-addEventListener("beforeunload", e => { if (B.dirty) { e.preventDefault(); e.returnValue = ""; } });
+addEventListener("beforeunload", e => { if (B.dirty || turLager.ulagret() || premLager.ulagret()) { e.preventDefault(); e.returnValue = ""; } });
+addEventListener("afk-ut", () => { B.dirty = false; turLager.glem(); premLager.glem(); });
 window.AFK_T = { timeline, glem() { turLager.glem(); premLager.glem(); }, renderPublic: () => { renderPublic(); renderTv(); } };
 renderPublic(); tvMode();
 })();

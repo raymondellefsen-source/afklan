@@ -49,6 +49,7 @@ function check() {
 addEventListener("beforeunload", e => { if (Object.values(G).some(changed)) { e.preventDefault(); e.returnValue = ""; } });
 
 /* ---------- Innstillinger: neste LAN, påmelding og kontakt ---------- */
+const SAMMEN = [["info", "telegram"], ["open", "apner"]]; // lagres i samme celle, eller henger sammen (tilArk)
 const FELT = {
   settings: ["navn", "sted", "fra", "til", "kontaktnavn", "kontakttlf", "info", "telegram", "agenda", "ansvarlige", "pakkeliste"],
   signup: ["open", "apner", "frist", "pris", "vipps"],
@@ -68,9 +69,13 @@ const saveEv = key => async () => {
   if ((ev.info || "").length + (ev.telegram || "").length > 580) throw new Error("«Mer informasjon» er for lang. Kort den ned litt.");
   // Ansvarlig og kontaktperson er samme person. Et annet navn fra før blir stående til admin har valgt i renderAnsv().
   if (key === "settings" && (!ev.ansvarlige || ev.ansvarlige === (S.adm.ev.kontaktnavn || ""))) ev.ansvarlige = ev.kontaktnavn;
-  const j = await api("settings", { kode: S.kode, ev });
+  // Bare det som er endret, sendes. Ellers ville skjemaet lagt tilbake gamle verdier over det en annen admin nettopp har lagret.
+  const g = G[key], endret = k => { const i = g.ids.indexOf("s-" + k); return i < 0 || !g.saved || val($(g.ids[i])) !== g.saved[i]; };
+  const send = {};
+  for (const k in ev) if ((SAMMEN.find(p => p.includes(k)) || [k]).some(endret) || k === "ansvarlige" && ev[k] !== (S.adm.ev.ansvarlige || "")) send[k] = ev[k];
+  const j = await api("settings", { kode: S.kode, ev: send });
   // En eldre Apps Script-versjon hopper over felt den ikke kjenner. Da skal det ikke stå «Lagret».
-  const lost = FELT[key].filter(k => ev[k] && !(k in j.ev));
+  const lost = FELT[key].filter(k => send[k] && !(k in j.ev));
   S.adm.ev = j.ev; apply({ ev: j.ev });
   if (lost.length) throw new Error("Noe ble ikke lagret, fordi Apps Script må oppdateres. Se beskjeden øverst.");
 };
@@ -96,6 +101,7 @@ function renderBryter() {
   const n = $("s-status"); n.classList.toggle("ok", !ute && (pa || senere));
   n.innerHTML = phase() === "ingen" && S.ev.fra ? "<b>Stengt:</b> LANet er over."
     : ute ? "<b>Stengt:</b> Fristen var " + fd(frist) + "."
+    : pa && S.status === "fullt" ? "<b>Fullt:</b> Alle plassene er tatt. Grensen står som «maks» i fanen «Innstillinger» i regnearket."
     : pa ? "<b>" + (S.status === "apen" ? "Åpen nå" : "Åpner med en gang du lagrer") + "</b>" + (frist ? ", til og med " + fd(frist) : "") + "." + (senere ? " Datoen " + fd(apner) + " brukes ikke." : "")
     : senere ? "<b>Åpner av seg selv " + fd(apner) + ".</b> Ingen kan melde seg på før det. Fjern datoen hvis den ikke skal åpne."
     : S.status === "apen" ? "<b>Stenger med en gang du lagrer.</b>" : "<b>Ikke åpen.</b> Velg en dato, eller slå på bryteren.";
@@ -449,6 +455,7 @@ window.AFK_A = {
   render() {
     const e = S.ev;
     for (const k of Object.keys(FELT)) fill(k, k === "site" ? [...FELT.site.map(f => e[f]), ...GEN.map(f => S.tx[f] || "")] : FELT[k].map(f => f === "open" ? bryterPa(e) : e[f]));
+    $("arkiv-info").textContent = S.versjon >= 8 ? "Sikkerhetskopier av regnearket. De legges i papirkurven av seg selv etter 30 dager." : "Sikkerhetskopier av regnearket. Ingenting her slettes av seg selv.";
     $("admin-link").value = siteUrl() + "#admin"; visKode();
     fill("texts", TXK.map(k => S.tx[k] || ""));
     $("s-vipps").readOnly = !erRed();
@@ -467,7 +474,7 @@ window.AFK_A = {
     lanSist = JSON.stringify(S.lan);
   }
 };
-$("logout").addEventListener("click", () => { lastet = false; $("admin-kode").value = ""; for (const g of Object.values(G)) g.saved = null; });
+addEventListener("afk-ut", () => { for (const g of Object.values(G)) g.saved = null; });
 // Påskeegget (docs/spill.js) hentes bare for den som er logget inn
 function hentSpill() { if (hentSpill.gjort) return; hentSpill.gjort = true; const s = document.createElement("script"); s.src = "spill.js"; document.head.append(s); }
 })();

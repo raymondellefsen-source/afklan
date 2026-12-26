@@ -2,6 +2,8 @@
 <html lang="no">
 <head>
 <meta charset="utf-8">
+<!-- Bare siden selv kan kjøre kode, og den kan bare snakke med Apps Script. Skript må derfor ligge i egne filer -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AFK LAN – påmelding</title>
 <meta name="description" content="Påmelding til AFK LAN: gaming, turneringer og god stemning hele helgen.">
@@ -25,9 +27,7 @@
 <meta name="apple-mobile-web-app-title" content="AFK LAN" id="app-navn">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#0c0808">
-<script>// Appen har ingen adresselinje. Legges siden til fra #admin, åpner den derfor i admin
-(() => { const velg = () => { const a = location.hash === "#admin"; document.getElementById("app-manifest").href = a ? "admin.webmanifest" : "app.webmanifest"; document.getElementById("app-navn").content = a ? "LAN admin" : "AFK LAN"; }; addEventListener("hashchange", velg); velg(); })();</script>
-<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script src="start.js"></script>
 </head>
 <body class="laster">
 <div class="testbar hide" id="testbar" role="note"><span><b>Testside.</b> Alt her er eksempler. Den ekte siden endres ikke, og påmeldinger her teller ikke.</span>
@@ -257,7 +257,7 @@
         <label class="chk"><input type="checkbox" id="r-vask"><span>Jeg blir med å rydde og vaske søndag før jeg drar</span></label>
         <p class="err" id="r-err" role="alert"></p>
         <button class="red block" type="submit" id="r-btn">Gå videre til betaling</button>
-        <p class="privacy"><b>Personvern:</b> Vi lagrer navn, om du er under eller over 18, mobilnummer, foresatt (for under 18) og det du skriver om allergier. Det brukes bare til å gjennomføre LANet, og bare LAN-Masters ser det. På deltakerlista vises bare fornavn og forbokstaven i etternavnet. Telefonnumre, foresatte og allergier slettes når LANet avsluttes. Navnet huskes også på denne enheten, så du finner Vipps-lenken igjen.</p>
+        <p class="privacy"><b>Personvern:</b> Vi lagrer navn, om du er under eller over 18, mobilnummer, foresatt (for under 18) og det du skriver om allergier. Det brukes bare til å gjennomføre LANet, og bare LAN-Masters ser det. På deltakerlista vises bare fornavn og forbokstaven i etternavnet. Telefonnumre, foresatte og allergier slettes når LANet avsluttes. <span id="pv-kopi"></span> Navnet huskes også på denne enheten, så du finner Vipps-lenken igjen.</p>
       </form>
     </div>
     <div id="reg-done" class="card done hide">
@@ -506,7 +506,7 @@
       <div class="panel">
         <h3>Dette skjer</h3>
         <ol class="how">
-          <li><span>Det tas en sikkerhetskopi av regnearket.</span></li>
+          <li><span>Det tas en sikkerhetskopi av regnearket. Den har fortsatt telefonnumre, foresatte og allergier.</span></li>
           <li><span>LANet flyttes til «Tidligere LAN» med antall deltakere, og program, pris og sjekkliste lagres under Erfaringer.</span></li>
           <li><span>Deltakerlista flyttes til fanen «Arkiv» i regnearket, uten telefonnumre, foresatte og allergier.</span></li>
           <li><span>Påmeldingen stenges, og turneringer og premier tømmes. Så legger du inn neste LAN.</span></li>
@@ -577,11 +577,11 @@
     </div>
 
     <div id="t-kopi" class="hide">
-      <div class="page-head"><h3>Arkiv</h3><p>Sikkerhetskopier av regnearket. Ingenting her slettes av seg selv.</p></div>
+      <div class="page-head"><h3>Arkiv</h3><p id="arkiv-info"></p></div>
       <p data-seen="redaktor"><b>Bare du som redaktør</b> ser denne fanen.</p>
       <div class="panel">
         <h3>Sikkerhetskopier</h3>
-        <p class="muted">Kopiene har navn, telefonnumre, foresatte og allergier fra da de ble tatt. Slett dem når du ikke trenger dem lenger. En slettet kopi ligger 30 dager i papirkurven i Drive.</p>
+        <p class="muted">Kopiene har navn, telefonnumre, foresatte og allergier fra da de ble tatt. Trenger du en lenger, laster du den ned fra Drive. Slett dem gjerne før. En slettet kopi ligger 30 dager i papirkurven i Drive.</p>
         <ul class="files" id="kopier"></ul>
       </div>
       <p class="muted">Tidligere LAN sletter du under <button type="button" class="sm" id="til-lan">Alle LAN</button></p>

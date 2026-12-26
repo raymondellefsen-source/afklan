@@ -22,12 +22,12 @@ const KOLONNER = ['ID', 'Registrert', 'Navn', 'Alder', 'Mobil', 'Utstyr', 'Fores
   'Foresatt mobil', 'Info', 'Betalt', 'Vask godkjent', 'Kommentar', 'Møtt'];
 const TZ = 'Europe/Oslo';
 // Nettsiden sier fra i admin når denne er lavere enn den trenger (SERVER i docs/app.js). Øk begge når nettsiden trenger ny kode her.
-const VERSJON = 7;
+const VERSJON = 8;
 
 function doGet(e) {
   const a = (e && e.parameter && e.parameter.a) || 'public';
   try {
-    if (a === 'public') return svar(offentlig());
+    if (a === 'public') return svar(offentligMedLager());
     return svar({ feil: 'Ukjent handling' });
   } catch (err) {
     return svar({ feil: String(err.message || err) });
@@ -44,12 +44,12 @@ function doPost(e) {
   try {
     // Uten kode
     if (b.a === 'register') return svar(registrer(b.data || {}));
-    if (b.a === 'besok') return svar(tellBesok(b.ny === true));
+    if (b.a === 'besok') { ryddKopier(); return svar(tellBesok(b.ny === true)); }
     // Resten krever admin-koden eller redaktørkoden. Redaktøren kan alt en admin kan.
-    const rolle = sjekkKode(b.kode);
+    const rolle = sjekkKode(b.kode, b.enhet);
     if (BARE_REDAKTOR.includes(b.a)) krevRedaktor(rolle);
     switch (b.a) {
-      case 'admin': return svar(adminData(rolle));
+      case 'admin': ryddKopier(); return svar(adminData(rolle));
       case 'update': return svar(oppdater(b.id, b.felt, b.verdi));
       case 'deltaker': return svar(endreDeltaker(b.id, b.data || {}));
       case 'delete': return svar(slett(b.id));
@@ -60,10 +60,10 @@ function doPost(e) {
       case 'avslutt': return svar(avsluttLan());
       case 'adminRegister': return svar(registrer(b.data || {}, true));
       case 'backup': return svar({ ok: true, navn: sikkerhetskopi().navn });
-      case 'dataGet': return svar({ ok: true, verdi: lesData(b.key) });
+      case 'dataGet': return svar(hentData(b.key));
       case 'dataSet':
         if (b.key === 'tekster') krevRedaktor(rolle);
-        return svar(skrivData(b.key, b.verdi));
+        return svar(skrivData(b.key, b.verdi, b.rev));
       case 'spill': return svar(lagreSpill(b));
       // Bare redaktøren
       case 'spillOversikt': return svar({ ok: true, spillere: lesSpill().map(({ rad, id, ...p }) => p) });
@@ -76,9 +76,13 @@ function doPost(e) {
     }
   } catch (err) {
     return svar({ feil: String(err.message || err) });
+  } finally {
+    if (b && !ENDRER_IKKE.includes(b.a)) tomLager();
   }
 }
 
+// Alt annet kan endre det alle ser, så da hentes det på nytt
+const ENDRER_IKKE = ['besok', 'admin', 'dataGet', 'spill', 'spillOversikt', 'kopier', 'kopiSlett', 'backup', 'besokTall'];
 const BARE_REDAKTOR = ['koder', 'kopier', 'kopiSlett', 'slettPrivat', 'besokTall', 'spillOversikt'];
 // Innstillinger bare redaktøren kan endre
 const REDAKTOR_FELT = ['vipps', 'kontaktepost', 'gruppe'];
@@ -90,6 +94,28 @@ function krevRedaktor(rolle) {
 function svar(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj))
     .setMimeType(ContentService.MimeType.JSON);
+}
+
+/**
+ * Kjører fn mens ingen andre skriver i regnearket. Uten låsen kan en rad bli slettet mellom at den er funnet og skrevet til.
+ * Kan brukes inni seg selv: bare den ytterste slipper låsen.
+ */
+let lasDybde = 0;
+function medLas(fn, vent) {
+  if (lasDybde) return fn();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(vent || 15000);
+  lasDybde++;
+  try {
+    return fn();
+  } finally {
+    try { SpreadsheetApp.flush(); } finally { lasDybde--; lock.releaseLock(); }
+  }
+}
+
+/** ID-er begynner med en bokstav. Ellers kan regnearket gjøre f.eks. «12345e67» om til et tall. */
+function nyId() {
+  return 'i' + Utilities.getUuid().slice(0, 8);
 }
 
 /* ---------- Innstillinger ---------- */
@@ -149,24 +175,26 @@ function offentligeInnstillinger() {
 }
 
 function lagreInnstillinger(ny, rolle) {
-  if (rolle !== 'redaktor' && REDAKTOR_FELT.some(k => k in ny)) krevRedaktor(rolle);
-  const s = ark(ARK_INNSTILLINGER);
-  const rader = s.getDataRange().getValues();
-  const tillatt = ['navn', 'sted', 'fra', 'til', 'frist', 'apner', 'maks', 'pris', 'dep', 'vipps', 'open', 'agenda', 'pakkeliste',
-    'info', 'kontaktnavn', 'kontakttlf', 'kontaktepost', 'gruppe', 'ansvarlige'];
-  tillatt.forEach(k => {
-    if (!(k in ny)) return;
-    let v = ny[k];
-    if (k === 'open') v = v ? 'JA' : 'NEI';
-    else if (['maks', 'pris', 'dep'].includes(k)) v = Number(v) || 0;
-    else if (k === 'agenda' || k === 'pakkeliste') v = rens(v, 3000);
-    else if (k === 'info') v = rens(v, 600);
-    else if (k === 'kontakttlf') v = rensTlf(v);
-    else v = rens(v, 300);
-    if (['fra', 'til', 'frist', 'apner'].includes(k)) v = v ? "'" + v : ''; // hold datoer som tekst
-    settInnstilling(s, rader, k, v);
+  return medLas(() => {
+    if (rolle !== 'redaktor' && REDAKTOR_FELT.some(k => k in ny)) krevRedaktor(rolle);
+    const s = ark(ARK_INNSTILLINGER);
+    const rader = s.getDataRange().getValues();
+    const tillatt = ['navn', 'sted', 'fra', 'til', 'frist', 'apner', 'maks', 'pris', 'dep', 'vipps', 'open', 'agenda', 'pakkeliste',
+      'info', 'kontaktnavn', 'kontakttlf', 'kontaktepost', 'gruppe', 'ansvarlige'];
+    tillatt.forEach(k => {
+      if (!(k in ny)) return;
+      let v = ny[k];
+      if (k === 'open') v = v ? 'JA' : 'NEI';
+      else if (['maks', 'pris', 'dep'].includes(k)) v = Number(v) || 0;
+      else if (k === 'agenda' || k === 'pakkeliste') v = rens(v, 3000);
+      else if (k === 'info') v = rens(v, 600);
+      else if (k === 'kontakttlf') v = rensTlf(v);
+      else v = rens(v, 300);
+      if (['fra', 'til', 'frist', 'apner'].includes(k)) v = v ? "'" + v : ''; // hold datoer som tekst
+      settInnstilling(s, rader, k, v);
   });
   return { ok: true, ev: adminInnstillinger() };
+  });
 }
 
 function settInnstilling(s, rader, k, v, forklaring) {
@@ -228,6 +256,21 @@ function status(ev, antall) {
   return 'apen';
 }
 
+const LAGER = 'offentlig';
+
+/** Det åpne svaret mellomlagres i 30 sekunder, så siden er rask når mange åpner den samtidig. Endringer fra nettsiden tømmer lageret. */
+function offentligMedLager() {
+  const cache = CacheService.getScriptCache(), t = cache.get(LAGER);
+  if (t) return Object.assign(JSON.parse(t), { naa: Date.now() });
+  const ut = offentlig();
+  try { cache.put(LAGER, JSON.stringify(ut), 30); } catch (e) { /* for stort til å mellomlagres */ }
+  return ut;
+}
+
+function tomLager() {
+  try { CacheService.getScriptCache().remove(LAGER); } catch (e) { /* går ut av seg selv etter 30 sekunder */ }
+}
+
 function offentlig() {
   sikreRedaktorkode();
   const liste = lesDeltakere();
@@ -241,7 +284,7 @@ function offentlig() {
     lan: lesLan().filter(l => !planer[l.id] || !planer[l.id].skjult),
     tekster: lesData('tekster') || {},
     turneringer: (lesData('turneringer') || []).filter(t => t && t.publisert),
-    premier: offentligePremier(),
+    premier: offentligePremier(liste),
     naa: Date.now(),
     antall: liste.length,
     deltakere: liste.map(p => ({ navn: kortNavn(p.navn) }))
@@ -267,6 +310,24 @@ function tlfNokkel(v) {
   return t.length === 10 && t.startsWith('47') ? t.slice(2) : t;
 }
 
+/** 8 siffer, eller + og landkode. Samme regel som tlfOk() i docs/app.js. */
+function tlfOk(v) {
+  const t = String(v == null ? '' : v).replace(/[\s().-]/g, '').replace(/^00/, '+');
+  return /^(\+47)?\d{8}$/.test(t) || /^\+(?!47)\d{8,15}$/.test(t);
+}
+
+// Grenser mot spam. Høye nok til at et helt LAN kan melde seg på med en gang det åpner.
+const MAKS_PER_TI_MIN = 40, MAKS_PER_NUMMER = 6, MAKS_UTEN_GRENSE = 200;
+
+/** Stopper masseutfylling av skjemaet. Kalles med låsen på. */
+function sjekkSpam(ev, liste, tlf) {
+  if (!ev.maks && liste.length >= MAKS_UTEN_GRENSE) throw new Error('Påmeldingen tar ikke imot flere nå. Ta kontakt med LAN-Masters.');
+  if (liste.filter(p => tlfNokkel(p.tlf) === tlfNokkel(tlf)).length >= MAKS_PER_NUMMER) throw new Error('Mange er allerede påmeldt med dette nummeret. Ta kontakt med LAN-Masters.');
+  const cache = CacheService.getScriptCache(), k = 'pameldt' + Math.floor(Date.now() / 6e5), n = Number(cache.get(k) || 0);
+  if (n >= MAKS_PER_TI_MIN) throw new Error('Det er veldig mange som melder seg på akkurat nå. Prøv igjen om ti minutter.');
+  cache.put(k, String(n + 1), 700);
+}
+
 /** Kolonnen «Møtt» kom til senere enn de andre, så overskriften legges inn første gang den trengs. */
 function mottKolonne(s) {
   const nr = KOLONNER.length;
@@ -277,7 +338,8 @@ function mottKolonne(s) {
 }
 
 function registrer(d, admin) {
-  if (d.nettside) return { ok: true }; // honningkrukke mot spam-roboter
+  // Honningkrukke mot spam-roboter. Et menneske som har fått feltet fylt ut av nettleseren, må få vite at det ikke gikk.
+  if (d.nettside) throw new Error('Påmeldingen ble stoppet av spamfilteret. Last siden på nytt og prøv igjen.');
   const ev = lesInnstillinger();
   const st = status(ev, lesDeltakere().length);
   if (!admin && st === 'snart') throw new Error('Påmeldingen har ikke åpnet ennå.');
@@ -288,25 +350,23 @@ function registrer(d, admin) {
   const fnavn = u18 ? rens(d.fnavn, 80) : '', ftlf = u18 ? rensTlf(d.ftlf) : '';
   if (!navn || !tlf || !alder) throw new Error('Fyll ut navn, mobilnummer og alder.');
   if (u18 && (!fnavn || !ftlf)) throw new Error('Under 18 år: fyll ut navn og mobil til en foresatt.');
+  if (!admin && (!tlfOk(d.tlf) || (u18 && !tlfOk(d.ftlf)))) throw new Error('Mobilnummeret må ha 8 siffer. Utenlandske numre må begynne med + og landkoden.');
   if (!admin && (!d.camp || !d.regler || !d.vask)) throw new Error('Du må krysse av for alle tre punktene.');
 
-  const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
-  try {
+  return medLas(() => {
     const liste = lesDeltakere();
     if (!admin && ev.maks && liste.length >= ev.maks) throw new Error('LANet er dessverre fullt.');
     const finnes = liste.some(p => p.navn.toLowerCase() === navn.toLowerCase() && tlfNokkel(p.tlf) === tlfNokkel(tlf));
     if (finnes) throw new Error('Du er allerede påmeldt.');
-    const id = Utilities.getUuid().slice(0, 8);
+    if (!admin) sjekkSpam(ev, liste, tlf);
+    const id = nyId();
     const s = ark(ARK_DELTAKERE);
     s.appendRow([id, new Date(), navn, alder, tlf, rens(d.utstyr, 30), fnavn, ftlf,
       rens(d.info, 500), !!(admin && d.betalt), false, '', false]);
     s.getRange(s.getLastRow(), 10, 1, 2).insertCheckboxes();
     s.getRange(s.getLastRow(), mottKolonne(s)).insertCheckboxes();
     return { ok: true, id: id, navn: navn };
-  } finally {
-    lock.releaseLock();
-  }
+  }, 15000);
 }
 
 /* ---------- Admin ---------- */
@@ -314,52 +374,64 @@ function registrer(d, admin) {
 /**
  * Det finnes to koder i fanen «Innstillinger»: admin_kode (LAN-Masters) og redaktor_kode (bare redaktøren).
  * Svarer med rollen koden gir, eller stopper.
+ * Feil forsøk telles. Enheter som har vært logget inn før, har sin egen teller, så ingen kan stenge LAN-Masters ute ved å gjette.
  */
-function sjekkKode(kode) {
-  const cache = CacheService.getScriptCache();
-  const feil = Number(cache.get('feilkoder') || 0);
+function sjekkKode(kode, enhet) {
   sikreRedaktorkode();
-  const ev = lesInnstillinger();
-  const k = String(kode || '');
-  // En lang redaktørkode virker alltid, så ingen kan stenge redaktøren ute ved å gjette. Den er for lang til å gjettes.
-  if (k && k === ev._redaktor && k !== ev._kode && k.length >= 12) return 'redaktor';
-  if (feil >= 60) throw new Error('For mange feil forsøk. Prøv igjen om 10 minutter.');
-  if (k && k === ev._redaktor && k !== ev._kode) return 'redaktor';
-  if (k && k === ev._kode) return 'admin';
-  cache.put('feilkoder', String(feil + 1), 600);
+  const cache = CacheService.getScriptCache(), ev = lesInnstillinger(), k = String(kode || '');
+  const id = /^[a-z0-9]{16,40}$/.test(String(enhet || '')) ? String(enhet) : '';
+  const kjent = !!id && lesEnheter().includes(id);
+  const teller = kjent ? 'feil-' + id : 'feilkoder', maks = kjent ? 20 : 60;
+  const rolle = !k ? '' : k === ev._redaktor && k !== ev._kode ? 'redaktor' : k === ev._kode ? 'admin' : '';
+  // En tilfeldig redaktørkode er for lang til å gjettes og virker alltid. En selvvalgt kode kan være lett å gjette, så den må være minst 20 tegn.
+  const sterk = rolle === 'redaktor' && (/^r[0-9a-f]{11}$/.test(k) || k.length >= 20);
+  if (!sterk && Number(cache.get(teller) || 0) >= maks) throw new Error('For mange feil forsøk. Prøv igjen om 10 minutter.');
+  if (rolle) {
+    if (id && !kjent) huskEnhet(id);
+    return rolle;
+  }
+  medLas(() => cache.put(teller, String(Number(cache.get(teller) || 0) + 1), 600));
   throw new Error('Feil kode.');
+}
+
+/** Tilfeldige ID-er fra nettleserne som har logget inn. Ingenting om hvem de tilhører. */
+function lesEnheter() {
+  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('enheter') || '[]'); } catch (e) { return []; }
+}
+
+function huskEnhet(id) {
+  medLas(() => PropertiesService.getScriptProperties().setProperty('enheter', JSON.stringify(lesEnheter().filter(x => x !== id).concat(id).slice(-60))));
 }
 
 /** Lager en tilfeldig redaktørkode første gang. Den står bare i regnearket. */
 function sikreRedaktorkode() {
   if (lesInnstillinger()._redaktor) return;
-  const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
-  try {
+  return medLas(() => {
     if (lesInnstillinger()._redaktor) return;
     const s = ark(ARK_INNSTILLINGER);
     settInnstilling(s, s.getDataRange().getValues(), 'redaktor_kode', 'r' + Utilities.getUuid().replace(/-/g, '').slice(0, 11),
       'Koden til redaktøren. Gir tilgang til alt. Ikke del den.');
-  } finally {
-    lock.releaseLock();
-  }
+  }, 15000);
 }
 
 /** Bytter én eller begge kodene. Tomt felt = behold den som er. */
 function byttKoder(admin, redaktor) {
-  const ev = lesInnstillinger();
-  const ny = v => String(v == null ? '' : v).trim();
-  const a = ny(admin), r = ny(redaktor);
-  if (!a && !r) throw new Error('Skriv inn en ny kode.');
-  [a, r].filter(Boolean).forEach(k => {
-    if (!/^[A-Za-z0-9ÆØÅæøå!?._-]{6,40}$/.test(k) || /^[-.]/.test(k)) throw new Error('Koden må ha 6–40 tegn, bare bokstaver, tall og ! ? . _ -');
+  return medLas(() => {
+    const ev = lesInnstillinger();
+    const ny = v => String(v == null ? '' : v).trim();
+    const a = ny(admin), r = ny(redaktor);
+    if (!a && !r) throw new Error('Skriv inn en ny kode.');
+    [a, r].filter(Boolean).forEach(k => {
+      if (!/^[A-Za-z0-9ÆØÅæøå!?._-]{6,40}$/.test(k) || /^[-.]/.test(k)) throw new Error('Koden må ha 6–40 tegn, bare bokstaver, tall og ! ? . _ -');
   });
   if ((a || ev._kode) === (r || ev._redaktor)) throw new Error('Admin-koden og redaktørkoden må være forskjellige.');
   const s = ark(ARK_INNSTILLINGER);
   const rader = s.getDataRange().getValues();
   if (a) settInnstilling(s, rader, 'admin_kode', "'" + a);
   if (r) settInnstilling(s, rader, 'redaktor_kode', "'" + r);
+  PropertiesService.getScriptProperties().deleteProperty('enheter'); // de som bare kan den gamle koden, er ikke lenger kjent
   return { ok: true };
+  });
 }
 
 function adminData(rolle) {
@@ -430,39 +502,41 @@ function lagrePlan(id, plan) {
 
 function lagreLan(l, rolle) {
   if (!String(l.navn || '').trim()) throw new Error('LANet må ha et navn.');
-  const s = lanArk();
-  let id = l.id && String(l.id);
-  const plan = l.status === 'kommende' ? l.plan : null;
-  if (id) {
-    const f = lesLan().find(x => x.id === id);
-    if (!f) throw new Error('Fant ikke LANet.');
-    // Ellers kunne en admin gjort et tidligere LAN om til kommende og slettet det
-    if (f.status === 'tidligere' && l.status === 'kommende') krevRedaktor(rolle);
-    lagrePlan(id, plan);
-    s.getRange(f.rad, 1, 1, LAN_KOL.length).setValues([lanRad(l, id)]);
-  } else {
-    id = Utilities.getUuid().slice(0, 8);
-    lagrePlan(id, plan); // planen først, så et skjult LAN aldri vises på forsiden
-    s.appendRow(lanRad(l, id));
-  }
-  return { ok: true, lan: lanMedPlan() };
+  return medLas(() => {
+    const s = lanArk();
+    let id = l.id && String(l.id);
+    const plan = l.status === 'kommende' ? l.plan : null;
+    if (id) {
+      const f = lesLan().find(x => x.id === id);
+      if (!f) throw new Error('Fant ikke LANet.');
+      // Ellers kunne en admin gjort et tidligere LAN om til kommende og slettet det
+      if (f.status === 'tidligere' && l.status === 'kommende') krevRedaktor(rolle);
+      lagrePlan(id, plan);
+      s.getRange(f.rad, 1, 1, LAN_KOL.length).setValues([lanRad(l, id)]);
+    } else {
+      id = nyId();
+      lagrePlan(id, plan); // planen først, så et skjult LAN aldri vises på forsiden
+      s.appendRow(lanRad(l, id));
+    }
+    return { ok: true, lan: lanMedPlan() };
+  });
 }
 
 /** Et LAN som har vært, kan bare redaktøren slette. */
 function slettLan(id, rolle) {
-  const f = lesLan().find(x => x.id === String(id));
-  if (!f) throw new Error('Fant ikke LANet.');
-  if (f.status === 'tidligere') krevRedaktor(rolle);
-  lanArk().deleteRow(f.rad);
-  lagrePlan(f.id, null);
-  return { ok: true, lan: lanMedPlan() };
+  return medLas(() => {
+    const f = lesLan().find(x => x.id === String(id));
+    if (!f) throw new Error('Fant ikke LANet.');
+    if (f.status === 'tidligere') krevRedaktor(rolle);
+    lanArk().deleteRow(f.rad);
+    lagrePlan(f.id, null);
+    return { ok: true, lan: lanMedPlan() };
+  });
 }
 
 /** Gjør et kommende LAN til «Neste LAN», med alt som er lagt inn i planen. */
 function startLan(id) {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try {
+  return medLas(() => {
     const f = lanMedPlan().find(x => x.id === String(id) && x.status === 'kommende');
     if (!f) throw new Error('Fant ikke LANet.');
     if (!f.fra) throw new Error('Legg inn datoen først.');
@@ -479,7 +553,7 @@ function startLan(id) {
       p.premier.split(/\r?\n/).map(x => x.trim()).filter(Boolean).slice(0, 60).forEach(x => {
         const m = x.match(/^(\d{1,2})\s+(.+)$/);
         for (let i = 0; i < Math.min(20, m ? Number(m[1]) || 1 : 1); i++) {
-          liste.push({ id: Utilities.getUuid().slice(0, 8), navn: (m ? m[2] : x).slice(0, 60), kilde: 'hjul', vinner: '', vist: true });
+          liste.push({ id: nyId(), navn: (m ? m[2] : x).slice(0, 60), kilde: 'hjul', vinner: '', vist: true });
         }
       });
       skrivData('premier', Object.assign({ trekning: null, melding: '' }, pr, { liste: liste }));
@@ -487,9 +561,7 @@ function startLan(id) {
     lanArk().deleteRow(f.rad);
     lagrePlan(f.id, null);
     return { ok: true };
-  } finally {
-    lock.releaseLock();
-  }
+  }, 20000);
 }
 
 /* ---------- Bordoppsett og turneringer (JSON i fanen «Data») ---------- */
@@ -503,37 +575,58 @@ function dataArk() {
   return s;
 }
 
-function lesData(key) {
+function lesRad(key) {
   if (!DATA_NOKLER.includes(key)) throw new Error('Ukjent nøkkel');
-  const rader = dataArk().getDataRange().getValues();
-  const r = rader.find(x => x[0] === key);
-  if (!r || !r[1]) return null;
-  try { return JSON.parse(r[1]); } catch (e) { return null; }
+  const r = dataArk().getDataRange().getValues().find(x => x[0] === key);
+  return r && r[1] ? String(r[1]) : '';
 }
 
-function skrivData(key, verdi) {
+function lesData(key) {
+  const t = lesRad(key);
+  if (!t) return null;
+  try { return JSON.parse(t); } catch (e) { return null; }
+}
+
+/** Fingeravtrykk av det som er lagret, så skrivData() ser om noen andre har lagret i mellomtiden. */
+function revAv(tekst) {
+  let h = 5381;
+  for (let i = 0; i < tekst.length; i++) h = (h * 33 ^ tekst.charCodeAt(i)) >>> 0;
+  return tekst.length + '-' + h;
+}
+
+function hentData(key) {
+  const t = lesRad(key);
+  let verdi = null;
+  try { verdi = t ? JSON.parse(t) : null; } catch (e) { /* ødelagt JSON leses som tomt */ }
+  return { ok: true, verdi: verdi, rev: revAv(t) };
+}
+
+/** Sendes «rev» med og den ikke stemmer, lagres ingenting. Da svarer den med det som ligger der, så nettsiden kan slå sammen endringene. */
+function skrivData(key, verdi, rev) {
   if (!DATA_NOKLER.includes(key)) throw new Error('Ukjent nøkkel');
   if (key === 'premier' && verdi && verdi.trekning && verdi.trekning.ny) { verdi.trekning.tid = Date.now(); delete verdi.trekning.ny; }
   const json = JSON.stringify(verdi == null ? null : verdi);
   if (json.length > 45000) throw new Error('For mye data til å lagre (maks ca. 45 000 tegn).');
-  const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
-  try {
+  return medLas(() => {
+    if (rev != null) {
+      const naa = hentData(key);
+      if (naa.rev !== rev) return { ok: true, konflikt: true, verdi: naa.verdi, rev: naa.rev };
+    }
     const s = dataArk();
-    const rader = s.getDataRange().getValues();
-    const i = rader.findIndex(x => x[0] === key);
+    const i = s.getDataRange().getValues().findIndex(x => x[0] === key);
     if (i >= 0) s.getRange(i + 1, 2, 1, 2).setValues([[json, new Date()]]);
     else s.appendRow([key, json, new Date()]);
-  } finally {
-    lock.releaseLock();
-  }
-  return { ok: true };
+    return { ok: true, rev: revAv(json) };
+  });
 }
 
 /** Premier og storskjerm: bare vinnere som er vist, og siste trekning med korte navn. */
-function offentligePremier() {
+function offentligePremier(deltakere) {
   const p = lesData('premier') || {};
-  const liste = (p.liste || []).filter(x => x && x.vist && x.vinner).map(x => ({ navn: x.navn, vinner: kortNavn(String(x.vinner)) }));
+  // Vinnere fra turneringer kan være lag, og «Team Rocket» skal ikke bli «Team R.». Er det en påmeldt, forkortes navnet uansett.
+  const fulle = new Set(deltakere.map(d => d.navn));
+  const vinner = x => String(x.kilde || '').startsWith('t:') && !fulle.has(String(x.vinner)) ? String(x.vinner) : kortNavn(String(x.vinner));
+  const liste = (p.liste || []).filter(x => x && x.vist && x.vinner).map(x => ({ navn: x.navn, vinner: vinner(x) }));
   const t = p.trekning;
   const trekning = t && t.id ? { id: t.id, premie: t.premie || '', tid: t.tid || 0, vinner: kortNavn(String(t.vinner || '')), widx: Number(t.widx) || 0,
     kandidater: (t.kandidater || []).slice(0, 80).map(n => kortNavn(String(n))) } : null;
@@ -565,6 +658,23 @@ function lesKopier() {
   return ut.sort((a, b) => b.tid - a.tid);
 }
 
+const KOPI_DAGER = 30;
+
+/**
+ * Kopiene har telefonnumre, foresatte og allergier. Derfor legges de i papirkurven etter 30 dager, og Drive sletter dem for godt 30 dager senere.
+ * Gjelder bare kopier nettsiden har laget. Kjøres høyst én gang om dagen, når noen åpner siden.
+ */
+function ryddKopier() {
+  try {
+    const p = PropertiesService.getScriptProperties();
+    if (p.getProperty('ryddet') === idag()) return;
+    p.setProperty('ryddet', idag());
+    const grense = Date.now() - KOPI_DAGER * 864e5, start = SpreadsheetApp.getActive().getName() + ' – ';
+    lesKopier().filter(k => k.tid < grense && k.navn.startsWith(start) && /\d{4}-\d{2}-\d{2} \d{2}\.\d{2}$/.test(k.navn))
+      .forEach(k => DriveApp.getFileById(k.id).setTrashed(true));
+  } catch (e) { console.error(e); } // skal aldri stoppe siden
+}
+
 /** Legger en kopi i papirkurven i Drive. Bare filer i mappen «Sikkerhetskopier». */
 function slettKopi(id) {
   if (!lesKopier().some(k => k.id === String(id))) throw new Error('Fant ikke kopien.');
@@ -576,10 +686,12 @@ function slettKopi(id) {
 function slettPrivat() {
   const ev = lesInnstillinger();
   if (!ev.fra || (ev.til || ev.fra) >= idag()) throw new Error('LANet er ikke over ennå.');
-  const s = ark(ARK_DELTAKERE);
-  lesDeltakere().forEach(p => {
-    s.getRange(p.rad, 7, 1, 3).setValues([['', '', '']]);
-    s.getRange(p.rad, 12).setValue('');
+  medLas(() => {
+    const s = ark(ARK_DELTAKERE);
+    lesDeltakere().forEach(p => {
+      s.getRange(p.rad, 7, 1, 3).setValues([['', '', '']]);
+      s.getRange(p.rad, 12).setValue('');
+    });
   });
   return { ok: true };
 }
@@ -609,10 +721,8 @@ function lagreSpill(b) {
   const id = String(b.id || ''), navn = String(b.navn || '').replace(/[\u0000-\u001f]/g, ' ').replace(/^[\s']+/, '').trim().slice(0, 20);
   if (!/^s[a-z0-9]{8,24}$/.test(id) || !navn) throw new Error('Spillernavnet mangler.');
   const tall = (v, maks) => Math.max(0, Math.min(maks, Math.floor(Number(v)) || 0));
-  const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
   let alle;
-  try {
+  medLas(() => {
     const s = spillArk();
     alle = lesSpill();
     let p = alle.find(x => x.id === id);
@@ -629,9 +739,7 @@ function lagreSpill(b) {
     if (p.steg === 6 && !p.kom) p.kom = p.sist;
     // Apostrofen gjør at navnet alltid lagres som tekst, aldri som formel eller dato
     s.getRange(p.rad, 1, 1, SPILL_KOL.length).setValues([["'" + navn, p.steg, SPILL_STEG[p.steg], p.kom ? new Date(p.kom) : '', p.best, p.nett, new Date(p.sist), id]]);
-  } finally {
-    lock.releaseLock();
-  }
+  }, 10000);
   if (alle.find(x => x.id === id).steg < 6) return { ok: true };
   return { ok: true, toppliste: alle.filter(p => p.steg === 6 && p.best).sort((x, y) => y.best - x.best || x.kom - y.kom).map(p => ({ navn: p.navn, best: p.best, nett: p.nett, meg: p.id === id })) };
 }
@@ -661,15 +769,13 @@ function tellBesok(ny) {
  * uten telefonnumre, foresatte og allergier, tømmer «Deltakere» og stenger påmeldingen.
  */
 function avsluttLan() {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try {
+  return medLas(() => {
     const ev = lesInnstillinger();
     const liste = lesDeltakere();
     // Et nytt forsøk etter en avslutning som gikk bra, skal ikke legge LANet inn en gang til
     if (!ev.fra && !liste.length) throw new Error('Det er ikke noe LAN å avslutte. Det kan være avsluttet allerede.');
     sikkerhetskopi();
-    const lanId = Utilities.getUuid().slice(0, 8);
+    const lanId = nyId();
     lagreErfaring(lanId, ev, liste);
     lanArk().appendRow(lanRad({ status: 'tidligere', navn: ev.navn, fra: ev.fra, til: ev.til, sted: ev.sted, deltakere: liste.length }, lanId));
     const ss = SpreadsheetApp.getActive();
@@ -691,9 +797,7 @@ function avsluttLan() {
     const sjekk = lesData('sjekkliste');
     if (Array.isArray(sjekk)) skrivData('sjekkliste', sjekk.map(x => ({ t: x.t, ok: false })));
     return { ok: true, arkivert: liste.length };
-  } finally {
-    lock.releaseLock();
-  }
+  }, 20000);
 }
 
 /** Husker hvordan LANet var, til fanen Erfaringer. Aldri navn på deltakere eller vinnere. */
@@ -727,9 +831,11 @@ function oppdater(id, felt, verdi) {
   const kol = { betalt: 10, vask: 11, kommentar: 12, mott: 13 }[felt];
   if (!kol) throw new Error('Ukjent felt');
   const v = felt === 'kommentar' ? rens(verdi, 300) : !!verdi;
-  const s = ark(ARK_DELTAKERE);
-  if (felt === 'mott') mottKolonne(s);
-  s.getRange(finnRad(id), kol).setValue(v);
+  medLas(() => {
+    const s = ark(ARK_DELTAKERE);
+    if (felt === 'mott') mottKolonne(s);
+    s.getRange(finnRad(id), kol).setValue(v);
+  });
   return { ok: true };
 }
 
@@ -738,19 +844,17 @@ function endreDeltaker(id, d) {
   const alder = tilAlder(d.alder), u18 = alder === 'Under 18';
   const navn = rens(d.navn, 80), tlf = rensTlf(d.tlf);
   if (!navn || !tlf || !alder) throw new Error('Fyll ut navn, mobilnummer og alder.');
-  const s = ark(ARK_DELTAKERE), rad = finnRad(id);
-  s.getRange(rad, 3, 1, 7).setValues([[navn, alder, tlf, rens(d.utstyr, 30), u18 ? rens(d.fnavn, 80) : '', u18 ? rensTlf(d.ftlf) : '', rens(d.info, 500)]]);
-  s.getRange(rad, 12).setValue(rens(d.kommentar, 300));
+  medLas(() => {
+    const s = ark(ARK_DELTAKERE), rad = finnRad(id);
+    s.getRange(rad, 3, 1, 7).setValues([[navn, alder, tlf, rens(d.utstyr, 30), u18 ? rens(d.fnavn, 80) : '', u18 ? rensTlf(d.ftlf) : '', rens(d.info, 500)]]);
+    s.getRange(rad, 12).setValue(rens(d.kommentar, 300));
+  });
   return { ok: true };
 }
 
 function slett(id) {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
-  try {
+  medLas(() => {
     ark(ARK_DELTAKERE).deleteRow(finnRad(id));
-  } finally {
-    lock.releaseLock();
-  }
+  }, 15000);
   return { ok: true };
 }
