@@ -404,6 +404,11 @@ footer b{color:var(--ink);font-weight:600}
 /* ---------- Admin ---------- */
 .admin-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
 .admin-top h2{margin:0}
+/* Samme lilla striper som linjen øverst på testsiden (.testbar), så de to hører sammen */
+.til-test{flex:1 0 100%;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;padding:14px 18px;border:1px solid #8b6be0;border-radius:14px;background:repeating-linear-gradient(-45deg,#3b1d73 0 14px,#452488 14px 28px);color:#fff;font-size:15px;line-height:1.45;text-decoration:none}
+.til-test>span:first-child{flex:1 1 260px}.til-test b{display:block;font-size:17px}
+.til-test .btn{background:#fff;border-color:#fff;color:#3b1d73}.til-test:hover{border-color:#fff}.til-test:hover .btn{background:#ece5ff}
+@media(max-width:600px){.til-test .btn{width:100%}}
 .admin-nav{position:sticky;top:0;z-index:9;display:flex;align-items:flex-end;gap:4px;margin:14px calc(50% - 50vw) 20px;padding:8px max(16px,calc(50vw - 50%));background:oklch(14% .01 20/.95);backdrop-filter:blur(8px);border-block:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
 .admin-nav::-webkit-scrollbar{display:none}
 .admin-nav button{flex:none;min-height:40px;padding:0 13px;border:0;border-radius:10px;background:transparent;color:var(--mut);font-size:15px;white-space:nowrap}
