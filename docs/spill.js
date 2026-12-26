@@ -25,7 +25,7 @@ function vindu(klasse, navn, html, vedLukk) {
 
 /* ---------- Lappene ---------- */
 const LAPPER = [
-  ["42 4F 52 44", "Neste kabel ligger der."], // BORD i ASCII (hex): fanen Bordoppsett
+  ["0x42 0x4F 0x52 0x44", "For en datamaskin er dette et helt vanlig ord. Neste kabel ligger der."], // BORD i ASCII (hex): fanen Bordoppsett
   ["Neste kabel ligger der gamle LAN gir XP.", "Og husk: WASD er ikke bare til å gå med."], // fanen Erfaringer
   ["Du sitter i bilen og holder inne W. Hva gir du?", "Svaret skal ikke skrives her. Tastene du trenger, har alle sett, men ingen har prøvd å trykke på dem."] // GASS på tastene på forsiden
 ];
@@ -71,6 +71,8 @@ document.addEventListener("click", e => {
   if (!S.adm) return;
   const g = e.target.closest?.("#home-top .wall g"); if (g?.querySelector(TEKST)) trykk(bokstav(g));
 });
+// Uten dette setter noen nettlesere en skrivestrek på tasten
+document.addEventListener("mousedown", e => { if (S.adm && e.target.closest?.("#home-top .wall g")) e.preventDefault(); });
 addEventListener("keydown", e => {
   if (!S.adm || lukk || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1 || !$("modal").classList.contains("hide")) return;
   if (e.target.closest?.("input,textarea,select,[contenteditable]")) return;
