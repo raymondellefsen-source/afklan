@@ -3,10 +3,10 @@
 (() => {
 const { S, $, copy, toast } = window.AFK;
 const ORD = "GASS", LAGER = "afk-spill";
-const UTGAVE = 2; // øk når løypa endres, så alle må lete på nytt. Rekorden beholdes
-let husk = { lapper: [], lost: false, best: 0, lyd: false };
+const UTGAVE = 3; // øk når løypa endres, så alle må lete på nytt. Rekorden beholdes
+let husk = { lapper: [], fram: [], lost: false, best: 0, lyd: false };
 try { husk = { ...husk, ...JSON.parse(localStorage.getItem(LAGER)) }; } catch {}
-if (husk.utgave !== UTGAVE) Object.assign(husk, { utgave: UTGAVE, lapper: [], lost: false });
+if (husk.utgave !== UTGAVE) Object.assign(husk, { utgave: UTGAVE, lapper: [], fram: [], lost: false });
 const lagre = () => { try { localStorage.setItem(LAGER, JSON.stringify(husk)); } catch {} };
 const rolig = matchMedia("(prefers-reduced-motion:reduce)");
 
@@ -25,8 +25,8 @@ function vindu(klasse, navn, html, vedLukk) {
 
 /* ---------- Lappene ---------- */
 const LAPPER = [
-  ["0x42 0x4F 0x52 0x44", "For en datamaskin er dette et helt vanlig ord. Neste kabel ligger der."], // BORD i ASCII (hex): fanen Bordoppsett
-  ["Neste kabel ligger der gamle LAN gir XP.", "Og husk: WASD er ikke bare til å gå med."], // fanen Erfaringer
+  ["0x42 0x4F 0x52 0x44", "For en datamaskin er dette et helt vanlig ord. Der ligger neste kabel, men under gulvet. Den kommer frem med starten på en gammel juksekode: ↑ ↑ ↓ ↓ Ingen piltaster? Pluss er også oppover."], // BORD i ASCII (hex): fanen Bordoppsett, og zoom + + – –
+  ["Neste kabel voktes av en boss, der gamle LAN gir XP.", "Bossen er helt øverst og ser ut som en vanlig tittel. Slå til den gir seg."], // fanen Erfaringer: trykk fem ganger på overskriften
   ["Du sitter i bilen og holder inne W. Hva gir du?", "Svaret skal ikke skrives her. Tastene du trenger, har alle sett, men ingen har prøvd å trykke på dem."] // GASS på tastene på forsiden
 ];
 const KABEL = '<svg viewBox="0 0 132 40" aria-hidden="true"><path class="k-led" d="M0 27C24 27 22 11 44 12S66 30 88 21"/><path class="k-plugg" d="M86 12l22-7 6 17-22 8z"/><path class="k-pinner" d="M103 10l5-2M105 15l5-2M107 20l5-2"/></svg>';
@@ -43,13 +43,39 @@ function kabel(i, hvor) {
   hvor.append(b); return b;
 }
 const kabler = [$("t-neste"), $("t-bord"), $("t-erf")].map((n, i) => kabel(i, n));
+$("b-stage").after(kabler[1]); $("t-erf").querySelector(".page-head").after(kabler[2]);
 function visKabler() {
-  // Kabel 2 og 3 dukker først opp når lappen før er lest
-  kabler.forEach((b, i) => { b.setAttribute("aria-label", husk.lost && !i ? "Spill Kabelkaos" : "En løs kabel"); b.classList.toggle("hide", i > 0 && !husk.lapper.includes(i - 1)); });
+  // Kabel 2 og 3 dukker først opp når gåten på lappen før er løst, se frem()
+  kabler.forEach((b, i) => { b.setAttribute("aria-label", husk.lost && !i ? "Spill Kabelkaos" : "En løs kabel"); b.classList.toggle("hide", i > 0 && !husk.fram.includes(i)); });
   kabler[0].classList.toggle("koblet", husk.lost);
   kabler[0].innerHTML = KABEL + (husk.lost ? "<span>Spill Kabelkaos</span>" : "");
 }
 visKabler();
+
+/* ---------- Få frem kabel 2 og 3 ----------
+   Ingenting her endrer eller lagrer noe i bordoppsettet eller erfaringene. Zoom er bare visning, og overskriften gjør ellers ingenting. */
+const venter = i => !!S.adm && !lukk && husk.lapper.includes(i - 1) && !husk.fram.includes(i);
+function frem(i, tekst) {
+  husk.fram.push(i); lagre(); visKabler(); toast(tekst);
+  kabler[i].classList.add("kryper"); kabler[i].scrollIntoView({ block: "center", behavior: rolig.matches ? "auto" : "smooth" });
+}
+let kode = "";
+function juks(t) { if (!venter(1)) return; kode = (kode + t).slice(-4); if (kode === "++--") { kode = ""; frem(1, "Det rasler under gulvet …"); } }
+$("b-zoomin").addEventListener("click", () => juks("+")); $("b-zoomout").addEventListener("click", () => juks("-"));
+// Piltastene virker også, men ikke når et bord er valgt, for da flytter de bordet
+addEventListener("keydown", e => {
+  if (S.tab !== "bord" || e.repeat || e.target.closest?.("input,textarea,select") || document.querySelector("#b-svg .sel")) return;
+  if (e.key === "ArrowUp") juks("+"); else if (e.key === "ArrowDown") juks("-");
+});
+const boss = $("t-erf").querySelector(".page-head h3"), LIV = 5; let slag = 0;
+boss.addEventListener("mousedown", e => { if (venter(2)) e.preventDefault(); });
+boss.addEventListener("click", () => {
+  if (!venter(2)) return;
+  slag++; const p = document.createElement("span"); p.className = "boss-xp"; p.textContent = slag < LIV ? "+" + slag * 10 + " XP" : "Level up!";
+  boss.classList.remove("truffet"); void boss.offsetWidth; boss.classList.add("truffet");
+  boss.querySelector(".boss-xp")?.remove(); boss.append(p); setTimeout(() => p.remove(), 900);
+  if (slag === LIV) { slag = 0; frem(2, "Bossen er slått. Den mistet en kabel."); }
+});
 
 /* ---------- Tastene på forsiden ---------- */
 let skrevet = "";
