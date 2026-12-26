@@ -3,8 +3,10 @@
 (() => {
 const { S, $, copy, toast } = window.AFK;
 const ORD = "GASS", LAGER = "afk-spill";
+const UTGAVE = 2; // øk når løypa endres, så alle må lete på nytt. Rekorden beholdes
 let husk = { lapper: [], lost: false, best: 0, lyd: false };
 try { husk = { ...husk, ...JSON.parse(localStorage.getItem(LAGER)) }; } catch {}
+if (husk.utgave !== UTGAVE) Object.assign(husk, { utgave: UTGAVE, lapper: [], lost: false });
 const lagre = () => { try { localStorage.setItem(LAGER, JSON.stringify(husk)); } catch {} };
 const rolig = matchMedia("(prefers-reduced-motion:reduce)");
 
@@ -23,13 +25,13 @@ function vindu(klasse, navn, html, vedLukk) {
 
 /* ---------- Lappene ---------- */
 const LAPPER = [
-  ["Tastene på bildet øverst på forsiden sitter løst. Trykk på fire av dem i riktig rekkefølge, så starter det noe.", "Neste løse kabel ligger der alle får hver sin plass."],
-  ["Ordet er det du gir når laget ligger under og det er siste runde.", "Den siste kabelen ligger der dere skriver hva dere aldri skal gjøre igjen."],
-  ["Ordet begynner på G. Den siste tasten må trykkes to ganger.", "Flere kabler er det ikke. Lykke til!"]
+  ["42 4F 52 44", "Neste kabel ligger der."], // BORD i ASCII (hex): fanen Bordoppsett
+  ["Neste kabel ligger der gamle LAN gir XP.", "Og husk: WASD er ikke bare til å gå med."], // fanen Erfaringer
+  ["Du sitter i bilen og holder inne W. Hva gir du?", "Svaret skal ikke skrives her. Tastene du trenger, har alle sett, men ingen har prøvd å trykke på dem."] // GASS på tastene på forsiden
 ];
 const KABEL = '<svg viewBox="0 0 132 40" aria-hidden="true"><path class="k-led" d="M0 27C24 27 22 11 44 12S66 30 88 21"/><path class="k-plugg" d="M86 12l22-7 6 17-22 8z"/><path class="k-pinner" d="M103 10l5-2M105 15l5-2M107 20l5-2"/></svg>';
 function visLapp(i) {
-  if (!husk.lapper.includes(i)) { husk.lapper.push(i); lagre(); }
+  if (!husk.lapper.includes(i)) { husk.lapper.push(i); lagre(); visKabler(); }
   const v = vindu("lapp-v", "Lapp " + (i + 1) + " av 3", '<div class="lapp"><p class="lapp-nr">Lapp ' + (i + 1) + " av 3</p><p><b>" + LAPPER[i][0] + "</b></p><p>" + LAPPER[i][1] + "</p>" +
     '<p class="lapp-funnet">Du har funnet ' + husk.lapper.length + ' av 3 lapper.</p><button type="button" class="sm" data-lukk>Lukk</button></div>');
   v.addEventListener("click", e => { if (e.target === v) lukk?.(); });
@@ -42,7 +44,8 @@ function kabel(i, hvor) {
 }
 const kabler = [$("t-neste"), $("t-bord"), $("t-erf")].map((n, i) => kabel(i, n));
 function visKabler() {
-  kabler.forEach((b, i) => b.setAttribute("aria-label", husk.lost && !i ? "Spill Kabelkaos" : "En løs kabel"));
+  // Kabel 2 og 3 dukker først opp når lappen før er lest
+  kabler.forEach((b, i) => { b.setAttribute("aria-label", husk.lost && !i ? "Spill Kabelkaos" : "En løs kabel"); b.classList.toggle("hide", i > 0 && !husk.lapper.includes(i - 1)); });
   kabler[0].classList.toggle("koblet", husk.lost);
   kabler[0].innerHTML = KABEL + (husk.lost ? "<span>Spill Kabelkaos</span>" : "");
 }
@@ -57,7 +60,7 @@ function trykk(b) {
   if (!ORD.startsWith(skrevet + b)) skrevet = "";
   if (ORD.startsWith(skrevet + b)) skrevet += b;
   for (const g of taster()) {
-    g.classList.toggle("tast-lys", skrevet.includes(bokstav(g)));
+    g.classList.toggle("tast-lys", skrevet === ORD && ORD.includes(bokstav(g))); // lyser først når hele ordet er riktig
     if (bokstav(g) === b) { g.classList.add("tast-ned"); setTimeout(() => g.classList.remove("tast-ned"), 130); }
   }
   if (skrevet !== ORD) return;

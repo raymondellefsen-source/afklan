@@ -549,8 +549,9 @@ body.laster :is(#v-lan,#v-pamelding,#v-deltakere,#v-turneringer){display:none}
 #h-card .betal{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
 
 /* ---------- Påskeegget for admins (spill.js) ---------- */
-.los-kabel{display:flex;width:max-content;min-height:44px;margin:26px 0 0;padding:0;border:0;background:none;color:var(--mut);font-size:14px;opacity:.6}
-.los-kabel:hover,.los-kabel:focus-visible,.los-kabel.koblet{opacity:1}
+.los-kabel{display:flex;width:max-content;min-height:44px;margin:26px 0 0;padding:0;border:0;background:none;color:var(--mut);font-size:14px;opacity:.45}
+#t-neste>.los-kabel:not(.koblet){margin-left:auto;opacity:.3}#t-neste>.los-kabel:not(.koblet) svg{width:64px}
+.los-kabel.los-kabel:is(:hover,:focus-visible,.koblet){opacity:1}
 .los-kabel svg{width:112px;height:auto;overflow:visible}
 .k-led{fill:none;stroke:oklch(42% .13 27);stroke-width:5;stroke-linecap:round}.k-plugg{fill:oklch(74% .02 20)}.k-pinner{fill:none;stroke:oklch(60% .1 80);stroke-width:2}
 .koblet .k-led{stroke:var(--red2)}
