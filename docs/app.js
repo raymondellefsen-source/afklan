@@ -376,7 +376,7 @@ function renderAdmin() {
   const gr = document.querySelector('.nav-group:has([data-t="' + S.tab + '"])')?.className.match(/ng-(\w+)/)[1] || "neste";
   if (gr !== "neste") sistFane[gr] = S.tab;
   document.querySelectorAll(".nav-group").forEach(n => n.classList.toggle("vis", n.classList.contains("ng-" + gr)));
-  document.querySelectorAll(".nav-valg button").forEach(b => { b.classList.toggle("on", b.dataset.g === gr); b.setAttribute("aria-pressed", b.dataset.g === gr); });
+  document.querySelectorAll(".nav-valg button").forEach(b => { b.classList.toggle("on", b.dataset.g === gr); b.setAttribute(b.dataset.g === "neste" ? "aria-pressed" : "aria-expanded", b.dataset.g === gr); });
   document.querySelectorAll(".admin-nav [data-t]").forEach(b => { b.classList.toggle("on", b.dataset.t === S.tab); b.setAttribute("aria-pressed", b.dataset.t === S.tab); });
   $("a-role").textContent = S.versjon < SERVER ? "" : erRed() ? "Redaktør" : "LAN-Masters";
   FANER.forEach(t => $("t-" + t).classList.toggle("hide", t !== S.tab));
