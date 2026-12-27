@@ -219,7 +219,6 @@ document.querySelectorAll("[data-seen]").forEach(n => {
   if (n.tagName === "P") n.innerHTML = seenTag(k, n.innerHTML);
   else n.insertAdjacentHTML("afterbegin", seenTag(k, "<b>" + SEEN[k][0] + "</b> " + n.dataset.where));
 });
-$("seen-key").insertAdjacentHTML("beforeend", Object.keys(SEEN).map(k => seenTag(k, "<b>" + SEEN[k][0] + "</b>")).join("") + "<span>Uten merke: bare admin</span>");
 $("s-pakkeliste").placeholder = "Tomt = standardlista:\n" + PACK.join("\n");
 
 /* ---------- Påmeldinger som er gjort på denne enheten ----------
@@ -374,7 +373,11 @@ function renderAdmin() {
   if (!erRed() && ["side","tilg","kopi"].includes(S.tab)) S.tab = "neste";
   $("a-login").classList.toggle("hide", !!A); $("a-panel").classList.toggle("hide", !A);
   if (!A) return;
-  document.querySelectorAll(".admin-nav button").forEach(b => { b.classList.toggle("on", b.dataset.t === S.tab); b.setAttribute("aria-pressed", b.dataset.t === S.tab); });
+  const gr = document.querySelector('.nav-group:has([data-t="' + S.tab + '"])')?.className.match(/ng-(\w+)/)[1] || "neste";
+  if (gr !== "neste") sistFane[gr] = S.tab;
+  document.querySelectorAll(".nav-group").forEach(n => n.classList.toggle("vis", n.classList.contains("ng-" + gr)));
+  document.querySelectorAll(".nav-valg button").forEach(b => { b.classList.toggle("on", b.dataset.g === gr); b.setAttribute("aria-pressed", b.dataset.g === gr); });
+  document.querySelectorAll(".admin-nav [data-t]").forEach(b => { b.classList.toggle("on", b.dataset.t === S.tab); b.setAttribute("aria-pressed", b.dataset.t === S.tab); });
   $("a-role").textContent = S.versjon < SERVER ? "" : erRed() ? "Redaktør" : "LAN-Masters";
   FANER.forEach(t => $("t-" + t).classList.toggle("hide", t !== S.tab));
   const P = A.deltakere, e = S.ev, b = P.filter(p => p.betalt).length;
@@ -404,8 +407,8 @@ function render() { $("pv-kopi").textContent = S.versjon >= 8 ? "Da tas det en s
 function apply(j) { if (j.tekster) S.tx = j.tekster; if (j.turneringer) S.tur = j.turneringer; if (j.premier) S.prem = j.premier; if (!S.adm || j.versjon) S.versjon = j.versjon || 0; if (j.naa) S.skew = j.naa - Date.now(); if (j.ev) S.ev = j.ev; if (j.lan && !(S.adm && j.naa)) S.lan = j.lan; if (S.adm && j.naa && j.ev) S.ev.ansvarlige = S.adm.ev.ansvarlige; if (j.deltakere && !j.ok) S.pub = j.deltakere; if (j.antall != null) S.antall = j.antall; S.status = S.ev ? calcStatus(S.ev, S.antall) : "stengt"; S.loaded = true; }
 
 // Den som er logget inn, ser forsiden øverst på adminsiden, og en linje tilbake til admin på deltakersidene. Andre ser ingen av delene.
-let side = "", forside = true;
-try { forside = localStorage.getItem("afk-forside") !== "skjul"; } catch {}
+let side = "", forside = false;
+try { forside = localStorage.getItem("afk-forside") === "vis"; } catch {}
 function visning() {
   const inne = !!S.adm, admin = side === "admin";
   $("adm-bar").classList.toggle("hide", !inne || admin || side === "skjerm");
@@ -414,12 +417,10 @@ function visning() {
   $("bar-t").textContent = liste ? "Fullt navn, betaling, mobil, foresatte og allergier ser bare admin." : "Bare admin ser denne linjen.";
   $("bar-a").textContent = liste ? "Se alt i admin" : "Til admin";
   $("siste").classList.toggle("hide", !(+$("siste").dataset.haster >= 2) || S.done || !["hjem", "lan", "info", "deltakere"].includes(side) || phase() !== "kommer");
-  for (const i of ["pub-mark", "adm-mark"]) $(i).classList.toggle("hide", !inne || !admin);
+  for (const i of ["pub-mark", "adm-mark"]) $(i).classList.toggle("hide", !inne || !admin || !forside);
+  $("vis-forside").classList.toggle("hide", forside);
   $("v-hjem").classList.toggle("hide", !(side === "hjem" || inne && admin && forside));
   $("v-hjem").classList.toggle("i-admin", inne && admin);
-  $("pub-hint").textContent = forside ? "Slik ser forsiden ut for alle som åpner nettsiden. Admindelen ligger under." : "Forsiden er skjult her. Deltakerne ser den som vanlig.";
-  $("pub-vis").textContent = forside ? "Skjul forsiden" : "Vis forsiden"; $("pub-vis").setAttribute("aria-expanded", forside);
-  $("pub-ned").classList.toggle("hide", !forside);
 }
 function view() {
   const v = location.hash.slice(1) || "hjem";
@@ -506,9 +507,17 @@ $("logout").addEventListener("click", async () => {
   if (!dispatchEvent(new Event("beforeunload", { cancelable: true })) && !await ask("Logge ut uten å lagre?", "Noe du har endret, er ikke lagret ennå. Det forsvinner når du logger ut.")) return;
   glemKode(); S.kode = ""; dispatchEvent(new Event("afk-ut")); location.reload();
 });
-document.querySelector(".admin-nav").addEventListener("click", x => { const t = x.target.closest("[data-t]")?.dataset.t; if (t) { S.tab = t; renderAdmin(); x.target.closest("[data-t]").scrollIntoView({ block: "nearest", inline: "nearest" }); } });
+document.querySelector(".admin-nav").addEventListener("click", x => { const t = x.target.closest("[data-t]")?.dataset.t; if (t) { S.tab = t; renderAdmin(); const n = document.querySelector(".admin-cols"); if (n.getBoundingClientRect().top < 0) n.scrollIntoView(); } });
+// Mobil: gruppen åpner fanen som sist var i bruk der, ellers den første
+const sistFane = {};
+document.querySelector(".nav-valg").addEventListener("click", e => {
+  const g = e.target.dataset.g; if (!g) return;
+  document.querySelector('.admin-nav [data-t="' + (g === "neste" ? "neste" : sistFane[g] || document.querySelector(".nav-group.ng-" + g + " [data-t]").dataset.t) + '"]').click();
+});
 $("bar-a").addEventListener("click", () => { if (side === "deltakere") { S.tab = "del"; renderAdmin(); setTimeout(() => document.querySelector(".admin-nav").scrollIntoView(), 80); } });
-$("pub-vis").addEventListener("click", () => { forside = !forside; try { localStorage.setItem("afk-forside", forside ? "vis" : "skjul"); } catch {} visning(); });
+const visForside = vis => { forside = vis; try { localStorage.setItem("afk-forside", vis ? "vis" : "skjul"); } catch {} visning(); scrollTo(0, 0); };
+$("pub-vis").addEventListener("click", () => { visForside(false); $("vis-forside").focus({ preventScroll: true }); });
+$("vis-forside").addEventListener("click", () => { visForside(true); $("pub-vis").focus({ preventScroll: true }); });
 $("pub-ned").addEventListener("click", () => $("v-admin").scrollIntoView({ behavior: "smooth" }));
 $("a-sok").addEventListener("input", renderAdmin);
 $("a-rows").addEventListener("change", async x => {

@@ -503,7 +503,6 @@ table.money .sum td{font-weight:800;border:0;font-size:16px}
   .poster li{border:solid #8f0a12;border-width:.6mm .6mm 1.8mm;border-radius:3mm;background:#c8161d;color:#fff;padding:2mm 5mm;font-size:14pt;font-weight:600}
   #print-area .poster .poster-adr{font-size:15pt;font-weight:600;overflow-wrap:anywhere}
 }
-@media(min-width:1000px){.admin-nav{flex-wrap:wrap;gap:8px 4px;position:static}}
 
 /* Meldinger til Telegram */
 .meld>summary>span:first-child{display:grid;gap:2px;flex:1;min-width:0}.meld>summary b{font-weight:600}.meld>summary small{color:var(--mut);font-weight:400;font-size:14px}
@@ -527,7 +526,44 @@ body.tvmode .adm-bar,body.tvmode .siste{display:none!important}
 .seen:not(p)>.seen-tag{margin-bottom:14px}.seen>.seen-tag svg{margin-top:4px}.seen>.seen-tag{line-height:1.6}
 .seen-tag b{display:inline-block;padding:2px 10px;border-radius:99px;background:var(--seen);color:#140d0e;font-weight:700}
 .seen-tag a{color:inherit}
-.panel.seen-alle{background:color-mix(in oklab,var(--card),#15803d 9%);border-top-color:#15803d80;border-right-color:#15803d80;border-bottom-color:#15803d80}
+
+/* Admin: ryddigere oppsett. PC har menyen til venstre, mobil har grupper øverst og fanene i valgt gruppe under */
+.seen{border-left:1px solid var(--line)}.seen.seen-skjerm,.seen.seen-redaktor{border-left-style:solid}
+p.seen{border:0;padding:0;margin:0 0 16px}
+.seen-tag{color:var(--mut)}.seen-tag svg{display:none}
+.seen-tag b{margin-right:4px;padding:1px 9px;background:color-mix(in oklab,var(--card),var(--seen) 20%);color:var(--seen);font-size:13px}
+.seen-key{color:var(--mut);font-size:14px}
+.admin-top{margin-bottom:16px}
+.admin-nav{position:static;margin:0;padding:0;border:0;overflow:visible}
+.del-boks{padding:0}
+.del-boks>summary{display:flex;align-items:center;gap:4px 12px;padding:16px 20px;cursor:pointer;list-style:none;border-radius:inherit}
+.del-boks>summary::-webkit-details-marker{display:none}
+.del-boks>summary h3{flex:1;margin:0}.del-boks>summary span{color:var(--mut);font-size:14px;text-align:right;overflow-wrap:anywhere}.del-boks>summary .tom{color:var(--warn)}
+.del-boks>summary::after{content:"";flex:none;width:9px;height:9px;margin:0 4px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg)}.del-boks[open]>summary::after{transform:rotate(-135deg)}
+.del-boks>summary:hover{background:var(--soft)}
+.del-boks>:not(summary){margin-inline:20px}.del-boks>:last-child{margin-bottom:20px!important}.del-boks>p.muted{margin-top:0}
+#settings{gap:12px}#settings .panel{margin-bottom:0}
+@media(min-width:1000px){
+  .nav-valg{display:none}
+  .admin-cols{display:grid;grid-template-columns:216px minmax(0,1fr);gap:32px;align-items:start;padding-top:20px;border-top:1px solid var(--line)}
+  .admin-nav{position:sticky;top:16px;flex-direction:column;align-items:stretch;gap:8px;max-height:calc(100vh - 32px);overflow-y:auto}
+  .admin-nav .now-tab,.admin-nav .now-tab:hover{margin:0;align-self:auto}
+  .nav-group{width:auto;flex-direction:column;flex-wrap:nowrap;gap:4px}
+  .nav-group>span{flex:none;width:auto}
+  .admin-nav .nav-group button{justify-content:flex-start;min-height:34px;font-size:14.5px}
+}
+@media(max-width:999px){
+  .admin-nav,.admin-cols{display:contents}
+  .nav-valg{position:sticky;top:0;z-index:9;display:grid;grid-template-columns:repeat(5,auto);gap:5px;margin:0 calc(50% - 50vw);padding:8px max(12px,calc(50vw - 50%));background:var(--bg);border-block:1px solid var(--line)}
+  .nav-valg button{--g:150;--c:.11;position:relative;min-height:44px;padding:0 4px;border:1px solid oklch(56% calc(var(--c)*.75) var(--g));border-radius:10px;background:oklch(31% calc(var(--c)*.5) var(--g));color:oklch(95% .012 var(--g));font-size:14.5px}
+  .nav-valg .ng-for{--g:27;--c:.17}.nav-valg .ng-under{--g:68;--c:.11}.nav-valg .ng-etter{--g:345;--c:.11}.nav-valg .ng-gen{--g:35;--c:.022}
+  .nav-valg button.on{background:oklch(50% var(--c) var(--g));border-color:oklch(82% calc(var(--c)*.6) var(--g));color:#fff}
+  .admin-nav:has(.ng-for .has-unsaved) [data-g=for]::after,.admin-nav:has(.ng-under .has-unsaved) [data-g=under]::after,.admin-nav:has(.ng-etter .has-unsaved) [data-g=etter]::after,.admin-nav:has(.ng-gen .has-unsaved) [data-g=gen]::after,.admin-nav:has(.now-tab.has-unsaved) [data-g=neste]::after{content:"●"/"ikke lagret";position:absolute;right:5px;top:3px;color:var(--warn);font-size:10px;line-height:1}
+  .admin-nav .now-tab,.nav-group:not(.vis),.nav-group>span{display:none}
+  .nav-group{width:auto;margin-top:10px;padding:6px}
+  .admin-nav .nav-group button{flex:1 1 auto;min-height:42px}
+  .admin-main{margin-top:18px}
+}
 
 /* Deltakertabellen: én linje per påmeldt, og detaljer under når navnet er trykket på */
 .delt-panel{padding:4px 12px}
