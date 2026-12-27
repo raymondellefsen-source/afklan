@@ -5,7 +5,7 @@ const API = TEST ? "" : (window.AFK_API_URL || "").trim();
 const KODE = TEST ? "afk-test-kode" : "afk-kode"; // egen nøkkel, så den ekte koden aldri brukes på testsiden
 const DEMO = !API;
 const SERVER = 4; // VERSJON i apps-script/Code.gs som nettsiden trenger
-const NYESTE = 7; // VERSJON i Code.gs med alt nettsiden kan bruke. Testsiden og demomodus later som de har den
+const NYESTE = 8; // VERSJON i Code.gs med alt nettsiden kan bruke. Testsiden og demomodus later som de har den
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const S = { tur: [], ev: null, status: "stengt", lan: [], pub: [], antall: 0, adm: null, kode: "", tab: "neste", filter: "alle", done: false, loaded: false, versjon: 0, tx: {}, rolle: "" };
@@ -42,6 +42,7 @@ function calcStatus(ev, antall) {
   if (!ev.open || ev.fra && d > (ev.til || ev.fra)) return "stengt";
   if (ev.apner && d < ev.apner) return "snart";
   if (ev.frist && d > ev.frist) return "stengt";
+  if (ev.maks && antall >= ev.maks) return "fullt";
   return "apen";
 }
 function statusInfo() {
@@ -55,6 +56,7 @@ function statusInfo() {
     const title = haster === 3 ? "Siste dag for påmelding!" : n === 1 ? "Påmeldingen stenger i morgen" : haster ? "Bare " + n + " dager til fristen" : "Påmeldingen er åpen";
     return { st, haster, title, text: when, target: e.frist ? at(e.frist, 1) : null, tlabel: "Påmeldingen stenger om" };
   }
+  if (st === "fullt") return { st, title: "LANet er fullt", text: "Alle plassene er tatt. Ta kontakt med " + (lanKontakt().navn || genKontakt().navn || "LAN-Masters") + " hvis du lurer på noe." };
   if (st === "snart") return { st, title: "Påmeldingen åpner " + fd(e.apner), text: "", target: at(e.apner), tlabel: "Påmeldingen åpner om" };
   if (e.fra && today() > (e.til || e.fra)) return { st, title: "Påmeldingen er stengt", text: "LANet er over. Neste LAN kommer her på siden." };
   // Slått av, men har ikke vært åpen: si når den åpner. «Stengt» er bare for når fristen er ute, eller admin har stengt den underveis.
@@ -77,7 +79,8 @@ let demoP = [["Ola Nordmann",16,"Kari Nordmann",1],["Sara Hansen",15,"Per Hansen
 const kort = n => { const d = n.split(/\s+/).filter(Boolean); return d.length < 2 ? (d[0]||"") : d[0]+" "+d[d.length-1][0]+"." };
 function demoPrem() {
   const p = demoData.premier || {}, t = p.trekning;
-  return { liste: (p.liste || []).filter(x => x.vist && x.vinner).map(x => ({ navn: x.navn, vinner: kort(x.vinner) })), melding: p.melding || "",
+  const lag = x => x.kilde?.startsWith("t:") && !demoP.some(d => d.navn === x.vinner); // som offentligePremier() i Code.gs
+  return { liste: (p.liste || []).filter(x => x.vist && x.vinner).map(x => ({ navn: x.navn, vinner: lag(x) ? x.vinner : kort(x.vinner) })), melding: p.melding || "",
     trekning: t ? { id: t.id, premie: t.premie, tid: t.tid, widx: t.widx, vinner: kort(t.vinner), kandidater: t.kandidater.map(kort) } : null };
 }
 // Testsiden: les før og skriv etter hvert kall, så storskjermen i en annen fane følger med
@@ -149,8 +152,17 @@ async function api(a, body) {
   const j = await kall(a, body?.ev ? { ...body, ev: samleInfo(body.ev) } : body);
   return j.ev ? { ...j, ev: delInfo(j.ev) } : j;
 }
+// En tilfeldig ID for denne nettleseren. Har den vært logget inn før, kan ingen stenge den ute ved å gjette koder (sjekkKode() i Code.gs).
+let enhet = "";
+function minEnhet() {
+  if (enhet) return enhet;
+  try { enhet = localStorage.getItem("afk-enhet") || ""; } catch {}
+  if (!enhet) { enhet = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, "0")).join(""); try { localStorage.setItem("afk-enhet", enhet); } catch {} }
+  return enhet;
+}
 async function kall(a, body) {
   if (DEMO) { const j = await demo(a, body || {}); if (TEST) lagreTest(); return j; }
+  if (body?.kode) body = { ...body, enhet: minEnhet() };
   let j;
   // Uten nett gir nettleseren en feil på engelsk, og Google svarer av og til med en feilside i stedet for data
   try {
@@ -271,7 +283,7 @@ function renderEv() {
   const ag = parseAgenda(e.agenda);
   $("n-agenda-wrap").classList.toggle("hide", !ag.length);
   $("agenda").innerHTML = ag.map(([d,l]) => '<div class="card"><h3>' + esc(d) + '</h3><div class="t">' + l.map(([t,x]) => "<b>" + esc(t) + "</b><span>" + esc(x) + "</span>").join("") + "</div></div>").join("");
-  $("vipps-link").href = e.vipps;
+  if (/^https:/i.test(e.vipps || "")) $("vipps-link").href = e.vipps; else $("vipps-link").removeAttribute("href");
   // Statusindikatorer
   for (const [p, t] of [["h-pill","h-status"],["p-pill","p-status"]]) { pill(p, i.haster === 3 ? "siste" : i.haster || i.st === "venter" ? "snart" : i.st); $(t).textContent = i.title; }
   $("h-card").dataset.haster = $("p-kort").dataset.haster = i.haster || 0;
@@ -330,7 +342,7 @@ function renderContact() {
   // Sammen med infoen om LANet: kontakten for LANet, eller den generelle når LANet ikke har noen
   document.querySelectorAll(".sporsmal").forEach(n => { n.classList.toggle("hide", !hvem); n.querySelector(".kontakt").innerHTML = hvem; });
   // Er påmeldingen stengt, står kontakten der skjemaet ellers er, og ikke en gang til i kortet ved siden av
-  const stengt = statusInfo().st === "stengt" && phase() !== "ingen";
+  const stengt = ["stengt", "fullt"].includes(statusInfo().st) && phase() !== "ingen";
   if (stengt) $("p-kort").querySelector(".sporsmal").classList.add("hide");
   $("rc-kontakt").innerHTML = stengt ? hvem : "";
   const tg = S.ev?.telegram || "";
@@ -388,7 +400,7 @@ function renderAdmin() {
   $("l-rows").innerHTML = TL.length ? TL.sort((a,b) => sortKey(a) > sortKey(b) ? -1 : 1).map(l => "<tr><td><b>" + esc(l.navn) + "</b></td><td>" + esc(span(l.fra, l.til, l.periode)) + "</td><td>" + esc(l.sted) + "</td><td>" + esc(l.deltakere) + '</td><td><div class="actions"><button class="sm" data-ledit="' + esc(l.id) + '">Endre</button>' + (erRed() ? '<button class="sm" data-ldel="' + esc(l.id) + '">Slett</button>' : "") + '</div></td></tr>').join("") : '<tr><td colspan="5" class="muted">Ingen LAN lagt inn.</td></tr>';
   window.AFK_A?.render(); window.AFK_M?.render();
 }
-function render() { renderTexts(); renderEv(); renderContact(); renderLan(); renderList(); renderAdmin(); visning(); window.AFK_T?.renderPublic(); }
+function render() { $("pv-kopi").textContent = S.versjon >= 8 ? "Da tas det en sikkerhetskopi, som slettes av seg selv innen 60 dager." : "Da tas det en sikkerhetskopi, som ligger til redaktøren sletter den."; renderTexts(); renderEv(); renderContact(); renderLan(); renderList(); renderAdmin(); visning(); window.AFK_T?.renderPublic(); }
 function apply(j) { if (j.tekster) S.tx = j.tekster; if (j.turneringer) S.tur = j.turneringer; if (j.premier) S.prem = j.premier; if (!S.adm || j.versjon) S.versjon = j.versjon || 0; if (j.naa) S.skew = j.naa - Date.now(); if (j.ev) S.ev = j.ev; if (j.lan && !(S.adm && j.naa)) S.lan = j.lan; if (S.adm && j.naa && j.ev) S.ev.ansvarlige = S.adm.ev.ansvarlige; if (j.deltakere && !j.ok) S.pub = j.deltakere; if (j.antall != null) S.antall = j.antall; S.status = S.ev ? calcStatus(S.ev, S.antall) : "stengt"; S.loaded = true; }
 
 // Den som er logget inn, ser forsiden øverst på adminsiden, og en linje tilbake til admin på deltakersidene. Andre ser ingen av delene.
@@ -489,7 +501,11 @@ $("login").addEventListener("submit", async x => {
   try { await loadAdmin(); $("a-pin").value = ""; $("a-err").textContent = ""; huskKode(S.kode, $("a-husk").checked); }
   catch (err) { S.kode = ""; $("a-err").textContent = err.message; }
 });
-$("logout").addEventListener("click", () => { S.adm = null; S.kode = ""; glemKode(); render(); });
+// Siden lastes på nytt, så navn, telefonnumre og allergier ikke blir liggende skjult i den. «afk-ut» sier til de andre filene at ulagret kan glemmes.
+$("logout").addEventListener("click", async () => {
+  if (!dispatchEvent(new Event("beforeunload", { cancelable: true })) && !await ask("Logge ut uten å lagre?", "Noe du har endret, er ikke lagret ennå. Det forsvinner når du logger ut.")) return;
+  glemKode(); S.kode = ""; dispatchEvent(new Event("afk-ut")); location.reload();
+});
 document.querySelector(".admin-nav").addEventListener("click", x => { const t = x.target.closest("[data-t]")?.dataset.t; if (t) { S.tab = t; renderAdmin(); x.target.closest("[data-t]").scrollIntoView({ block: "nearest", inline: "nearest" }); } });
 $("bar-a").addEventListener("click", () => { if (side === "deltakere") { S.tab = "del"; renderAdmin(); setTimeout(() => document.querySelector(".admin-nav").scrollIntoView(), 80); } });
 $("pub-vis").addEventListener("click", () => { forside = !forside; try { localStorage.setItem("afk-forside", forside ? "vis" : "skjul"); } catch {} visning(); });
@@ -518,6 +534,9 @@ $("a-rows").addEventListener("click", x => {
   ask("Fjerne " + x.target.dataset.navn + "?", "Påmeldingen slettes fra regnearket.").then(async ok => { if (!ok) return; try { await api("delete", { kode:S.kode, id }); await loadAdmin(); toast("Fjernet"); } catch (err) { toast(err.message); } });
 });
 const copy = (t, msg, el) => navigator.clipboard?.writeText(t).then(() => { if (el) el.textContent = msg; toast(msg); }, () => toast("Nettleseren stoppet kopieringen."));
+// Det folk har skrevet selv, kan begynne med = og bli en formel når det åpnes i Excel eller limes inn i et regneark. Apostrofen gjør det til tekst.
+const trygg = v => { const s = String(v ?? ""); return /^[=+\-@\t\r]/.test(s) && !/^\+[\d ]+$/.test(s) ? "'" + s : s; };
+const celle = v => trygg(String(v ?? "").replace(/\s+/g, " ").trim());
 $("copy-tlf").addEventListener("click", () => copy(S.adm.deltakere.map(p => p.ftlf).filter(Boolean).join(", "), "Mobilnumrene er kopiert."));
 // Tidligere og kommende
 const LF = ["id","navn","status","fra","til","periode","sted","deltakere","notat"];
@@ -544,12 +563,12 @@ $("t-lan").addEventListener("click", x => {
 document.querySelector(".chips").addEventListener("click", x => { const f = x.target.dataset.f; if (f) { S.filter = f; renderAdmin(); } });
 $("refresh").addEventListener("click", async () => { try { await loadAdmin(); toast("Oppdatert"); } catch (err) { toast(err.message); } });
 $("export-csv").addEventListener("click", () => {
-  const q = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+  const q = v => '"' + trygg(v).replace(/"/g, '""') + '"';
   const csv = "\ufeff" + [["Navn","Alder","Mobil","Utstyr","Foresatt","Foresatt mobil","Info","Møtt","Betalt","Vasket","Registrert"], ...S.adm.deltakere.map(p => [p.navn,p.alder,p.tlf,p.utstyr,p.fnavn,p.ftlf,p.info,p.mott?"Ja":"Nei",p.betalt?"Ja":"Nei",p.vask?"Ja":"Nei",p.registrert])].map(r => r.map(q).join(";")).join("\r\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = "afk-lan-deltakere.csv"; document.body.appendChild(a); a.click(); a.remove();
 });
-$("copy-allergi").addEventListener("click", () => copy(S.adm.deltakere.filter(p => p.info).map(p => p.navn + ": " + p.info).join("\n") || "Ingen allergier.", "Kopiert"));
-$("copy-foresatte").addEventListener("click", () => copy(S.adm.deltakere.filter(p => p.fnavn || p.ftlf).map(p => p.fnavn + "\t" + p.ftlf + "\t" + p.navn).join("\n"), "Kopiert"));
+$("copy-allergi").addEventListener("click", () => copy(S.adm.deltakere.filter(p => p.info).map(p => celle(p.navn) + ": " + celle(p.info)).join("\n") || "Ingen allergier.", "Kopiert"));
+$("copy-foresatte").addEventListener("click", () => copy(S.adm.deltakere.filter(p => p.fnavn || p.ftlf).map(p => [p.fnavn, p.ftlf, p.navn].map(celle).join("\t")).join("\n"), "Kopiert"));
 $("copy-link").addEventListener("click", () => copy($("s-link").value, "Lenken er kopiert."));
 const togF = () => { $("r-foresatt").classList.toggle("hide", $("r-alder").value !== "Under 18"); $("m-foresatt").classList.toggle("hide", $("m-alder").value !== "Under 18"); };
 $("r-alder").addEventListener("change", togF); $("m-alder").addEventListener("change", togF); $("reg").addEventListener("reset", () => setTimeout(togF)); $("add").addEventListener("reset", () => setTimeout(togF)); togF();
@@ -571,7 +590,7 @@ $("backup").addEventListener("click", async x => {
 
 window.AFK_apply = j => { apply(j); render(); };
 const lastScript = src => new Promise((ok, feil) => { if (window.qrcode) return ok(); const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => feil(new Error("Fikk ikke hentet QR-koden. Prøv igjen.")); document.head.append(s); });
-window.AFK = { huskKode, kort, hvemKan, TG, erRed, lanKontakt, genKontakt, PACK, daysTo, TEKSTER, RULES, rules, sortKey, renderTexts, dateTile, lastScript, at, api, S, $, esc, toast, ask, copy, renderAdmin, parseAgenda, AG_STD, SERVER, DEMO, apply, render, loadAdmin, phase, today, span, range, fd };
+window.AFK = { celle, huskKode, kort, hvemKan, TG, erRed, lanKontakt, genKontakt, PACK, daysTo, TEKSTER, RULES, rules, sortKey, renderTexts, dateTile, lastScript, at, api, S, $, esc, toast, ask, copy, renderAdmin, parseAgenda, AG_STD, SERVER, DEMO, apply, render, loadAdmin, phase, today, span, range, fd };
 
 /* ---------- Oppstart ---------- */
 if (DEMO && !TEST) $("demo").classList.remove("hide");
