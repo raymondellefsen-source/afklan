@@ -376,7 +376,7 @@ function renderAdmin() {
   const gr = document.querySelector('.nav-group:has([data-t="' + S.tab + '"])')?.className.match(/ng-(\w+)/)[1] || "neste";
   if (gr !== "neste") sistFane[gr] = S.tab;
   document.querySelectorAll(".nav-group").forEach(n => n.classList.toggle("vis", n.classList.contains("ng-" + gr)));
-  document.querySelectorAll(".nav-valg button").forEach(b => { b.classList.toggle("on", b.dataset.g === gr); b.setAttribute(b.dataset.g === "neste" ? "aria-pressed" : "aria-expanded", b.dataset.g === gr); });
+  document.querySelectorAll(".nav-valg [data-g]").forEach(b => b.classList.toggle("on", b.dataset.g === gr)); svevVis("");
   document.querySelectorAll(".admin-nav [data-t]").forEach(b => { b.classList.toggle("on", b.dataset.t === S.tab); b.setAttribute("aria-pressed", b.dataset.t === S.tab); });
   $("a-role").textContent = S.versjon < SERVER ? "" : erRed() ? "Redaktør" : "LAN-Masters";
   FANER.forEach(t => $("t-" + t).classList.toggle("hide", t !== S.tab));
@@ -507,11 +507,32 @@ $("logout").addEventListener("click", async () => {
   if (!dispatchEvent(new Event("beforeunload", { cancelable: true })) && !await ask("Logge ut uten å lagre?", "Noe du har endret, er ikke lagret ennå. Det forsvinner når du logger ut.")) return;
   glemKode(); S.kode = ""; dispatchEvent(new Event("afk-ut")); location.reload();
 });
-document.querySelector(".admin-nav").addEventListener("click", x => { const t = x.target.closest("[data-t]")?.dataset.t; if (t) { S.tab = t; renderAdmin(); const n = document.querySelector(".admin-cols"); if (n.getBoundingClientRect().top < 0) n.scrollIntoView(); } });
+document.querySelector(".admin-nav").addEventListener("click", x => { const t = x.target.closest("[data-t]")?.dataset.t; if (t) { S.tab = t; const ned = nede(); renderAdmin(); if (ned) tilToppen(); } });
+// Mobil, lenger ned på siden: gruppene følger med, og et trykk viser fanene under raden uten å bytte side. Øverst ligger fanene fast.
+const navRad = document.querySelector(".nav-valg"), nede = () => $("nav-start").getBoundingClientRect().top < -8;
+let svev = "";
+function svevVis(g) {
+  svev = g; const n = $("nav-svev"), kilde = g && document.querySelector(".nav-group.ng-" + g);
+  n.className = g ? "ng-" + g : "hide";
+  n.innerHTML = g ? [...kilde.querySelectorAll("[data-t]")].map(b => '<button type="button" class="' + b.className + '" data-til="' + b.dataset.t + '">' + esc(b.textContent) + "</button>").join("") : "";
+  const apen = nede() ? g : document.querySelector(".nav-valg .on")?.dataset.g;
+  navRad.querySelectorAll('[data-g]:not([data-g="neste"])').forEach(b => b.setAttribute("aria-expanded", b.dataset.g === apen));
+}
+// Til starten av fanen. På mobil rett under raden, så fanene ikke tar plass igjen
+function tilToppen() {
+  const mobil = navRad.offsetHeight, n = mobil ? document.querySelector(".admin-main") : $("nav-start");
+  scrollTo(0, n.getBoundingClientRect().top + scrollY - (mobil ? mobil + 16 : 0));
+}
+new IntersectionObserver(() => svevVis("")).observe($("nav-start"));
+document.addEventListener("click", e => { if (svev && !e.target.closest(".nav-valg")) svevVis(""); });
+document.addEventListener("keydown", e => { if (svev && e.key === "Escape") { navRad.querySelector('[data-g="' + svev + '"]').focus(); svevVis(""); } });
 // Mobil: gruppen åpner fanen som sist var i bruk der, ellers den første
 const sistFane = {};
 document.querySelector(".nav-valg").addEventListener("click", e => {
-  const g = e.target.dataset.g; if (!g) return;
+  const til = e.target.dataset.til, g = e.target.dataset.g;
+  if (til) { document.querySelector('.admin-nav [data-t="' + til + '"]').click(); return; }
+  if (!g) return;
+  if (g !== "neste" && nede()) { svevVis(svev === g ? "" : g); return; }
   document.querySelector('.admin-nav [data-t="' + (g === "neste" ? "neste" : sistFane[g] || document.querySelector(".nav-group.ng-" + g + " [data-t]").dataset.t) + '"]').click();
 });
 $("bar-a").addEventListener("click", () => { if (side === "deltakere") { S.tab = "del"; renderAdmin(); setTimeout(() => document.querySelector(".admin-nav").scrollIntoView(), 80); } });
