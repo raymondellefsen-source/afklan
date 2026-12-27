@@ -545,12 +545,23 @@ p.seen{border:0;padding:0;margin:0 0 16px}
 #settings{gap:12px}#settings .panel{margin-bottom:0}
 @media(min-width:1000px){
   .nav-valg{display:none}
-  .admin-cols{display:grid;grid-template-columns:216px minmax(0,1fr);gap:32px;align-items:start;padding-top:20px;border-top:1px solid var(--line)}
-  .admin-nav{position:sticky;top:16px;flex-direction:column;align-items:stretch;gap:8px;max-height:calc(100vh - 32px);overflow-y:auto}
-  .admin-nav .now-tab,.admin-nav .now-tab:hover{margin:0;align-self:auto}
+  .admin-cols{display:grid;grid-template-columns:264px minmax(0,1fr);gap:28px;align-items:start;padding-top:14px;border-top:1px solid var(--line)}
+  #v-admin .band{padding-top:20px}.admin-top{margin-bottom:12px}
+  .admin-nav{position:sticky;top:16px;flex-direction:column;align-items:stretch;gap:7px;max-height:calc(100vh - 32px);overflow-y:auto}
+  .admin-nav .now-tab,.admin-nav .now-tab:hover{margin:0;align-self:auto;flex:none;min-height:52px;white-space:normal;text-align:left}
   .nav-group{width:auto;flex-direction:column;flex-wrap:nowrap;gap:4px}
   .nav-group>span{flex:none;width:auto}
-  .admin-nav .nav-group button{justify-content:flex-start;min-height:34px;font-size:14.5px}
+  .admin-nav .nav-group button{justify-content:flex-start;min-height:33px;font-size:14.5px}
+}
+/* Lavere vindu på PC: to knapper i bredden, så hele menyen synes uten å scrolle, også redaktørens faner */
+@media(min-width:1000px) and (max-height:960px){
+  .nav-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .nav-group>span,.nav-group [data-t=prem]{grid-column:1/-1}
+  .admin-nav .nav-group button{padding:0 9px;font-size:14px}
+}
+@media(min-width:1000px) and (max-height:720px){
+  .admin-nav{gap:5px}.admin-nav .nav-group button{min-height:30px}.nav-group{gap:3px 4px;padding:2px 5px 5px}
+  #v-admin .band{padding-top:12px}.admin-top{margin-bottom:8px}.admin-cols{padding-top:10px}
 }
 @media(max-width:999px){
   .admin-nav,.admin-cols{display:contents}
