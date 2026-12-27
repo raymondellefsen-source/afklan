@@ -555,18 +555,21 @@ p.seen{border:0;padding:0;margin:0 0 16px}
 @media(max-width:999px){
   .admin-nav,.admin-cols{display:contents}
   .nav-valg{position:sticky;top:0;z-index:9;display:grid;grid-template-columns:repeat(5,auto);gap:5px;margin:0 calc(50% - 50vw);padding:8px max(12px,calc(50vw - 50%));background:var(--bg);border-block:1px solid var(--line)}
-  .nav-valg button{--g:150;--c:.11;position:relative;min-height:50px;padding:0 4px;border:1px solid oklch(56% calc(var(--c)*.75) var(--g));border-radius:10px;background:oklch(31% calc(var(--c)*.5) var(--g));color:oklch(95% .012 var(--g));font-size:14.5px}
+  .nav-valg{--g:150;--c:.11}
+  .nav-valg button{position:relative;min-height:50px;padding:0 4px;border:1px solid oklch(56% calc(var(--c)*.75) var(--g));border-radius:10px;background:oklch(31% calc(var(--c)*.5) var(--g));color:oklch(95% .012 var(--g));font-size:14.5px}
   .nav-valg .ng-for{--g:27;--c:.17}.nav-valg .ng-under{--g:68;--c:.11}.nav-valg .ng-etter{--g:345;--c:.11}.nav-valg .ng-gen{--g:35;--c:.022}
   .nav-valg button.on{background:oklch(50% var(--c) var(--g));border-color:oklch(82% calc(var(--c)*.6) var(--g));color:#fff}
   /* Pilen viser at knappen åpner flere knapper. Den snur når gruppen er åpen */
-  .nav-valg [class^=ng-]{flex-direction:column;gap:3px}
-  .nav-valg [class^=ng-]::before{content:"";width:7px;height:7px;margin-top:-2px;order:1;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);opacity:.8}
-  .nav-valg [class^=ng-].on::before{margin:3px 0 -3px;transform:rotate(-135deg);opacity:1}
+  .nav-valg button[class^=ng-]{flex-direction:column;gap:3px}
+  .nav-valg button[class^=ng-]::before{content:"";width:7px;height:7px;margin-top:-2px;order:1;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);opacity:.8}
+  .nav-valg button[aria-expanded=true]::before{margin:3px 0 -3px;transform:rotate(-135deg);opacity:1}
   .admin-nav:has(.ng-for .has-unsaved) [data-g=for]::after,.admin-nav:has(.ng-under .has-unsaved) [data-g=under]::after,.admin-nav:has(.ng-etter .has-unsaved) [data-g=etter]::after,.admin-nav:has(.ng-gen .has-unsaved) [data-g=gen]::after,.admin-nav:has(.now-tab.has-unsaved) [data-g=neste]::after{content:"●"/"ikke lagret";position:absolute;right:5px;top:3px;color:var(--warn);font-size:10px;line-height:1}
   .admin-nav .now-tab,.nav-group:not(.vis),.nav-group>span{display:none}
   .nav-group{width:auto;margin-top:10px;padding:6px}
   .admin-nav .nav-group button{flex:1 1 auto;min-height:42px}
-  .admin-main{margin-top:18px}
+  #nav-svev{position:absolute;top:100%;inset-inline:0;display:flex;flex-wrap:wrap;gap:6px;padding:10px max(12px,env(safe-area-inset-left));background:oklch(27% calc(var(--c)*.42) var(--g));border-bottom:1px solid oklch(56% calc(var(--c)*.75) var(--g));box-shadow:0 14px 24px rgb(0 0 0/.55)}
+  #nav-svev button{flex:1 1 auto;min-height:46px;padding:0 11px;font-size:15px}
+  .admin-main{margin-top:18px;min-height:calc(100vh - 84px)}
 }
 
 /* Deltakertabellen: én linje per påmeldt, og detaljer under når navnet er trykket på */
