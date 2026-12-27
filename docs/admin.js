@@ -79,7 +79,16 @@ const saveEv = key => async () => {
   S.adm.ev = j.ev; apply({ ev: j.ev });
   if (lost.length) throw new Error("Noe ble ikke lagret, fordi Apps Script må oppdateres. Se beskjeden øverst.");
 };
-watch("settings", "Neste LAN", "neste", $("settings"), FELT.settings.map(k => "s-" + k), saveEv("settings")).after = renderAnsv;
+watch("settings", "Neste LAN", "neste", $("settings"), FELT.settings.map(k => "s-" + k), saveEv("settings")).after = () => { renderAnsv(); renderDeler(); };
+// Hva som står i delene som er lagt sammen, så ingen må åpne dem for å se om noe mangler
+function renderDeler() {
+  const v = k => $("s-" + k).value.trim(), ant = (n, en, fl) => n + " " + (n === 1 ? en : fl), sett = (k, t, tom) => { const n = $("f-" + k + "-t"); n.textContent = t || tom; n.classList.toggle("tom", !t); };
+  const l = linjer(v("agenda")), p = l.filter(x => /^\d{1,2}[:.]\d{2}/.test(x)).length;
+  sett("ansv", [v("kontaktnavn"), v("kontakttlf")].filter(Boolean).join(", "), "Ikke lagt inn");
+  sett("tg", v("telegram") && "Lagt inn", "Ikke lagt inn");
+  sett("prog", l.length && ant(p, "punkt", "punkter"), "Ikke lagt inn");
+  sett("pakk", v("pakkeliste") ? ant(linjer(v("pakkeliste")).length, "ting", "ting") : "Standardlista");
+}
 // Står det et annet navn som ansvarlig fra før (eller fra planen), velger admin om det skal brukes. Det har bare vært synlig for admin.
 function renderAnsv() {
   const g = $("s-ansvarlige").value, n = $("s-kontaktnavn").value.trim();
@@ -140,7 +149,7 @@ $("utsett").addEventListener("click", e => {
   for (const i of ut) l[i] = l[i].replace(/^(\s*\d{1,2}[:.]\d{2})(\s*[-–]\s*\d{1,2}[:.]\d{2})?/, s => s.replace(/(\d{1,2})[:.](\d{2})/g, (_, h, m) => {
     const t = (+h * 60 + +m + min + 1440) % 1440; return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0");
   }));
-  $("s-agenda").value = l.join("\n"); check(); toast(ut.length + " punkter er flyttet. Husk å lagre.");
+  $("s-agenda").value = l.join("\n"); check(); renderDeler(); toast(ut.length + " punkter er flyttet. Husk å lagre.");
 });
 
 /* ---------- Pengeoversikt ---------- */
@@ -301,7 +310,7 @@ $("erf-list").addEventListener("click", async e => {
   const f = erf[id].fakta;
   if (!await ask("Bruke som mal?", "Program, pakkeliste og pris fylles inn for neste LAN. Ingenting endres for deltakerne før du lagrer.")) return;
   $("s-agenda").value = f.agenda || ""; $("s-pakkeliste").value = f.pakkeliste || ""; $("s-pris").value = f.pris;
-  check(); go("neste"); toast("Malen er fylt inn. Husk å lagre både Neste LAN og Påmelding.");
+  check(); renderDeler(); go("neste"); toast("Malen er fylt inn. Husk å lagre både Neste LAN og Påmelding.");
 });
 
 /* ---------- Utskrift ---------- */
@@ -468,7 +477,8 @@ window.AFK_A = {
     $("old-server").classList.toggle("hide", !old);
     $("old-what").textContent = (S.versjon ? "" : "bordoppsett, turneringer, premier, program, pakkeliste, «Har møtt», sjekkliste, pengeoversikt, erfaringer, kontaktinformasjon, ") + "planer for kommende LAN, ansvarlige, endring av deltakere, tekster på siden og besøkstall. Skillet mellom redaktør og admin virker heller ikke ennå, så alle med admin-koden ser alt";
     $("private-left").classList.toggle("hide", !(e.til && today() > e.til && S.adm.deltakere.length));
-    hentSpill(); renderPrep(); renderSlutt(); renderPenger(); renderBryter(); renderAnsv(); check();
+    hentSpill(); renderPrep(); renderSlutt(); renderPenger(); renderBryter(); renderAnsv(); renderDeler(); check();
+    if (!senere.vist && senere().ut.length) { senere.vist = true; $("f-prog").open = true; } // pågår LANet, skal «Forsinket?» være framme
     if (!lastet) load();
     else if (erf && lanSist !== JSON.stringify(S.lan)) renderErf();
     lanSist = JSON.stringify(S.lan);

@@ -47,7 +47,7 @@
 <!-- Vises på undersidene til dato, pris og påmeldte er hentet (laster() i app.js) -->
 <div class="wrap laste-side" id="laste-side"><div class="card laste" role="status"><p class="laste-t">Laster …</p><button type="button" class="hide" data-igjen>Prøv igjen</button></div></div>
 <!-- Forsiden vises over admindelen når admin er logget inn -->
-<div class="pub-mark hide" id="pub-mark"><div class="wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><div><strong>Synlig for alle</strong><small id="pub-hint"></small></div><div class="actions"><button type="button" class="sm" id="pub-vis"></button><button type="button" class="sm" id="pub-ned">Til admindelen ↓</button></div></div></div>
+<div class="pub-mark hide" id="pub-mark"><div class="wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><div><strong>Synlig for alle</strong><small id="pub-hint">Slik ser forsiden ut for alle som åpner nettsiden. Admindelen ligger under.</small></div><div class="actions"><button type="button" class="sm" id="pub-vis">Skjul forsiden</button><button type="button" class="sm" id="pub-ned">Til admindelen ↓</button></div></div></div>
 <!-- FORSIDE -->
 <div id="v-hjem" class="view"><div class="wrap page">
   <section class="box home-top" id="home-top">
@@ -296,9 +296,9 @@
     <p class="hint" style="margin-bottom:0">For LAN-Masters. Spør redaktøren hvis du ikke har koden.</p>
   </div>
   <div id="a-panel" class="hide">
-    <div class="admin-top"><h2>Admin <small class="role" id="a-role"></small></h2><div class="actions"><a class="btn sm" href="#hjem">Se siden som deltaker</a><button class="sm" id="logout">Logg ut</button></div>
+    <div class="admin-top"><h2>Admin <small class="role" id="a-role"></small></h2><div class="actions"><button type="button" class="sm" id="vis-forside">Vis forsiden</button><button class="sm" id="logout">Logg ut</button></div>
       <a class="til-test" id="test-link" href="?test=1#admin" target="_blank" rel="noopener"><span><b>Vil du prøve noe først?</b> På testsiden er alt eksempler, og den ekte siden endres ikke.</span><span class="btn sm">Åpne testsiden</span></a>
-      <p class="seen-key" id="seen-key"><span>Merkene viser hvem som ser det du legger inn:</span></p></div>
+      <p class="seen-key">Grønt merke: alle ser det. Lilla: vises på storskjermen. Resten ser bare admin.</p></div>
     <div id="old-server" class="note warn hide" role="status">
       <strong>Apps Script må oppdateres</strong>
       <p>Regnearket kjører en eldre versjon av koden. Da blir ikke dette lagret: <span id="old-what"></span>.</p>
@@ -309,7 +309,10 @@
       <p>Foresatte og allergier ligger fortsatt i regnearket. De slettes når LANet avsluttes, eller du kan slette dem nå. Bare du som redaktør ser denne beskjeden.</p>
       <div class="actions"><button type="button" class="sm" id="private-go">Gå til «Avslutt LANet»</button><button type="button" class="sm danger" id="private-clear">Slett opplysningene nå</button></div>
     </div>
+    <div class="admin-cols">
     <nav class="admin-nav" aria-label="Admin-faner">
+      <!-- Bare på mobil: velg gruppe her, så vises bare fanene i den gruppen -->
+      <div class="nav-valg"><button type="button" data-g="neste">Neste</button><button type="button" data-g="for" class="ng-for">Før</button><button type="button" data-g="under" class="ng-under">Under</button><button type="button" data-g="etter" class="ng-etter">Etter</button><button type="button" data-g="gen" class="ng-gen">Generelt</button></div>
       <button type="button" data-t="neste" class="now-tab">Neste LAN<small id="now-state"></small></button>
       <div class="nav-group ng-for" role="group" aria-labelledby="nav-for"><span id="nav-for">Før</span>
         <button type="button" data-t="prep">Forberedelser</button>
@@ -330,6 +333,7 @@
         <button type="button" data-t="tilg" class="red-only">Tilgang</button>
         <button type="button" data-t="kopi" class="red-only">Arkiv</button></div>
     </nav>
+    <div class="admin-main">
 
     <div id="t-del">
       <div class="page-head"><h3>Deltakere</h3><p>Kryss av når noen møter opp, når betalingen er kommet i Vipps, og når vasken er godkjent.</p></div>
@@ -350,9 +354,9 @@
         <label>Kommentar (bare admin ser den)<input id="en-kommentar" maxlength="300"></label>
         <div class="actions"><button class="red" type="submit">Lagre</button><button type="button" id="en-avbryt">Avbryt</button><span class="muted small" id="en-msg" role="status"></span></div>
       </form>
-      <div class="cols">
-        <div class="panel">
-          <h3>Meld på en deltaker</h3>
+      <div>
+        <details class="panel del-boks">
+          <summary><h3>Meld på en deltaker</h3></summary>
           <p class="muted">For dem som vil melde seg på etter fristen, eller som har gitt beskjed på annen måte. Virker også når påmeldingen er stengt.</p>
           <form id="add">
             <div class="f2"><label>Fullt navn<input id="m-navn" maxlength="80"></label><label>Mobil<input id="m-tlf" type="tel" maxlength="20"></label></div>
@@ -362,48 +366,49 @@
             <label class="chk"><input type="checkbox" id="m-betalt"><span>Har allerede betalt</span></label>
             <div class="actions"><button class="red" type="submit">Meld på</button><span class="muted small" id="m-msg" aria-live="polite"></span></div>
           </form>
-        </div>
-        <div class="panel">
-          <h3>Under 18 og ikke påmeldt?</h3>
+        </details>
+        <details class="panel del-boks">
+          <summary><h3>Under 18 og ikke påmeldt?</h3></summary>
           <p class="muted">En foresatt må vite om det og godkjenne reglene. Send meldingen til en foresatt, eller la foresatt fylle ut og signere papirskjemaet før du melder på deltakeren her.</p>
           <label>Melding til foresatt<textarea id="fo-msg" rows="6"></textarea></label>
           <div class="actions" style="margin-top:10px"><button type="button" class="sm" id="fo-copy">Kopier meldingen</button><button type="button" class="sm" data-papir="1">Skriv ut papirskjema</button></div>
-        </div>
-        <div class="panel">
-          <h3>Allergier og foresatte (under 18)</h3>
+        </details>
+        <details class="panel del-boks">
+          <summary><h3>Allergier og foresatte (under 18)</h3></summary>
           <p class="muted">Slettes når LANet avsluttes.</p>
           <h4>Allergier (til kjøkkenet)</h4><ul id="allergier" class="mini"></ul>
           <button class="sm" id="copy-allergi">Kopier til kjøkkenet</button>
           <h4 style="margin-top:18px">Foresatte</h4><ul id="foresatte" class="mini"></ul>
           <button class="sm" id="copy-foresatte">Kopier liste over foresatte</button>
-        </div>
+        </details>
       </div>
     </div>
 
     <div id="t-neste" class="hide">
       <div class="page-head"><h3>Neste LAN</h3><p>Navn, dato, program og pakkeliste for LANet som kommer eller er i gang.</p></div>
+      <p data-seen="alle"><b>Synlig for alle</b> Det du lagrer her, vises på forsiden og LAN-siden.</p>
       <form id="settings">
-        <div class="panel" data-seen="alle" data-where="på forsiden, LAN-siden og storskjermen">
+        <div class="panel">
           <h3>Grunninfo</h3>
           <div class="f2"><label>Navn på LANet<input id="s-navn" maxlength="100"></label><label>Sted<input id="s-sted" maxlength="100"></label></div>
           <div class="f2" style="margin-top:14px"><label>Første dag<input id="s-fra" type="date"></label><label>Siste dag<input id="s-til" type="date"></label></div>
           <label style="margin-top:14px">Mer informasjon (valgfritt)<textarea id="s-info" rows="3" maxlength="480" placeholder="F.eks. Vi har kostymekonkurranse på lørdag."></textarea></label>
         </div>
-        <div class="panel" data-seen="alle" data-where="sammen med infoen om LANet: på forsiden, LAN-siden og påmeldingen">
-          <h3>Ansvarlig for LANet</h3>
+        <details class="panel del-boks" id="f-ansv">
+          <summary><h3>Ansvarlig for LANet</h3><span id="f-ansv-t"></span></summary>
           <p class="muted">Kontaktpersonen folk kan spørre før de melder seg på, og ringe under LANet. Er den tom, vises den generelle kontakten i stedet. Slettes av seg selv når LANet avsluttes.</p>
           <div class="f2"><label>Navn<input id="s-kontaktnavn" maxlength="80" autocomplete="off"></label><label>Telefon<input id="s-kontakttlf" type="tel" maxlength="20" autocomplete="off"></label></div>
           <p class="hint" style="margin:6px 0 0">Spør personen først.</p>
           <input type="hidden" id="s-ansvarlige">
           <div class="note hide" id="ansv-for" style="margin:14px 0 0"><p>Fra før står «<b id="ansv-navn"></b>» som ansvarlig. Det vises ikke for deltakerne.</p><div class="actions"><button type="button" class="sm" id="ansv-bruk">Bruk dette navnet</button><button type="button" class="sm" id="ansv-fjern">Fjern det</button></div></div>
-        </div>
-        <div class="panel" data-seen="alle" data-where="på forsiden, LAN-siden og etter påmeldingen">
-          <h3>Telegram-gruppe for dette LANet</h3>
+        </details>
+        <details class="panel del-boks" id="f-tg">
+          <summary><h3>Telegram-gruppe for dette LANet</h3><span id="f-tg-t"></span></summary>
           <p class="muted">Lim inn invitasjonslenken fra Telegram. Slettes av seg selv når LANet avsluttes. Info-gruppa som står hele året, legger redaktøren inn under «Nettsiden».</p>
           <label>Lenke til gruppa (valgfritt)<input id="s-telegram" inputmode="url" maxlength="100" autocomplete="off" placeholder="https://t.me/+…"><span class="hint">Alle som åpner siden, kan bruke lenken. Slå på godkjenning av nye medlemmer på lenken i Telegram hvis dere vil bestemme hvem som slipper inn.</span></label>
-        </div>
-        <div class="panel" data-seen="alle" data-where="på LAN-siden og storskjermen, der punktet som pågår er uthevet">
-          <h3>Program</h3>
+        </details>
+        <details class="panel del-boks" id="f-prog">
+          <summary><h3>Program</h3><span id="f-prog-t"></span></summary>
           <p class="muted">Skriv dagen på én linje, og klokkeslett og aktivitet på linjene under. La stå tomt for å skjule programmet.</p>
           <textarea id="s-agenda" rows="12" maxlength="3000" aria-label="Program" placeholder="Fredag&#10;18:00 Opprigg&#10;18:30 Oppstart&#10;&#10;Lørdag&#10;10:00 Frokost"></textarea>
           <div class="actions" style="margin-top:10px"><button type="button" class="sm" id="agenda-std">Fyll inn standardprogram</button></div>
@@ -412,13 +417,13 @@
             <p class="muted">Flytter alt som ikke har startet i dag. Se over programmet og lagre etterpå.</p>
             <div class="actions"><button type="button" class="sm" data-min="10">+10 min</button><button type="button" class="sm" data-min="30">+30 min</button><button type="button" class="sm" data-min="60">+1 time</button><button type="button" class="sm" data-min="-10">−10 min</button></div>
           </div>
-        </div>
-        <div class="panel" data-seen="alle" data-where="på LAN-siden">
-          <h3>Pakkeliste</h3>
+        </details>
+        <details class="panel del-boks" id="f-pakk">
+          <summary><h3>Pakkeliste</h3><span id="f-pakk-t"></span></summary>
           <p class="muted">Én ting per linje. La stå tomt for å bruke standardlista.</p>
           <textarea id="s-pakkeliste" rows="10" maxlength="3000" aria-label="Pakkeliste"></textarea>
           <div class="actions" style="margin-top:10px"><button type="button" class="sm" id="pack-std">Fyll inn standardlista for å endre den</button></div>
-        </div>
+        </details>
         <div class="actions"><button class="red" type="submit">Lagre LANet</button></div>
       </form>
     </div>
@@ -720,6 +725,7 @@
       </div>
     </div>
 
+    </div></div>
   </div>
 </div></section></div>
 </main>
