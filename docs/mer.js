@@ -29,13 +29,18 @@ function renderPublic() {
 
 /* ---------- Info til foreldre og nye ---------- */
 // Tidene hentes fra programmet, så de stemmer når programmet endres
+const MAT = /(^|\s)mat(?![a-zæøå])|frokost|lunsj|middag|kveldsmat|pizza|taco|burger|pølse|grill/i;
 function renderForeldre() {
   const dager = parseAgenda(S.ev?.agenda).filter(d => d[1].length), dag = d => d[0].trim();
   const alle = dager.flatMap(d => d[1].map(([t, x]) => ({ d: dag(d), t, x })));
   const finn = re => alle.filter(p => re.test(p.x)), linje = p => "<li><b>" + esc([p.d, p.t].filter(Boolean).join(" ")) + "</b> " + esc(p.x) + "</li>";
   const sett = (id, l) => { $(id).innerHTML = l.map(linje).join(""); vis(id, l.length); };
   sett("fo-start", alle.slice(0, 1)); sett("fo-slutt", (dager.at(-1)?.[1] || []).filter(([, x]) => /vask|slutt|hent|nedrigg/i.test(x)).map(([t, x]) => ({ d: dag(dager.at(-1)), t, x })));
-  sett("fo-mat", finn(/frokost|lunsj|middag|kveldsmat|pizza|taco/i)); sett("fo-natt", finn(/leggetid|ro i/i));
+  sett("fo-mat", finn(MAT));
+  // Maten er forskjellig fra LAN til LAN. Står det ingen mat første dagen, sier vi det rett ut
+  const tom = dager.length > 1 && !dager[0][1].some(([, x]) => MAT.test(x));
+  $("fo-spis").textContent = tom ? "Det står ikke noe mat i programmet for " + dag(dager[0]).toLowerCase() + ", så spis før du kommer." : ""; vis("fo-spis", tom);
+  sett("fo-natt", finn(/leggetid|ro i/i));
 }
 
 /* ---------- Hall of fame ---------- */
