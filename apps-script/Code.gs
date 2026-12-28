@@ -20,10 +20,10 @@ const ARK_DATA = 'Data';
 const ARK_SPILL = 'Kabelkaos';
 const ARK_TILBAKE = 'Tilbakemeldinger';
 const KOLONNER = ['ID', 'Registrert', 'Navn', 'Alder', 'Mobil', 'Utstyr', 'Foresatt',
-  'Foresatt mobil', 'Info', 'Betalt', 'Vask godkjent', 'Kommentar', 'Møtt'];
+  'Foresatt mobil', 'Info', 'Betalt', 'Vask godkjent', 'Kommentar', 'Møtt', 'Sier betalt'];
 const TZ = 'Europe/Oslo';
 // Nettsiden sier fra i admin når denne er lavere enn den trenger (SERVER i docs/app.js). Øk begge når nettsiden trenger ny kode her.
-const VERSJON = 11;
+const VERSJON = 12;
 
 function doGet(e) {
   const a = (e && e.parameter && e.parameter.a) || 'public';
@@ -50,6 +50,7 @@ function doPost(e) {
     if (b.a === 'finnMeg') return svar(finnMeg(b.navn, b.tlf));
     if (b.a === 'alt') return svar(medTilgang(b));
     if (b.a === 'barn') return svar(seBarn(b.navn, b.tlf));
+    if (b.a === 'sagtBetalt') return svar(sagtBetalt(b));
     if (b.a === 'meg') return svar(minSide(b.id));
     if (b.a === 'stem') return svar(stem(b));
     if (b.a === 'turMeld') return svar(turMeld(b));
@@ -70,6 +71,9 @@ function doPost(e) {
       case 'lanDelete': return svar(slettLan(b.id, rolle));
       case 'lanStart': return svar(startLan(b.id));
       case 'avslutt': return svar(avsluttLan(b.vinnere));
+      case 'varsel':
+        if (b.gjor === 'bot') krevRedaktor(rolle);
+        return svar(endreVarsel(b));
       case 'turRett': return svar(turRett(b));
       case 'tilbakeSvar': return svar({ ok: true, svar: lesTilbake() });
       case 'adminRegister': return svar(registrer(b.data || {}, true));
@@ -96,7 +100,7 @@ function doPost(e) {
 }
 
 // Alt annet kan endre det alle ser, så da hentes det på nytt
-const ENDRER_IKKE = ['alt', 'finnMeg', 'barn', 'meg', 'tilbake', 'tilbakeSvar', 'besok', 'admin', 'dataGet', 'spill', 'spillOversikt', 'kopier', 'kopiSlett', 'backup', 'besokTall'];
+const ENDRER_IKKE = ['alt', 'finnMeg', 'barn', 'meg', 'sagtBetalt', 'varsel', 'tilbake', 'tilbakeSvar', 'besok', 'admin', 'dataGet', 'spill', 'spillOversikt', 'kopier', 'kopiSlett', 'backup', 'besokTall'];
 const BARE_REDAKTOR = ['koder', 'kopier', 'kopiSlett', 'slettPrivat', 'besokTall', 'spillOversikt'];
 // Innstillinger bare redaktøren kan endre
 const REDAKTOR_FELT = ['vipps', 'kontaktepost', 'gruppe'];
@@ -236,7 +240,9 @@ function lesDeltakere() {
     betalt: r[9] === true || /^(ja|true)$/i.test(String(r[9])),
     vask: r[10] === true || /^(ja|true)$/i.test(String(r[10])),
     kommentar: tilTekst(r[11]),
-    mott: r[12] === true || /^(ja|true)$/i.test(String(r[12]))
+    mott: r[12] === true || /^(ja|true)$/i.test(String(r[12])),
+    // Når deltakeren selv trykket «Jeg har betalt». Tomt hvis ikke. Det bekrefter ingenting, det gjør bare «Betalt»
+    sagt: r[13] instanceof Date ? Utilities.formatDate(r[13], TZ, 'yyyy-MM-dd HH:mm') : tilTekst(r[13])
   }));
 }
 
@@ -379,12 +385,12 @@ function sjekkSpam(ev, liste, tlf) {
   cache.put(k, String(n + 1), 700);
 }
 
-/** Kolonnen «Møtt» kom til senere enn de andre, så overskriften legges inn første gang den trengs. */
-function mottKolonne(s) {
-  const nr = KOLONNER.length;
+/** Kolonnene «Møtt» og «Sier betalt» kom til senere enn de andre, så overskriften legges inn første gang de trengs. */
+function ekstraKolonne(s, navn) {
+  const nr = KOLONNER.indexOf(navn) + 1;
   if (s.getMaxColumns() < nr) s.insertColumnsAfter(s.getMaxColumns(), nr - s.getMaxColumns());
   const topp = s.getRange(1, nr);
-  if (!topp.getValue()) topp.setValue('Møtt');
+  if (!topp.getValue()) topp.setValue(navn);
   return nr;
 }
 
@@ -415,7 +421,7 @@ function registrer(d, admin) {
     s.appendRow([id, new Date(), navn, alder, tlf, rens(d.utstyr, 30), fnavn, ftlf,
       rens(d.info, 500), !!(admin && d.betalt), false, '', false]);
     s.getRange(s.getLastRow(), 10, 1, 2).insertCheckboxes();
-    s.getRange(s.getLastRow(), mottKolonne(s)).insertCheckboxes();
+    s.getRange(s.getLastRow(), ekstraKolonne(s, 'Møtt')).insertCheckboxes();
     return { ok: true, id: id, navn: navn };
   }, 15000);
 }
@@ -489,7 +495,7 @@ function adminData(rolle) {
   const liste = lesDeltakere();
   const ev = adminInnstillinger();
   const ut = { ok: true, versjon: VERSJON, rolle: rolle, ev: ev, status: status(ev, liste.length), idag: idag(), lan: lanMedPlan(), deltakere: liste,
-    praktisk: praktisk(lesData('praktisk')), praktiskStd: PRAKTISK };
+    praktisk: praktisk(lesData('praktisk')), praktiskStd: PRAKTISK, varsel: varselStatus() };
   // Bare redaktøren får se admin-koden, så den kan deles med LAN-Masters fra fanen Tilgang.
   if (rolle === 'redaktor') ut.adminKode = String(lesInnstillinger()._kode);
   return ut;
@@ -855,6 +861,7 @@ function avsluttLan(vinnere) {
     skrivData('premier', null);
     skrivData('budsjett', null);
     tomMer();
+    MOTTAKERE.filter(k => k !== 'gruppe').forEach(fjernMottaker); // neste LAN kan ha andre ansvarlige. Gruppa blir stående
     const sjekk = lesData('sjekkliste');
     if (Array.isArray(sjekk)) skrivData('sjekkliste', sjekk.map(x => ({ t: x.t, ok: false })));
     return { ok: true, arkivert: liste.length };
@@ -890,12 +897,15 @@ function finnRad(id) {
 }
 
 function oppdater(id, felt, verdi) {
-  const kol = { betalt: 10, vask: 11, kommentar: 12, mott: 13 }[felt];
+  const kol = { betalt: 10, vask: 11, kommentar: 12, mott: 13, sagt: 14 }[felt];
   if (!kol) throw new Error('Ukjent felt');
-  const v = felt === 'kommentar' ? rens(verdi, 300) : !!verdi;
+  // «Sier betalt» settes bare av deltakeren selv. Admin kan ta det bort når betalingen ikke finnes i Vipps
+  if (felt === 'sagt' && verdi) throw new Error('Ukjent verdi');
+  const v = felt === 'kommentar' ? rens(verdi, 300) : felt === 'sagt' ? '' : !!verdi;
   medLas(() => {
     const s = ark(ARK_DELTAKERE);
-    if (felt === 'mott') mottKolonne(s);
+    if (felt === 'mott') ekstraKolonne(s, 'Møtt');
+    if (felt === 'sagt') ekstraKolonne(s, 'Sier betalt');
     s.getRange(finnRad(id), kol).setValue(v);
   });
   return { ok: true };
@@ -1033,7 +1043,7 @@ function finnMeg(navn, tlf) {
 function seBarn(navn, tlf) {
   const p = finnMedNavn('ftlf', navn, tlf, 'Skriv fornavnet til barnet og ditt eget mobilnummer.');
   const ut = { ok: true, navn: kortNavn(p.navn), pameldt: erPameldt(p, lesInnstillinger()) };
-  if (!ut.pameldt) return ut;
+  if (!ut.pameldt) { ut.sagt = !!p.sagt; return ut; }
   const d = lesAlt();
   ut.tur = (d.turpam || []).map(t => {
     const s = (d.turSvar || {})[t.id] || {}, l = (s.lag || []).find(x => x.m.includes(p.id));
@@ -1080,7 +1090,7 @@ function minSide(id) {
     const l = s.lag.find(x => x.m.includes(p.id));
     if (l) tur[t.id] = l.id; else if (s.leter.includes(p.id)) tur[t.id] = 'leter';
   });
-  const ut = { ok: true, id: p.id, navn: kortNavn(p.navn), pameldt: erPameldt(p, lesInnstillinger()), s: st.s || [], t: st.t || [], f: st.f || '', tur: tur };
+  const ut = { ok: true, id: p.id, navn: kortNavn(p.navn), pameldt: erPameldt(p, lesInnstillinger()), sagt: !!p.sagt, s: st.s || [], t: st.t || [], f: st.f || '', tur: tur };
   if (ut.pameldt) Object.assign(ut, egneRom(d, p.id));
   return ut;
 }
@@ -1154,6 +1164,180 @@ function turRett(b) {
     skrivData('turSvar', alle);
     return { ok: true };
   });
+}
+
+/* ---------- «Jeg har betalt» og varsel på Telegram ----------
+   Vipps-kassa kan ikke si fra til siden. Derfor er det deltakeren eller den foresatte som sier fra, og en admin som bekrefter med «Betalt».
+   Nøkkelen til boten og hvem som får varsel, ligger i skriptegenskapene: ikke i regnearket, ikke i sikkerhetskopiene, og de sendes aldri til nettsiden. */
+
+const MAKS_VARSLER = 10; // på ti minutter, så falske påmeldinger ikke kan fylle Telegram. Alle telles likevel på adminsiden
+const ADMIN_LENKE = 'https://afklan.no/admin';
+
+/** «ider» fra nettleseren til den påmeldte, eller navn og foresattes nummer som i «Se ditt barn». Bare det første trykket for hver deltaker gir varsel. */
+function sagtBetalt(b) {
+  let nye = [], antall = 0, nr = 0;
+  medLas(() => {
+    const ev = lesInnstillinger(), liste = lesDeltakere();
+    const ider = b.navn ? [finnMedNavn('ftlf', b.navn, b.tlf, 'Skriv fornavnet til barnet og ditt eget mobilnummer.').id]
+      : (Array.isArray(b.ider) ? b.ider : []).slice(0, 10).map(String);
+    const valgte = liste.filter(p => ider.includes(p.id));
+    if (!valgte.length) finnDeltaker(''); // teller forsøket og svarer med en feil
+    nye = valgte.filter(p => !erPameldt(p, ev) && !p.sagt);
+    if (nye.length) {
+      const s = ark(ARK_DELTAKERE), kol = ekstraKolonne(s, 'Sier betalt'), naa = new Date();
+      nye.forEach(p => { s.getRange(p.rad, kol).setValue(naa); });
+      const cache = CacheService.getScriptCache(), k = 'varsler' + Math.floor(Date.now() / 6e5);
+      nr = Number(cache.get(k) || 0) + 1;
+      cache.put(k, String(nr), 700);
+    }
+    antall = liste.filter(p => !erPameldt(p, ev) && (p.sagt || nye.includes(p))).length;
+  });
+  // Etter at låsen er sluppet, så et tregt Telegram aldri holder igjen påmeldinger
+  if (nye.length && nr <= MAKS_VARSLER) {
+    try { sendVarsel(varselTekst(nye.map(p => p.navn), antall) + (nr === MAKS_VARSLER ? '\n\n⚠️ Det kommer mange akkurat nå, så det blir en liten pause i varslene. Alle står på adminsiden.' : '')); } catch (e) { console.error('Varselet ble ikke sendt.'); }
+  }
+  return { ok: true };
+}
+
+/** Bare fornavn og forbokstav. Tegn som kan bli til en lenke i Telegram, tas bort. */
+function varselTekst(navn, antall) {
+  const n = navn.map(x => kortNavn(String(x).replace(/[^\p{L}\p{M}\p{N} '-]/gu, ' ').trim()).slice(0, 40) || 'En deltaker');
+  return '💸 ' + (n.length > 1 ? n.slice(0, -1).join(', ') + ' og ' : '') + n[n.length - 1] + ' har trykket «Jeg har betalt».\n\n' +
+    'Sjekk at pengene er kommet i Vipps, og kryss av «Betalt» under Deltakere:\n' + ADMIN_LENKE +
+    (antall > 1 ? '\n\n' + antall + ' venter på at dere bekrefter.' : '');
+}
+
+function lesEgenskap(k) {
+  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty(k) || 'null'); } catch (e) { return null; }
+}
+
+function skrivEgenskap(k, v) {
+  const p = PropertiesService.getScriptProperties();
+  if (v == null) p.deleteProperty(k); else p.setProperty(k, JSON.stringify(v));
+}
+
+/** Kaller Telegram. Feilmeldingen fra Google kan ha nøkkelen i seg, så den sendes aldri videre og logges ikke. */
+function telegram(metode, data, nokkel) {
+  const t = nokkel || (lesEgenskap('tgBot') || {}).nokkel;
+  if (!t) throw new Error('Boten er ikke lagt inn ennå.');
+  let j;
+  try {
+    j = JSON.parse(UrlFetchApp.fetch('https://api.telegram.org/bot' + t + '/' + metode,
+      { method: 'post', contentType: 'application/json', payload: JSON.stringify(data || {}), muteHttpExceptions: true }).getContentText());
+  } catch (e) {
+    throw new Error(/script\.external_request|UrlFetchApp\.fetch/.test(String(e && e.message))
+      ? 'Google har ikke fått lov til å kontakte Telegram. Kjør «godkjennTelegram» i Apps Script.' : 'Fikk ikke kontakt med Telegram. Prøv igjen om litt.');
+  }
+  return j;
+}
+
+/** Kjøres én gang i Apps Script før den nye versjonen distribueres, så Google spør om lov til å kontakte Telegram. Sender ingenting. */
+function godkjennTelegram() {
+  UrlFetchApp.fetch('https://api.telegram.org', { muteHttpExceptions: true });
+}
+
+// Hovedansvarlig, ansvarlig for påmelding, kontaktpersonen for LANet og gruppa LAN-Masters
+const MOTTAKERE = ['hoved', 'pamelding', 'kontakt', 'gruppe'];
+
+/** Sender til alle som er slått på. Har samme person flere roller, kommer det bare én melding. Svarer med hvor mange som fikk den, og husker hvem den ikke kom fram til. */
+function sendVarsel(tekst) {
+  if (!lesEgenskap('tgBot')) return 0;
+  const m = lesEgenskap('tgMottakere') || {}, ut = {};
+  MOTTAKERE.filter(k => m[k] && m[k].pa).forEach(k => {
+    const lik = Object.keys(ut).find(x => ut[x].fra === m[k].id);
+    if (lik) { ut[k] = Object.assign({}, ut[lik], { kopi: true }); return; }
+    const send = chat => { try { return telegram('sendMessage', { chat_id: chat, text: tekst, link_preview_options: { is_disabled: true } }); } catch (e) { return { ok: false }; } };
+    let id = m[k].id, j = send(id);
+    // En gruppe får ny ID når Telegram gjør den om til en supergruppe
+    const ny = !j.ok && j.parameters && j.parameters.migrate_to_chat_id;
+    if (ny) { id = ny; j = send(id); }
+    ut[k] = { fra: m[k].id, id: id, feil: !j.ok };
+  });
+  const endret = Object.keys(ut).filter(k => ut[k].id !== m[k].id || ut[k].feil !== !!m[k].feil);
+  if (endret.length) medLas(() => {
+    const naa = lesEgenskap('tgMottakere') || {};
+    endret.forEach(k => { if (naa[k] && naa[k].id === ut[k].fra) { naa[k].id = ut[k].id; naa[k].feil = ut[k].feil; } });
+    skrivEgenskap('tgMottakere', naa);
+  });
+  return Object.keys(ut).filter(k => !ut[k].feil && !ut[k].kopi).length;
+}
+
+/** Det admin får se. Aldri nøkkelen eller ID-ene. */
+function varselStatus() {
+  const bot = lesEgenskap('tgBot'), m = lesEgenskap('tgMottakere') || {};
+  const vis = x => x ? { navn: x.navn, pa: !!x.pa, feil: !!x.feil } : null;
+  const ut = { bot: bot ? bot.navn : '' };
+  MOTTAKERE.forEach(k => { ut[k] = vis(m[k]); });
+  return ut;
+}
+
+function fjernMottaker(hvem) {
+  medLas(() => {
+    const m = lesEgenskap('tgMottakere') || {};
+    delete m[hvem];
+    skrivEgenskap('tgMottakere', m);
+    skrivEgenskap('tgKode-' + hvem, null);
+  });
+}
+
+/**
+ * gjor: «bot» (nokkel, tom = fjern boten. Bare redaktøren), «kobling» (lager lenken), «sjekk» (er lenken brukt?), «slaa» (pa), «fjern» eller «prove».
+ * «hvem» er en av MOTTAKERE. Alle svar har den nye statusen.
+ */
+function endreVarsel(b) {
+  const hvem = String(b.hvem || ''), ut = {};
+  if (['kobling', 'sjekk', 'slaa', 'fjern'].includes(b.gjor) && !MOTTAKERE.includes(hvem)) throw new Error('Ukjent mottaker.');
+  if (b.gjor === 'bot') {
+    const t = String(b.nokkel || '').trim();
+    let bot = null;
+    if (t) {
+      if (!/^\d{5,15}:[A-Za-z0-9_-]{30,60}$/.test(t)) throw new Error('Det ser ikke ut som nøkkelen fra BotFather. Den har tall, et kolon og mange bokstaver.');
+      const j = telegram('getMe', {}, t);
+      if (!j.ok) throw new Error('Telegram kjenner ikke denne nøkkelen. Kopier den på nytt fra BotFather.');
+      telegram('deleteWebhook', {}, t); // ellers virker ikke getUpdates
+      bot = { nokkel: t, navn: j.result.username };
+    }
+    medLas(() => {
+      const for_ = lesEgenskap('tgBot');
+      skrivEgenskap('tgBot', bot);
+      // En annen bot kan ikke skrive til dem som bare har startet den gamle
+      if (!bot || !for_ || for_.navn !== bot.navn) MOTTAKERE.forEach(fjernMottaker);
+    });
+  } else if (b.gjor === 'kobling') {
+    const bot = lesEgenskap('tgBot');
+    if (!bot) throw new Error('Boten er ikke lagt inn ennå.');
+    const kode = Utilities.getUuid().replace(/-/g, '');
+    medLas(() => skrivEgenskap('tgKode-' + hvem, { kode: kode, tid: Date.now() }));
+    ut.lenke = 'https://t.me/' + bot.navn + (hvem === 'gruppe' ? '?startgroup=' : '?start=') + kode;
+  } else if (b.gjor === 'sjekk') {
+    const k = lesEgenskap('tgKode-' + hvem);
+    if (!k || Date.now() - k.tid > 864e5) throw new Error('Lenken er for gammel. Lag en ny.'); // Telegram husker meldingene til boten i ett døgn
+    const j = telegram('getUpdates', { offset: -100, limit: 100, timeout: 0, allowed_updates: ['message'] });
+    if (!j.ok) throw new Error('Telegram svarte ikke som det skulle. Prøv igjen om litt.');
+    const treff = (j.result || []).map(u => u.message).filter(x => x && x.chat && (x.chat.type === 'private') === (hvem !== 'gruppe') && x.chat.type !== 'channel'
+      && /^\/start(@\w+)?\s/.test(x.text || '') && x.text.trim().split(/\s+/)[1] === k.kode).pop();
+    if (treff) {
+      const c = treff.chat, navn = String(c.title || [c.first_name, c.last_name].filter(Boolean).join(' ') || 'Uten navn').slice(0, 60);
+      medLas(() => {
+        const m = lesEgenskap('tgMottakere') || {};
+        m[hvem] = { id: c.id, navn: navn, pa: true };
+        skrivEgenskap('tgMottakere', m);
+        skrivEgenskap('tgKode-' + hvem, null);
+      });
+      try { telegram('sendMessage', { chat_id: c.id, text: '✅ Klart! Her kommer det en melding når noen på AFK LAN trykker «Jeg har betalt».' }); } catch (e) { /* mottakeren er lagret uansett */ }
+    }
+    ut.funnet = !!treff;
+  } else if (b.gjor === 'slaa') {
+    medLas(() => {
+      const m = lesEgenskap('tgMottakere') || {};
+      if (!m[hvem]) throw new Error('Ikke koblet til ennå.');
+      m[hvem].pa = !!b.pa;
+      skrivEgenskap('tgMottakere', m);
+    });
+  } else if (b.gjor === 'fjern') fjernMottaker(hvem);
+  else if (b.gjor === 'prove') ut.sendt = sendVarsel('👋 Dette er en prøve fra AFK LAN. Varslene virker.');
+  else throw new Error('Ukjent valg.');
+  return Object.assign(ut, { ok: true, varsel: varselStatus() });
 }
 
 /* ---------- Hall of fame ---------- */
