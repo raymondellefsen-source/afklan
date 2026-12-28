@@ -528,13 +528,8 @@ body.tvmode .adm-bar,body.tvmode .siste{display:none!important}
 .seen-tag a{color:inherit}
 
 /* Admin: ryddigere oppsett. PC har menyen til venstre, mobil har grupper øverst og fanene i valgt gruppe under */
-.seen{border-left:1px solid var(--line)}.seen.seen-skjerm,.seen.seen-redaktor{border-left-style:solid}
-p.seen{border:0;padding:0;margin:0 0 16px}
-.seen-tag{color:var(--mut)}.seen-tag svg{display:none}
-.seen-tag b{margin-right:4px;padding:1px 9px;background:color-mix(in oklab,var(--card),var(--seen) 20%);color:var(--seen);font-size:13px}
-.seen-key{color:var(--mut);font-size:14px}
-/* Forklaringen øverst har ikon og fylte farger. Merkene nedover i fanene er roligere */
-.seen-key{align-items:center}.seen-key .seen-tag{align-items:center;color:var(--seen)}.seen-key .seen-tag svg{display:block}.seen-key .seen-tag b{margin:0;background:var(--seen);color:#140d0e}
+.panel.seen-alle{background:color-mix(in oklab,var(--card),#15803d 9%);border-top-color:#15803d80;border-right-color:#15803d80;border-bottom-color:#15803d80}
+.seen-key{align-items:center;color:var(--mut);font-size:14px}.seen-key .seen-tag{align-items:center}
 @media(min-width:1000px) and (max-width:1099px){.seen-key>span:first-child{display:none}}
 .admin-top{margin-bottom:16px}
 .admin-nav{position:static;margin:0;padding:0;border:0;overflow:visible}
@@ -544,7 +539,7 @@ p.seen{border:0;padding:0;margin:0 0 16px}
 .del-boks>summary h3{flex:1;margin:0}.del-boks>summary span{color:var(--mut);font-size:14px;text-align:right;overflow-wrap:anywhere}.del-boks>summary .tom{color:var(--warn)}
 .del-boks>summary::after{content:"";flex:none;width:9px;height:9px;margin:0 4px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg)}.del-boks[open]>summary::after{transform:rotate(-135deg)}
 .del-boks>summary:hover{background:var(--soft)}
-.del-boks>:not(summary){margin-inline:20px}.del-boks>:last-child{margin-bottom:20px!important}.del-boks>p.muted{margin-top:0}
+.del-boks[open]{padding-bottom:20px}.del-boks>:not(summary){margin-inline:20px}.del-boks>:is(textarea,input){width:calc(100% - 40px)}.del-boks>:last-child{margin-bottom:0}.del-boks>p.muted{margin-top:0}
 #settings{gap:12px}#settings .panel{margin-bottom:0}
 @media(min-width:1000px){
   .nav-valg{display:none}
@@ -574,6 +569,8 @@ p.seen{border:0;padding:0;margin:0 0 16px}
   .nav-valg .ng-for{--g:27;--c:.17}.nav-valg .ng-under{--g:68;--c:.11}.nav-valg .ng-etter{--g:345;--c:.11}.nav-valg .ng-gen{--g:35;--c:.022}
   .nav-valg button.on{background:oklch(50% var(--c) var(--g));border-color:oklch(82% calc(var(--c)*.6) var(--g));color:#fff}
   /* Pilen viser at knappen åpner flere knapper. Den snur når gruppen er åpen */
+  .nav-valg button{white-space:nowrap}.nav-valg [data-g=neste]{flex-direction:column;gap:1px;line-height:1.25}
+  .nav-valg small{display:flex;align-items:center;gap:4px;font-size:11.5px}.nav-valg small::before{content:"";width:7px;height:7px;border:1.5px solid currentColor;border-radius:50%}.nav-valg small.open::before{background:currentColor}
   .nav-valg button[class^=ng-]{flex-direction:column;gap:3px}
   .nav-valg button[class^=ng-]::before{content:"";width:7px;height:7px;margin-top:-2px;order:1;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);opacity:.8}
   .nav-valg button[aria-expanded=true]::before{margin:3px 0 -3px;transform:rotate(-135deg);opacity:1}

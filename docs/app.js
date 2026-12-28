@@ -286,7 +286,10 @@ const seenTag = (kind, html) => '<span class="seen-tag seen-' + kind + '"><svg v
 document.querySelectorAll("[data-seen]").forEach(n => {
   const k = n.dataset.seen; n.classList.add("seen", "seen-" + k);
   if (n.tagName === "P") n.innerHTML = seenTag(k, n.innerHTML);
-  else n.insertAdjacentHTML("afterbegin", seenTag(k, "<b>" + SEEN[k][0] + "</b> " + n.dataset.where));
+  else { // i en del som er lagt sammen, står det under overskriften når den åpnes
+    const t = seenTag(k, "<b>" + SEEN[k][0] + "</b> " + n.dataset.where), o = n.querySelector(":scope>summary");
+    if (o) o.insertAdjacentHTML("afterend", t); else n.insertAdjacentHTML("afterbegin", t);
+  }
 });
 $("seen-key").insertAdjacentHTML("beforeend", Object.keys(SEEN).map(k => seenTag(k, "<b>" + SEEN[k][0] + "</b>")).join("") + "<span>Uten merke: bare admin</span>");
 $("s-pakkeliste").placeholder = "Tomt = standardlista:\n" + PACK.join("\n");
@@ -468,7 +471,11 @@ function renderAdmin() {
   $("s-link").value = AFK_RUTE.url("pamelding");
   // Neste LAN
   $("now-state").textContent = phase() === "pagar" ? "Pågår nå" : phase() === "ingen" ? "Ikke planlagt" : statusInfo().title;
-  $("now-state").classList.toggle("open", phase() === "pagar" || S.status === "apen");
+  // Kortversjon til knappen på mobil. Før påmeldingen har åpnet, står det aldri «Stengt»
+  const st = statusInfo().st;
+  $("now-kort").textContent = phase() === "pagar" ? "Pågår" : phase() === "ingen" ? "Uten dato" : st === "apen" ? "Åpen" : st === "fullt" ? "Fullt" : st === "snart" ? "Åpner " + dp(S.ev.apner).d + "." + dp(S.ev.apner).m + "." : st === "venter" ? "Ikke åpnet" : "Stengt";
+  document.querySelector('.nav-valg [data-g="neste"]').setAttribute("aria-label", "Neste LAN: " + $("now-state").textContent);
+  for (const i of ["now-state", "now-kort"]) $(i).classList.toggle("open", phase() === "pagar" || S.status === "apen");
   // LAN-liste
   const TL = S.lan.filter(l => l.status === "tidligere");
   $("l-rows").innerHTML = TL.length ? TL.sort((a,b) => sortKey(a) > sortKey(b) ? -1 : 1).map(l => "<tr><td><b>" + esc(l.navn) + "</b></td><td>" + esc(span(l.fra, l.til, l.periode)) + "</td><td>" + esc(l.sted) + "</td><td>" + esc(l.deltakere) + '</td><td><div class="actions"><button class="sm" data-ledit="' + esc(l.id) + '">Endre</button>' + (erRed() ? '<button class="sm" data-ldel="' + esc(l.id) + '">Slett</button>' : "") + '</div></td></tr>').join("") : '<tr><td colspan="5" class="muted">Ingen LAN lagt inn.</td></tr>';
@@ -603,7 +610,7 @@ document.addEventListener("keydown", e => { if (svev && e.key === "Escape") { na
 // Mobil: gruppen åpner fanen som sist var i bruk der, ellers den første
 const sistFane = {};
 document.querySelector(".nav-valg").addEventListener("click", e => {
-  const til = e.target.dataset.til, g = e.target.dataset.g;
+  const til = e.target.dataset.til, g = e.target.closest("[data-g]")?.dataset.g;
   if (til) { document.querySelector('.admin-nav [data-t="' + til + '"]').click(); return; }
   if (!g) return;
   if (g !== "neste" && nede()) { svevVis(svev === g ? "" : g); return; }

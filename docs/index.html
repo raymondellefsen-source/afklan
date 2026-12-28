@@ -373,7 +373,7 @@
     <div class="admin-cols">
     <nav class="admin-nav" aria-label="Admin-faner">
       <!-- Bare på mobil: velg gruppe her, så vises bare fanene i den gruppen -->
-      <div class="nav-valg"><button type="button" data-g="neste">Neste</button><button type="button" data-g="for" class="ng-for">Før</button><button type="button" data-g="under" class="ng-under">Under</button><button type="button" data-g="etter" class="ng-etter">Etter</button><button type="button" data-g="gen" class="ng-gen">Generelt</button><div id="nav-svev" class="hide"></div></div>
+      <div class="nav-valg"><button type="button" data-g="neste">Neste LAN<small id="now-kort"></small></button><button type="button" data-g="for" class="ng-for">Før</button><button type="button" data-g="under" class="ng-under">Under</button><button type="button" data-g="etter" class="ng-etter">Etter</button><button type="button" data-g="gen" class="ng-gen">Generelt</button><div id="nav-svev" class="hide"></div></div>
       <button type="button" data-t="neste" class="now-tab">Neste LAN<small id="now-state"></small></button>
       <div class="nav-group ng-for" role="group" aria-labelledby="nav-for"><span id="nav-for">Før</span>
         <button type="button" data-t="prep">Forberedelser</button>
@@ -448,15 +448,14 @@
 
     <div id="t-neste" class="hide">
       <div class="page-head"><h3>Neste LAN</h3><p>Navn, dato, program og pakkeliste for LANet som kommer eller er i gang.</p></div>
-      <p data-seen="alle"><b>Synlig for alle</b> Det du lagrer her, vises på forsiden og LAN-siden.</p>
       <form id="settings">
-        <div class="panel">
+        <div class="panel" data-seen="alle" data-where="på forsiden, LAN-siden og storskjermen">
           <h3>Grunninfo</h3>
           <div class="f2"><label>Navn på LANet<input id="s-navn" maxlength="100"></label><label>Sted<input id="s-sted" maxlength="100"></label></div>
           <div class="f2" style="margin-top:14px"><label>Første dag<input id="s-fra" type="date"></label><label>Siste dag<input id="s-til" type="date"></label></div>
           <label style="margin-top:14px">Mer informasjon (valgfritt)<textarea id="s-info" rows="3" maxlength="480" placeholder="F.eks. Vi har kostymekonkurranse på lørdag."></textarea></label>
         </div>
-        <details class="panel del-boks" id="f-ansv">
+        <details class="panel del-boks" id="f-ansv" data-seen="alle" data-where="sammen med infoen om LANet: på forsiden, LAN-siden og påmeldingen">
           <summary><h3>Ansvarlig for LANet</h3><span id="f-ansv-t"></span></summary>
           <p class="muted">Kontaktpersonen folk kan spørre før de melder seg på, og ringe under LANet. Er den tom, vises den generelle kontakten i stedet. Slettes av seg selv når LANet avsluttes.</p>
           <div class="f2"><label>Navn<input id="s-kontaktnavn" maxlength="80" autocomplete="off"></label><label>Telefon<input id="s-kontakttlf" type="tel" maxlength="20" autocomplete="off"></label></div>
@@ -464,12 +463,12 @@
           <input type="hidden" id="s-ansvarlige">
           <div class="note hide" id="ansv-for" style="margin:14px 0 0"><p>Fra før står «<b id="ansv-navn"></b>» som ansvarlig. Det vises ikke for deltakerne.</p><div class="actions"><button type="button" class="sm" id="ansv-bruk">Bruk dette navnet</button><button type="button" class="sm" id="ansv-fjern">Fjern det</button></div></div>
         </details>
-        <details class="panel del-boks" id="f-tg">
+        <details class="panel del-boks" id="f-tg" data-seen="alle" data-where="på forsiden, LAN-siden og etter påmeldingen">
           <summary><h3>Telegram-gruppe for dette LANet</h3><span id="f-tg-t"></span></summary>
           <p class="muted">Lim inn invitasjonslenken fra Telegram. Slettes av seg selv når LANet avsluttes. Info-gruppa som står hele året, legger redaktøren inn under «Nettsiden».</p>
           <label>Lenke til gruppa (valgfritt)<input id="s-telegram" inputmode="url" maxlength="100" autocomplete="off" placeholder="https://t.me/+…"><span class="hint">Alle som åpner siden, kan bruke lenken. Slå på godkjenning av nye medlemmer på lenken i Telegram hvis dere vil bestemme hvem som slipper inn.</span></label>
         </details>
-        <details class="panel del-boks" id="f-prog">
+        <details class="panel del-boks" id="f-prog" data-seen="alle" data-where="på LAN-siden og storskjermen, der punktet som pågår er uthevet">
           <summary><h3>Program</h3><span id="f-prog-t"></span></summary>
           <p class="muted">Skriv dagen på én linje, og klokkeslett og aktivitet på linjene under. La stå tomt for å skjule programmet.</p>
           <textarea id="s-agenda" rows="12" maxlength="3000" aria-label="Program" placeholder="Fredag&#10;18:00 Opprigg&#10;18:30 Oppstart&#10;&#10;Lørdag&#10;10:00 Frokost"></textarea>
@@ -480,7 +479,7 @@
             <div class="actions"><button type="button" class="sm" data-min="10">+10 min</button><button type="button" class="sm" data-min="30">+30 min</button><button type="button" class="sm" data-min="60">+1 time</button><button type="button" class="sm" data-min="-10">−10 min</button></div>
           </div>
         </details>
-        <details class="panel del-boks" id="f-pakk">
+        <details class="panel del-boks" id="f-pakk" data-seen="alle" data-where="på LAN-siden">
           <summary><h3>Pakkeliste</h3><span id="f-pakk-t"></span></summary>
           <p class="muted">Én ting per linje. La stå tomt for å bruke standardlista.</p>
           <textarea id="s-pakkeliste" rows="10" maxlength="3000" aria-label="Pakkeliste"></textarea>
