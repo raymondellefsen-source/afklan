@@ -533,6 +533,9 @@ p.seen{border:0;padding:0;margin:0 0 16px}
 .seen-tag{color:var(--mut)}.seen-tag svg{display:none}
 .seen-tag b{margin-right:4px;padding:1px 9px;background:color-mix(in oklab,var(--card),var(--seen) 20%);color:var(--seen);font-size:13px}
 .seen-key{color:var(--mut);font-size:14px}
+/* Forklaringen øverst har ikon og fylte farger. Merkene nedover i fanene er roligere */
+.seen-key{align-items:center}.seen-key .seen-tag{align-items:center;color:var(--seen)}.seen-key .seen-tag svg{display:block}.seen-key .seen-tag b{margin:0;background:var(--seen);color:#140d0e}
+@media(min-width:1000px) and (max-width:1099px){.seen-key>span:first-child{display:none}}
 .admin-top{margin-bottom:16px}
 .admin-nav{position:static;margin:0;padding:0;border:0;overflow:visible}
 .del-boks{padding:0}
