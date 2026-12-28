@@ -64,6 +64,9 @@ Regnearket har disse fanene:
 - Det admin setter opp (`avstemning`, `turpam`, `romliste`) og det deltakerne svarer (`stemmer`, `turSvar`) ligger under hver sin nøkkel i «Data», så en admin som lagrer, aldri skriver over et svar.
 - Ansvarsområdene (`ansvar`) gjelder ett LAN. Når det avsluttes, starter neste med de åtte standardområdene, og de forrige kan hentes fram igjen (`ansvarMal`).
 - «Se ditt barn» på foreldresiden slår opp med barnets fornavn og mobilnummeret til den foresatte (`seBarn()`, `VERSJON` 11). Svaret er bare til å se på og har aldri ID, telefonnumre eller allergier. Feil forsøk telles sammen med `finnMeg()`, og bremsen sjekkes før oppslaget.
+- **Skjult til man er påmeldt** (`VERSJON` 11): program, turneringer, premier, deltakerliste, Telegram-gruppa for LANet, oppmøte, soving, mat og henting. `?a=public` har det ikke med (`filtrer()`). `alt` gir hele svaret til den som har admin-koden, en ID som er påmeldt, eller navn og foresattes mobilnummer (`medTilgang()`, `nokkel()` i `docs/app.js`). Nye felt i `offentlig()` som bare påmeldte skal se, må tas bort i `filtrer()`.
+- Storskjermen henter `?a=skjerm` uten innlogging. Det svaret har program, turneringer og premier, men ikke deltakerlisten eller Telegram-lenken.
+- «Finn meg» og «Se ditt barn»: nummeret må stemme helt, men én skrivefeil i fornavnet godtas, og to når det har minst seks bokstaver (`navnAvstand()`).
 - Oppmøte, soving, mat og henting vises bare for påmeldte («Min side») og foresatte til påmeldte. Standardtekstene ligger i `PRAKTISK` i `Code.gs`, ikke i HTML-en, og det redaktøren endrer, ligger under `praktisk` i «Data». Testsiden har egne eksempeltekster. Rommet vises heller ikke før deltakeren er påmeldt.
 - **Tilbakemeldinger** – anonyme svar etter LANet, uten navn og tidspunkt.
 - **Arkiv** – deltakere fra avsluttede LAN, uten telefonnumre, foresatte og allergier.

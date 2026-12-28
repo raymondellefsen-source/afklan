@@ -143,6 +143,7 @@
       <div class="card tg hide"><h3 data-text="lTgt">Telegram-gruppe</h3><p class="muted" data-text="lTg">Gruppa for dette LANet. Her kommer beskjeder før og under LANet.</p><a class="btn" target="_blank" rel="noopener">Åpne Telegram-gruppa</a></div>
       <div class="card"><h3 data-text="lVaskt">Vask søndag</h3><p class="muted" data-text="vask">Alle rydder og vasker sammen før vi drar. Foreldrene får beskjed når det er klart for henting.</p></div>
     </div>
+    <div class="card laas hide"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3z"/></svg><div><h3 data-text="laasP">Programmet vises når du er påmeldt</h3><p class="muted" data-text="laas">Er betalingen bekreftet, finner du deg selv på «Min side». Foresatte bruker «Se ditt barn».</p><div class="actions"><a class="btn" href="#min">Min side</a><a class="btn" href="#foreldre">Se ditt barn</a></div></div></div>
     <div id="n-agenda-wrap" class="hide" style="margin-top:28px">
       <h3 style="font-size:22px" data-text="lProgt">Program</h3>
       <div class="agenda" id="agenda" data-rt="ev:agenda"></div>
@@ -202,6 +203,7 @@
 
 <div id="v-turneringer" class="view hide"><section class="band"><div class="wrap">
   <h2 data-text="tTur">Turneringer</h2>
+  <div class="card laas hide"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3z"/></svg><div><h3 data-text="laasTu">Turneringene vises når du er påmeldt</h3><p class="muted" data-text="laas">Er betalingen bekreftet, finner du deg selv på «Min side». Foresatte bruker «Se ditt barn».</p><div class="actions"><a class="btn" href="#min">Min side</a><a class="btn" href="#foreldre">Se ditt barn</a></div></div></div>
   <div id="pub-tur"></div>
 </div></section></div>
 
@@ -280,7 +282,7 @@
       <div id="d-sagt" class="hide"><h2 data-text="dSagtt">Takk!</h2><p><span class="pill p-snart"><span class="dot"></span>Venter på at vi bekrefter</span></p><p data-text="dSagt">Du blir påmeldt når vi har sett betalingen i Vipps. Da står det «Påmeldt» på forsiden på denne enheten.</p></div>
       <div id="d-ok" class="hide"><h2 data-text="dOkt">Du er påmeldt!</h2><p data-text="dOk">Vi gleder oss til å se deg på LAN.</p></div>
       <div class="tg hide"><p data-text="d5">Bli med i Telegram-gruppa for LANet, så får du beskjedene.</p><a class="btn" target="_blank" rel="noopener">Åpne Telegram-gruppa</a></div>
-      <div class="row"><a class="btn" href="#deltakere">Se deltakerlista</a><a class="btn hide" href="#min" id="d-min">Stem på spill og turneringer</a></div>
+      <div class="row"><a class="btn hide" href="#deltakere" id="d-liste">Se deltakerlista</a><a class="btn hide" href="#min" id="d-min">Stem på spill og turneringer</a></div>
     </div>
   </div>
 </div></section></div>
@@ -296,6 +298,7 @@
 <div id="v-deltakere" class="view hide"><section class="band"><div class="wrap">
   <h2 data-text="delt">Deltakere</h2>
   <p style="margin:0 0 18px"><b id="dl-count">0</b> påmeldte</p>
+  <div class="card laas hide"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3z"/></svg><div><h3 data-text="laasD">Deltakerlisten vises når du er påmeldt</h3><p class="muted" data-text="laas">Er betalingen bekreftet, finner du deg selv på «Min side». Foresatte bruker «Se ditt barn».</p><div class="actions"><a class="btn" href="#min">Min side</a><a class="btn" href="#foreldre">Se ditt barn</a></div></div></div>
   <ul class="plist" id="dl-list"></ul>
 </div></section></div>
 
@@ -310,7 +313,7 @@
     <div class="actions"><button type="submit" class="red" id="mi-knapp">Finn meg</button><a href="#pamelding">Ikke meldt på ennå?</a></div>
   </form>
   <div id="mi-jeg" class="hide mi-jeg"><p>Hei, <b id="mi-navn"></b>! <span id="mi-status"></span></p><div class="actions"><span id="mi-velg" class="actions"></span><button type="button" class="sm" id="mi-bytt">Ikke deg?</button></div></div>
-  <p id="mi-venter" class="note warn hide" style="margin:0 0 16px" data-text="mVenter">Du er ikke påmeldt før vi har bekreftet betalingen. Da finner du oppmøte, mat, soving og henting her, og kan stemme på spill og melde deg på turneringer.</p>
+  <p id="mi-venter" class="note warn hide" style="margin:0 0 16px" data-text="mVenter">Du er ikke påmeldt før vi har bekreftet betalingen. Da ser du programmet, deltakerlisten, oppmøte, mat, soving og henting, og kan stemme på spill og melde deg på turneringer.</p>
   <div id="mi-rom" class="panel hide"></div>
   <div id="mi-praktisk"></div>
   <form id="mi-stem" class="panel hide">
@@ -328,7 +331,7 @@
   <!-- Foresatte ser status, rom og turneringer for barnet sitt (seBarn() i Code.gs). Vises fra VERSJON 11 -->
   <section id="fo-barn" class="hide">
     <form id="fb-finn" class="card">
-      <div><h3 data-text="fbt">Se ditt barn</h3><p class="muted" data-text="fb">Se om barnet er påmeldt. Når det er påmeldt, ser du også rommet, turneringene, oppmøte, mat, soving og henting.</p></div>
+      <div><h3 data-text="fbt">Se ditt barn</h3><p class="muted" data-text="fb">Se om barnet er påmeldt. Når det er påmeldt, ser du også programmet, rommet, turneringene, oppmøte, mat, soving og henting.</p></div>
       <div class="f2"><label>Fornavnet til barnet<input id="fb-navn" autocomplete="off" maxlength="80"></label><label>Ditt mobilnummer<input id="fb-tlf" type="tel" autocomplete="tel" maxlength="20" aria-describedby="fb-hint"></label></div>
       <p class="muted small" id="fb-hint" data-text="fbHint">Bruk nummeret som står som foresatt i påmeldingen.</p>
       <p class="err" id="fb-err" role="alert"></p>
@@ -337,12 +340,13 @@
     <div id="fb-svar" class="card hide" tabindex="-1">
       <div id="fb-info"></div>
       <div class="sporsmal hide"><b data-text="foRingt">Hvem kan jeg ringe?</b><div class="kontakt"></div></div>
+      <div class="tg hide"><a class="btn" target="_blank" rel="noopener">Åpne Telegram-gruppa</a></div>
       <button type="button" class="sm" id="fb-ny">Se et annet barn</button>
     </div>
     <div id="fo-praktisk"></div>
   </section>
   <div class="grid">
-    <div class="card"><h3 data-text="foNyt">Hva er LAN?</h3><p class="muted" data-text="foNy">Vi møtes med hver vår PC eller konsoll og spiller sammen en hel helg, med turneringer, mat og premier.</p><p><a href="#lan">Se program og pakkeliste</a></p></div>
+    <div class="card"><h3 data-text="foNyt">Hva er LAN?</h3><p class="muted" data-text="foNy">Vi møtes med hver vår PC eller konsoll og spiller sammen en hel helg, med turneringer, mat og premier.</p><p><a href="#lan">Se pakkelisten</a></p></div>
     <div class="card"><h3 data-text="foBett">Påmelding og betaling</h3><p class="muted" data-text="foBet">Det koster {pris}, og betales med Vipps med navnet til deltakeren i meldingen. Deltakeren er ikke påmeldt før vi har bekreftet betalingen. Skriv allergier i påmeldingen.</p></div>
     <div class="card"><h3 data-text="foTryggt">Voksne til stede</h3><p class="muted" data-text="foTrygg">Det er alltid voksne mentorer til stede, også hele natta.</p></div>
     <div class="card sporsmal hide"><h3 data-text="foRingt">Hvem kan jeg ringe?</h3><div class="kontakt"></div></div>
@@ -429,7 +433,7 @@
     <div id="t-del">
       <div class="page-head"><h3>Deltakere</h3><p>En deltaker er påmeldt når du har sett pengene i Vipps og krysset av «Betalt». Kryss også av når noen møter opp, og når vasken er godkjent.</p></div>
       <p class="note warn hide" id="del-gammel" style="margin:0 0 14px">Den nye Code.gs er ikke lagt inn i regnearket ennå. Til det er gjort, viser den åpne deltakerlisten også dem som venter på betaling.</p>
-      <p data-seen="alle"><b>Synlig for alle</b> er bare de påmeldte, med fornavn og første bokstav i etternavnet, som «Ola N.». De som venter på betaling, vises ikke. Resten ser bare admin. <a href="#deltakere">Se listen deres</a></p>
+      <p data-seen="inne"><b>Bare påmeldte</b> og foresatte ser listen over de påmeldte, med fornavn og første bokstav i etternavnet, som «Ola N.». Alle ser hvor mange som er påmeldt. De som venter på betaling, er ikke med. Resten ser bare admin. <a href="#deltakere">Se listen deres</a></p>
       <div class="stats tett" id="stats"></div>
       <div class="actions" style="margin-bottom:10px"><input id="a-sok" placeholder="Søk etter navn" style="flex:1 1 220px;max-width:320px">
         <div class="chips" role="group" aria-label="Vis"><button class="sm on" data-f="alle">Alle</button><button class="sm" data-f="ikke">Venter på betaling</button><button class="sm" data-f="betalt">Påmeldt</button><button class="sm" data-f="mott">Har møtt</button><button class="sm" data-f="ikkemott">Ikke møtt</button><button class="sm" data-f="u18">Under 18</button></div>
@@ -493,12 +497,12 @@
           <input type="hidden" id="s-ansvarlige">
           <div class="note hide" id="ansv-for" style="margin:14px 0 0"><p>Fra før står «<b id="ansv-navn"></b>» som ansvarlig. Det vises ikke for deltakerne.</p><div class="actions"><button type="button" class="sm" id="ansv-bruk">Bruk dette navnet</button><button type="button" class="sm" id="ansv-fjern">Fjern det</button></div></div>
         </details>
-        <details class="panel del-boks" id="f-tg" data-seen="alle" data-where="på forsiden, LAN-siden og etter påmeldingen">
+        <details class="panel del-boks" id="f-tg" data-seen="inne" data-where="på forsiden, LAN-siden og i «Se ditt barn»">
           <summary><h3>Telegram-gruppe for dette LANet</h3><span id="f-tg-t"></span></summary>
           <p class="muted">Lim inn invitasjonslenken fra Telegram. Slettes av seg selv når LANet avsluttes. Info-gruppa som står hele året, legger redaktøren inn under «Nettsiden».</p>
-          <label>Lenke til gruppa (valgfritt)<input id="s-telegram" inputmode="url" maxlength="100" autocomplete="off" placeholder="https://t.me/+…"><span class="hint">Alle som åpner siden, kan bruke lenken. Slå på godkjenning av nye medlemmer på lenken i Telegram hvis dere vil bestemme hvem som slipper inn.</span></label>
+          <label>Lenke til gruppa (valgfritt)<input id="s-telegram" inputmode="url" maxlength="100" autocomplete="off" placeholder="https://t.me/+…"><span class="hint">Lenken vises først når betalingen er bekreftet. Den kan fortsatt sendes videre, så slå på godkjenning av nye medlemmer i Telegram hvis dere vil bestemme hvem som slipper inn.</span></label>
         </details>
-        <details class="panel del-boks" id="f-prog" data-seen="alle" data-where="på LAN-siden og storskjermen, der punktet som pågår er uthevet">
+        <details class="panel del-boks" id="f-prog" data-seen="inne" data-where="på LAN-siden. Storskjermen viser det også, for alle som har lenken til den">
           <summary><h3>Program</h3><span id="f-prog-t"></span></summary>
           <p class="muted">Skriv dagen på én linje, og klokkeslett og aktivitet på linjene under. La stå tomt for å skjule programmet.</p>
           <textarea id="s-agenda" rows="12" maxlength="3000" aria-label="Program" placeholder="Fredag&#10;18:00 Opprigg&#10;18:30 Oppstart&#10;&#10;Lørdag&#10;10:00 Frokost"></textarea>
@@ -788,7 +792,7 @@
 
     <div id="t-turn" class="hide">
       <div class="page-head"><h3>Turnering</h3><p>Lag turneringer med utslag eller gruppespill. Trykk på vinneren i hver kamp. </p></div>
-      <p data-seen="alle"><b>Synlig for alle</b> når «Vis for deltakerne» er slått på for turneringen. Ellers ser bare admin den.</p>
+      <p data-seen="inne"><b>Bare påmeldte</b> og storskjermen viser turneringen når «Vis for deltakerne» er slått på. Ellers ser bare admin den.</p>
       <div class="actions" style="margin-bottom:12px" id="tu-list"></div>
       <form id="tu-new" class="panel">
         <h3>Ny turnering</h3>
@@ -798,7 +802,7 @@
         </div>
         <label>Deltakere eller lag (én per linje)<textarea id="tu-names" rows="6" placeholder="Lag 1&#10;Lag 2&#10;Lag 3&#10;Lag 4"></textarea></label>
         <div class="actions"><button type="button" class="sm" id="tu-fill">Fyll inn alle påmeldte</button><label class="chk" style="margin-left:6px"><input type="checkbox" id="tu-shuffle" checked><span>Bland rekkefølgen</span></label></div>
-        <p class="hint" style="margin:0">Påmeldte får fornavn og forbokstav, som på deltakerlista, for turneringen kan vises for alle.</p>
+        <p class="hint" style="margin:0">Påmeldte får fornavn og forbokstav, som på deltakerlista, for turneringen kan vises for de påmeldte og på storskjermen.</p>
         <div class="actions"><button class="red" type="submit">Lag turnering</button><span class="muted small" id="tu-msg"></span></div>
       </form>
       <div id="tu-view"></div>
@@ -813,7 +817,7 @@
         </details>
         <details class="panel del-boks" id="f-turpam">
           <summary><h3>Påmelding til turneringer</h3><span id="f-turpam-t"></span></summary>
-          <p data-seen="alle"><b>Synlig for alle</b> på «Min side». Lag og påmeldte vises med fornavn og forbokstav.</p>
+          <p data-seen="inne"><b>Bare påmeldte</b> ser dette på «Min side». Lag og påmeldte vises med fornavn og forbokstav.</p>
           <div id="tpa-liste"></div>
           <form id="tpa-ny"><div class="f2"><label>Spill<input id="tpa-navn" maxlength="60" autocomplete="off"></label><label>Spillere per lag (1 = alle for seg selv)<input id="tpa-str" type="number" min="1" max="10" value="1" inputmode="numeric"></label></div><div class="actions"><button type="submit" class="red">Åpne påmelding</button></div></form>
         </details>
@@ -877,6 +881,12 @@
 <div class="modal hide" id="modal" role="dialog" aria-modal="true" aria-labelledby="mo-title"><div class="card">
   <h3 id="mo-title">Er du sikker?</h3><p class="muted" id="mo-text"></p>
   <div class="actions" style="justify-content:flex-end"><button id="mo-no">Avbryt</button><button class="red" id="mo-yes">Fortsett</button></div>
+</div></div>
+<!-- Ser over navn og numre før skjemaet sendes (app.js) -->
+<div class="modal hide" id="sjekk" role="dialog" aria-modal="true" aria-labelledby="sj-t"><div class="card">
+  <h3 id="sj-t">Stemmer dette?</h3><p class="muted">Navn og numre må være riktige, for du trenger dem for å finne påmeldingen igjen.</p>
+  <dl class="sjekk" id="sj-dl"></dl>
+  <div class="actions" style="justify-content:flex-end"><button type="button" id="sj-rett">Rett opp</button><button type="button" class="red" id="sj-ok">Ja, det stemmer</button></div>
 </div></div>
 <script src="config.js"></script>
 <script src="app.js"></script>

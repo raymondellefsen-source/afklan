@@ -433,6 +433,8 @@ footer b{color:var(--ink);font-weight:600}
 .seen{--seen:oklch(68% .15 150);border-left:5px solid var(--seen)}
 .seen-tag{--seen:oklch(76% .14 150);display:flex;align-items:flex-start;gap:7px;margin:0 0 10px;color:var(--seen);font-size:13.5px;font-weight:400;line-height:1.4}
 .seen-skjerm{--seen:oklch(76% .13 300)}.seen.seen-skjerm{border-left-style:double}
+/* Bare påmeldte og foresatte til dem ser det */
+.seen-inne{--seen:oklch(80% .13 85)}.seen.seen-inne,.seen-key .seen-inne{border-left-style:dashed}
 .seen-tag svg{flex:none;width:18px;height:18px}
 p.seen{padding-left:12px}p.seen .seen-tag{margin:0;font-size:14px}
 form.seen>.seen-tag{margin:0}
@@ -672,7 +674,10 @@ body.laster :is(#v-lan,#v-pamelding,#v-deltakere,#v-turneringer){display:none}
 #ansvar{margin:24px 0}#an-liste .panel{margin-bottom:10px}#an-liste summary h3{min-width:max-content}#an-liste .checklist label{font-weight:500}#an-ny{margin-top:14px}
 #t-rom .chips button.on{background:var(--ink);color:var(--bg)}
 
-#fo-barn{margin-bottom:24px}#fb-finn,#fb-svar{max-width:720px}#fb-finn{display:grid;gap:14px}#fb-finn>p{margin:0}#fb-finn h3+p{margin:0}#fb-svar:focus{outline:0}
+.laas{display:flex;gap:16px;margin-top:28px;max-width:720px}.laas svg{flex:none;width:28px;height:28px;color:var(--mut)}.laas h3{margin:0 0 6px}.laas p{margin:0 0 14px}#v-deltakere .laas,#v-turneringer .laas{margin-top:0}
+.sjekk{margin:0 0 18px;display:grid;gap:8px}.sjekk div{display:grid;gap:2px;padding:10px 14px;border-radius:12px;background:var(--soft)}.sjekk dt{color:var(--mut);font-size:13px}.sjekk dd{margin:0;font-weight:700;font-size:18px;overflow-wrap:anywhere}
+.err ul{margin:6px 0;padding-left:1.2em}.err .kontakt{color:var(--ink)}
+#fb-lenker{margin-top:14px}#fo-barn{margin-bottom:24px}#fb-finn,#fb-svar{max-width:720px}#fb-finn{display:grid;gap:14px}#fb-finn>p{margin:0}#fb-finn h3+p{margin:0}#fb-svar:focus{outline:0}
 .fb-topp{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-bottom:14px}.fb-topp h3{margin:0;font-size:24px}
 #fb-svar .stats div{background:var(--soft)}#fb-svar .stats b{font-size:20px;overflow-wrap:anywhere}#fb-svar .stats small{display:block}#fb-svar .stats:empty{display:none}#fb-svar h4{margin:0 0 6px}#fb-ny{margin-top:16px}
 #fo-praktisk #praktisk{margin-top:16px}#mi-praktisk #praktisk{margin-bottom:16px}

@@ -47,12 +47,11 @@ function renderForeldre() {
 }
 
 /* ---------- Det praktiske, bare for påmeldte ---------- */
-// Boksen flyttes til siden som er åpen. Tekstene i den kommer fra serveren først når deltakeren er påmeldt
+// Boksen flyttes til siden som er åpen. Tekstene i den kommer fra serveren først når den som ser på, har tilgang (nokkel() i app.js)
 function renderPraktisk() {
   const min = location.hash === "#min", hvem = min ? D.meg : D.barn;
   const sted = $(min ? "mi-praktisk" : "fo-praktisk"); if ($("praktisk").parentNode !== sted) sted.append($("praktisk"));
-  vis("praktisk", harBarn() && hvem?.pameldt && hvem.praktisk);
-  if (hvem?.praktisk && !S.adm) { S.praktisk = hvem.praktisk; window.AFK.renderTexts(); }
+  vis("praktisk", harBarn() && hvem?.pameldt && S.praktisk);
 }
 
 /* ---------- Se ditt barn ---------- */
@@ -64,20 +63,26 @@ function renderBarn() {
     const rute = (l, v, u) => "<div><small>" + l + "</small><b>" + esc(v) + "</b>" + (u ? "<small>" + esc(u) + "</small>" : "") + "</div>", rom = (l, r) => r ? rute(l, r.navn, r.ansv && "Ansvarlig: " + r.ansv) : "";
     $("fb-info").innerHTML = '<div class="fb-topp"><h3>' + navn + '</h3><span class="pill p-' + (b.pameldt ? "apen" : "snart") + '"><span class="dot"></span>' + (b.pameldt ? "Påmeldt" : "Venter på betaling") + "</span></div>" + (b.pameldt
       ? '<div class="stats">' + rom("Sover i", b.sov) + rom("Vasker", b.vask) + (hent ? rute("Kan hentes", [dag[0].trim(), hent[0]].filter(Boolean).join(" "), "Vent til vi sier fra") : "") + "</div>" + (b.sov ? "" : '<p class="muted">Rommet vises her når romlista er klar.</p>') +
-        "<h4>Turneringer</h4>" + (b.tur.length ? '<ul class="tider">' + b.tur.map(t => "<li><b>" + esc(t.navn) + "</b> " + (t.lag ? "på laget «" + esc(t.lag) + "»" : t.str > 1 ? "mangler lag" : "påmeldt") + "</li>").join("") + "</ul>" : '<p class="muted">Ikke meldt på noen turnering.</p>')
-      : "<p>" + navn + " er ikke påmeldt før vi har bekreftet betalingen. Betal " + esc(e.pris) + " kr, og skriv navnet til barnet i meldingen.</p>" + vipps + '<p class="muted">Har dere nettopp betalt, trenger dere ikke gjøre noe mer. Når barnet er påmeldt, ser du rommet, turneringene, oppmøte, mat, soving og henting her.</p>');
+        "<h4>Turneringer</h4>" + (b.tur.length ? '<ul class="tider">' + b.tur.map(t => "<li><b>" + esc(t.navn) + "</b> " + (t.lag ? "på laget «" + esc(t.lag) + "»" : t.str > 1 ? "mangler lag" : "påmeldt") + "</li>").join("") + "</ul>" : '<p class="muted">Ikke meldt på noen turnering.</p>') + '<div class="actions" id="fb-lenker"><a class="btn sm" href="#lan">Se programmet</a>' + (S.tur.length ? '<a class="btn sm" href="#turneringer">Se turneringene</a>' : "") + '<a class="btn sm" href="#deltakere">Se deltakerlisten</a></div>'
+      : "<p>" + navn + " er ikke påmeldt før vi har bekreftet betalingen. Betal " + esc(e.pris) + " kr, og skriv navnet til barnet i meldingen.</p>" + vipps + '<p class="muted">Har dere nettopp betalt, trenger dere ikke gjøre noe mer. Når barnet er påmeldt, ser du programmet, rommet, turneringene, oppmøte, mat, soving og henting her.</p>');
   }
   renderPraktisk();
 }
 $("fb-finn").addEventListener("submit", async e => {
   e.preventDefault(); $("fb-err").textContent = ""; $("fb-knapp").disabled = true;
-  try { D.barn = await api("barn", { navn: $("fb-navn").value.trim(), tlf: $("fb-tlf").value.trim() }); renderBarn(); $("fb-svar").focus({ preventScroll: true }); }
-  catch (err) { $("fb-err").textContent = err.message; }
+  const hvem = { navn: $("fb-navn").value.trim(), tlf: $("fb-tlf").value.trim() };
+  try { const b = await api("barn", hvem); S.barn = b.pameldt ? hvem : null; await window.AFK.loadPublic(); D.barn = b; renderBarn(); $("fb-svar").focus({ preventScroll: true }); }
+  catch (err) { visFeil("fb-err", err, true); }
   finally { $("fb-knapp").disabled = false; }
 });
-$("fb-ny").addEventListener("click", () => { D.barn = null; $("fb-navn").value = ""; renderBarn(); $("fb-navn").focus(); });
-// Svaret hører til den som slo opp. Det blir borte når man går til en annen side
-addEventListener("hashchange", () => { if (location.hash !== "#foreldre" && D.barn) { D.barn = null; $("fb-finn").reset(); if (!S.adm) S.praktisk = null; } renderPraktisk(); });
+$("fb-ny").addEventListener("click", () => { D.barn = S.barn = null; window.AFK.loadPublic(); $("fb-navn").value = ""; renderBarn(); $("fb-navn").focus(); });
+// Svaret ligger bare i minnet, så foresatte kan se programmet og komme tilbake. Det blir borte når siden lukkes eller lastes på nytt
+addEventListener("hashchange", renderPraktisk);
+// Fant siden ingen, står det hva man kan sjekke og hvem man kan spørre. Aldri om det var navnet eller nummeret som var feil
+function visFeil(id, err, barn) {
+  if (!/^Fant ingen påmelding/.test(err.message)) { $(id).textContent = err.message; return; }
+  $(id).innerHTML = esc(err.message) + " Sjekk at:<ul><li>" + (barn ? "du har skrevet fornavnet til barnet, ikke ditt eget" : "du har skrevet fornavnet ditt") + "</li><li>mobilnummeret er " + (barn ? "det som ble skrevet på foresatt i påmeldingen" : "det du brukte i påmeldingen") + "</li></ul>Kan noe være skrevet feil i påmeldingen? Vi kan rette det:" + (S.kontaktHtml ? '<div class="kontakt">' + S.kontaktHtml + "</div>" : " Ta kontakt med LAN-Masters.");
+}
 
 /* ---------- Hall of fame ---------- */
 const hallLan = () => S.lan.filter(l => l.status === "tidligere" && S.hall?.[l.id]?.length).sort((a, b) => sortKey(a) > sortKey(b) ? -1 : 1);
@@ -171,8 +176,8 @@ $("mi-tur").addEventListener("submit", e => {
 function huskMeg(j) { D.meg = j; D.bytt = false; valg = null; const l = lesMine(), x = l.find(x => x.id === j.id) || mine().find(x => !x.id && window.AFK.kort(x.navn) === j.navn); if (x) lagreMine(l.map(y => y.navn === x.navn && y.lan === x.lan ? { ...y, id: j.id } : y)); else lagreMine([...l, { navn: j.navn, id: j.id, lan: S.ev.navn, fra: S.ev.fra, ...(j.pameldt == null ? { betalt: true } : { pameldt: j.pameldt }) }]); }
 $("mi-finn").addEventListener("submit", async e => {
   e.preventDefault(); $("mi-err").textContent = ""; $("mi-knapp").disabled = true;
-  try { huskMeg(await api("finnMeg", { navn: $("mi-fornavn").value.trim(), tlf: $("mi-tlf").value.trim() })); $("mi-finn").reset(); renderMin(); }
-  catch (err) { $("mi-err").textContent = err.message; }
+  try { const j = await api("finnMeg", { navn: $("mi-fornavn").value.trim(), tlf: $("mi-tlf").value.trim() }); S.megId = j.id; huskMeg(j); await window.AFK.loadPublic(); $("mi-finn").reset(); renderMin(); }
+  catch (err) { visFeil("mi-err", err); }
   finally { $("mi-knapp").disabled = false; }
 });
 $("mi-bytt").addEventListener("click", () => { D.meg = null; D.bytt = true; valg = null; renderMin(); $("mi-fornavn").focus(); });
