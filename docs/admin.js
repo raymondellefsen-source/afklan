@@ -324,7 +324,7 @@ function printHtml(h) {
   const bilder = [...$("print-area").querySelectorAll("img")].map(i => i.decode().catch(() => {}));
   Promise.all(bilder).then(() => window.print());
 }
-const siteUrl = () => location.href.split("#")[0];
+const siteUrl = () => AFK_RUTE.url();
 const UT = {
   liste() {
     const P = S.adm.deltakere.slice().sort((a, b) => a.navn.localeCompare(b.navn, "no")), r = v => '<td class="box-cell"><i>' + (v ? "✓" : "") + "</i></td>";
@@ -470,7 +470,7 @@ window.AFK_A = {
     const e = S.ev;
     for (const k of Object.keys(FELT)) fill(k, k === "site" ? [...FELT.site.map(f => e[f]), ...GEN.map(f => S.tx[f] || "")] : FELT[k].map(f => f === "open" ? bryterPa(e) : e[f]));
     $("arkiv-info").textContent = S.versjon >= 8 ? "Sikkerhetskopier av regnearket. De legges i papirkurven av seg selv etter 30 dager." : "Sikkerhetskopier av regnearket. Ingenting her slettes av seg selv.";
-    $("admin-link").value = siteUrl() + "#admin"; visKode();
+    $("admin-link").value = AFK_RUTE.url("admin"); visKode();
     fill("texts", TXK.map(k => S.tx[k] || ""));
     $("s-vipps").readOnly = !erRed();
     $("vipps-hint").textContent = (erRed() ? "" : "Bare redaktøren kan endre lenken. ") + "Vises etter påmeldingen. Når noen har betalt, krysser du av «Betalt» under Deltakere.";

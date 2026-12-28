@@ -458,7 +458,7 @@ function renderAdmin() {
   $("allergier").innerHTML = al.length ? al.map(p => "<li><b>" + esc(p.navn) + ":</b> " + esc(p.info) + "</li>").join("") : '<li class="muted">Ingen har skrevet noe.</li>';
   const F = P.filter(p => p.fnavn || p.ftlf);
   $("foresatte").innerHTML = F.length ? F.map(p => "<li>" + esc(p.fnavn) + " (" + esc(p.ftlf) + ") – " + esc(p.navn) + "</li>").join("") : '<li class="muted">Ingen under 18 påmeldt.</li>';
-  $("s-link").value = location.href.split("#")[0] + "#pamelding";
+  $("s-link").value = AFK_RUTE.url("pamelding");
   // Neste LAN
   $("now-state").textContent = phase() === "pagar" ? "Pågår nå" : phase() === "ingen" ? "Ikke planlagt" : statusInfo().title;
   $("now-state").classList.toggle("open", phase() === "pagar" || S.status === "apen");
@@ -487,7 +487,7 @@ function visning() {
   $("v-hjem").classList.toggle("i-admin", inne && admin);
 }
 function view() {
-  const v = location.hash.slice(1) || "hjem";
+  const v = AFK_RUTE.side() || "hjem";
   const ok = ["hjem","lan","pamelding","info","deltakere","admin","turneringer","skjerm","min","foreldre","hall","tilbakemelding"].includes(v) ? v : "hjem";
   document.querySelectorAll(".view").forEach(x => x.classList.toggle("hide", x.id !== "v-" + ok));
   side = ok; visning();
@@ -697,7 +697,7 @@ if (TEST) {
   $("test-ny").addEventListener("click", async () => { if (await ask("Starte testsiden på nytt?", "Alt du har prøvd her, byttes ut med eksempeldata. Den ekte siden endres ikke.")) { try { localStorage.removeItem(TESTLAGER); localStorage.removeItem("afk-test-spill"); localStorage.removeItem(MINE); localStorage.removeItem("afk-test-svart"); sessionStorage.removeItem(KODE); } catch {} last(); } });
   document.addEventListener("click", e => { if (!e.target.closest("#vipps-link,[data-vipps]")) return; e.preventDefault(); toast("Dette er testsiden, så Vipps åpnes ikke."); });
   // Eksempeldataene er ikke hemmelige, så den som åpner admin på testsiden, slipper å skrive en kode
-  const inn = () => { if (S.adm || location.hash !== "#admin") return; lesTest(); S.kode = demoKode[testRolle()]; loadAdmin().catch(() => { S.kode = ""; }); };
+  const inn = () => { if (S.adm || AFK_RUTE.side() !== "admin") return; lesTest(); S.kode = demoKode[testRolle()]; loadAdmin().catch(() => { S.kode = ""; }); };
   addEventListener("hashchange", inn); inn();
 } else $("test-link").addEventListener("click", () => { try { localStorage.setItem("afk-test-rolle", S.rolle); } catch {} });
 const husket = TEST ? "" : lagretKode(sessionStorage) || lagretKode(localStorage);
@@ -719,7 +719,7 @@ const opptatt = () => side === "admin" || side === "skjerm" || S.done || !$("mod
 async function sjekkUtgave() {
   try {
     const fersk = u => fetch(u, { cache: "no-cache" });
-    const r = await fersk(location.pathname + location.search), ny = Date.parse(r.headers.get("last-modified"));
+    const r = await fersk(AFK_RUTE.url()), ny = Date.parse(r.headers.get("last-modified"));
     if (!r.ok || !(ny > Date.parse(document.lastModified))) return;
     // GitHub Pages lar nettleseren beholde filene i ti minutter, så de fornyes før siden lastes
     const filer = await Promise.all([...document.querySelectorAll("script[src],link[rel=stylesheet]")].map(n => fersk(n.src || n.href)));

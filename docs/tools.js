@@ -321,7 +321,7 @@ stage.addEventListener("wheel", e => {
   stage.scrollLeft = fx * svg.clientWidth - mx; stage.scrollTop = fy * svg.clientHeight - my;
 }, { passive: false });
 addEventListener("keydown", e => {
-  if (S.tab !== "bord" || location.hash !== "#admin" || !B.sel || e.ctrlKey || e.metaKey || e.altKey || !$("modal").classList.contains("hide") || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return;
+  if (S.tab !== "bord" || AFK_RUTE.side() !== "admin" || !B.sel || e.ctrlKey || e.metaKey || e.altKey || !$("modal").classList.contains("hide") || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return;
   const s = selItem(); if (!s) return;
   const d = { ArrowLeft: [-0.1, 0], ArrowRight: [0.1, 0], ArrowUp: [0, -0.1], ArrowDown: [0, 0.1] }[e.key];
   if (d) { e.preventDefault(); snapshot(); s.x = r1(Math.max(0, s.x + d[0])); s.y = r1(Math.max(0, s.y + d[1])); dirty(); renderBord(); }
@@ -583,7 +583,7 @@ function candidates() {
 }
 function renderPrem() {
   if (!P.d) return;
-  const url = location.href.split("#")[0] + "#skjerm";
+  const url = AFK_RUTE.url("skjerm");
   $("p-link").value = url; $("p-open").href = url;
   const src = prizeSources();
   $("p-names").innerHTML = people().map(p => '<option value="' + esc(p.navn) + '">').join("");
@@ -760,7 +760,7 @@ function renderTv() {
   const meld = ph === "kommer" && S.status === "apen", n = S.antall || 0;
   $("tv-jtext").textContent = meld ? "Skann og meld deg på!" : "Skann og følg med!";
   $("tv-count").textContent = n === 1 ? "1 påmeldt" : n + " påmeldte";
-  tvQr(location.href.split("#")[0] + (meld ? "#pamelding" : ""));
+  tvQr(AFK_RUTE.url(meld ? "pamelding" : ""));
   tvAgenda(tl, ci, now); // etter klokken, som avgjør hvor mye plass programmet får
   tvSlide();
 }
