@@ -685,6 +685,8 @@ body.rediger :is(#reg-form-wrap,#reg-done,#h-steps,#ti-stengt,#ti-form,#ti-takk,
 @media(max-width:600px){.adm-bar{flex-wrap:wrap;justify-content:flex-start}.adm-bar>span{flex:1 1 100%}.adm-bar select{max-width:none;flex:1}#rt-std{flex:1 1 100%}.adm-bar>svg{display:none}}
 /* Merket på det bare redaktøren ser. LAN-Masters får ikke opp knappene det står på */
 .bare-red{display:inline-block;padding:2px 9px;border-radius:99px;background:#8f1018;color:#fff;font-size:12px;font-weight:700;line-height:1.5;white-space:nowrap}
-#rt-start .bare-red,#rt-topp .bare-red{margin-left:6px}
+#rt-start .bare-red{margin-left:6px}
+#rt-topp{gap:7px}#rt-topp svg{width:18px;height:18px;color:oklch(76% .15 25);vertical-align:-3px}
 /* Smal PC: redaktøren har én knapp mer øverst, så forklaringen til testsiden vises ikke. Ellers skyves menyen nedover */
-@media(min-width:1100px) and (max-width:1279px){body.redaktor .til-test>span:first-child{font-size:0}}
+@media(min-width:1100px) and (max-width:1199px){body.redaktor .til-test>span:first-child{font-size:0}}
+@media(max-width:600px){.admin-top>.actions{gap:8px}.admin-top>.actions .sm{padding-inline:12px}}
