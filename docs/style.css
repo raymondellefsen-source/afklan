@@ -519,7 +519,8 @@ table.money .sum td{font-weight:800;border:0;font-size:16px}
 .pub-mark .wrap>div:first-of-type,.adm-mark .wrap>div{flex:1 1 220px}
 .pub-mark strong,.adm-mark strong{display:block;font-size:18px}.pub-mark small,.adm-mark small{display:block;font-size:14px;line-height:1.4}
 #v-hjem.i-admin{border:solid #15803d;border-width:0 6px 6px}
-.adm-mark{background:#f3eeee;color:#241c1e}#v-hjem.i-admin~#v-admin .adm-mark{margin-top:28px}
+.adm-mark{background:#f3eeee;color:#241c1e}#v-hjem.i-admin:not(.hide)~#v-admin .adm-mark{margin-top:28px}
+.adm-mark>.wrap{gap:10px;padding-block:9px}.adm-mark svg{width:20px;height:20px}.adm-mark .wrap>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px}.adm-mark strong{font-size:16px}
 body.tvmode .adm-bar,body.tvmode .siste{display:none!important}
 /* Fylte merker på det som vises utenfor admin */
 .seen{border-left-width:6px}
