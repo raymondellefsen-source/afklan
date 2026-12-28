@@ -23,7 +23,7 @@ const KOLONNER = ['ID', 'Registrert', 'Navn', 'Alder', 'Mobil', 'Utstyr', 'Fores
   'Foresatt mobil', 'Info', 'Betalt', 'Vask godkjent', 'Kommentar', 'Møtt'];
 const TZ = 'Europe/Oslo';
 // Nettsiden sier fra i admin når denne er lavere enn den trenger (SERVER i docs/app.js). Øk begge når nettsiden trenger ny kode her.
-const VERSJON = 9;
+const VERSJON = 10;
 
 function doGet(e) {
   const a = (e && e.parameter && e.parameter.a) || 'public';
@@ -234,6 +234,11 @@ function lesDeltakere() {
   }));
 }
 
+/** En deltaker er ikke påmeldt før en admin har krysset av «Betalt». Er LANet gratis, er alle påmeldt med en gang. */
+function erPameldt(p, ev) {
+  return p.betalt || !ev.pris;
+}
+
 /** Lagrer bare «Under 18» eller «18+». Gamle tall gjøres om. */
 function tilAlder(v) {
   const s = String(v == null ? '' : v).trim();
@@ -283,6 +288,8 @@ function offentlig() {
   sikreRedaktorkode();
   const liste = lesDeltakere();
   const ev = offentligeInnstillinger();
+  // Bare de påmeldte vises og telles. De som venter på betaling, holder av plassen når det er en grense (fullt)
+  const inne = liste.filter(p => erPameldt(p, ev));
   const planer = lesData('planer') || {};
   return {
     versjon: VERSJON,
@@ -293,10 +300,11 @@ function offentlig() {
     tekster: lesData('tekster') || {},
     turneringer: (lesData('turneringer') || []).filter(t => t && t.publisert),
     premier: offentligePremier(liste),
-    ...merOffentlig(liste),
+    ...merOffentlig(inne),
     naa: Date.now(),
-    antall: liste.length,
-    deltakere: liste.map(p => ({ navn: kortNavn(p.navn) }))
+    antall: inne.length,
+    fullt: !!ev.maks && liste.length >= ev.maks,
+    deltakere: inne.map(p => ({ navn: kortNavn(p.navn) }))
   };
 }
 
@@ -366,7 +374,7 @@ function registrer(d, admin) {
     const liste = lesDeltakere();
     if (!admin && ev.maks && liste.length >= ev.maks) throw new Error('LANet er dessverre fullt.');
     const finnes = liste.some(p => p.navn.toLowerCase() === navn.toLowerCase() && tlfNokkel(p.tlf) === tlfNokkel(tlf));
-    if (finnes) throw new Error('Du er allerede påmeldt.');
+    if (finnes) throw new Error('Dette navnet er allerede meldt på.');
     if (!admin) sjekkSpam(ev, liste, tlf);
     const id = nyId();
     const s = ark(ARK_DELTAKERE);
@@ -791,7 +799,8 @@ function avsluttLan(vinnere) {
     sikkerhetskopi();
     const lanId = nyId();
     lagreErfaring(lanId, ev, liste);
-    lanArk().appendRow(lanRad({ status: 'tidligere', navn: ev.navn, fra: ev.fra, til: ev.til, sted: ev.sted, deltakere: liste.length }, lanId));
+    lanArk().appendRow(lanRad({ status: 'tidligere', navn: ev.navn, fra: ev.fra, til: ev.til, sted: ev.sted,
+      deltakere: liste.filter(p => erPameldt(p, ev) || p.mott).length }, lanId));
     lagreHall(lanId, vinnere, liste);
     flyttTilbake('naa', lanId);
     const ss = SpreadsheetApp.getActive();
@@ -822,7 +831,7 @@ function lagreErfaring(id, ev, liste) {
   const alle = lesData('erfaringer') || {};
   const penger = lesData('budsjett') || {};
   alle[id] = { fakta: {
-    pameldt: liste.length, mott: liste.filter(p => p.mott).length, betalt: liste.filter(p => p.betalt).length,
+    pameldt: liste.filter(p => erPameldt(p, ev)).length, venter: liste.filter(p => !erPameldt(p, ev)).length, mott: liste.filter(p => p.mott).length, betalt: liste.filter(p => p.betalt).length,
     u18: liste.filter(p => p.alder === 'Under 18').length, pris: ev.pris, frist: ev.frist,
     mat: Number(penger.mat) || 0, premieutgift: Number(penger.premier) || 0, annet: Number(penger.annet) || 0,
     agenda: ev.agenda, pakkeliste: ev.pakkeliste, ansvarlige: ev.ansvarlige,
@@ -950,7 +959,7 @@ function minSide(id) {
     const l = s.lag.find(x => x.m.includes(p.id));
     if (l) tur[t.id] = l.id; else if (s.leter.includes(p.id)) tur[t.id] = 'leter';
   });
-  const ut = { ok: true, id: p.id, navn: kortNavn(p.navn), s: st.s || [], t: st.t || [], f: st.f || '', tur: tur };
+  const ut = { ok: true, id: p.id, navn: kortNavn(p.navn), pameldt: erPameldt(p, lesInnstillinger()), s: st.s || [], t: st.t || [], f: st.f || '', tur: tur };
   const r = d.romliste;
   if (r && r.vis) ['sov', 'vask'].forEach(k => {
     const rom = r[k] && (r[k].rom || []).find(x => x.id === (r[k].hvem || {})[p.id]);
@@ -959,10 +968,15 @@ function minSide(id) {
   return ut;
 }
 
+function krevPameldt(p) {
+  if (!erPameldt(p, lesInnstillinger())) throw new Error('Du kan være med på dette når betalingen er bekreftet.');
+}
+
 function stem(b) {
   return medLas(() => {
     const p = finnDeltaker(b.id).p, av = lesData('avstemning') || {};
     if (!av.apen) throw new Error('Avstemningen er stengt.');
+    krevPameldt(p);
     const gyldig = (av.spill || []).map(x => x.id), velg = l => gyldig.filter(id => Array.isArray(l) && l.includes(id));
     const alle = lesData('stemmer') || {};
     alle[p.id] = { s: velg(b.s), t: velg(b.t), f: String(b.f || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 60) };
@@ -977,6 +991,7 @@ function turMeld(b) {
     const { p, liste } = finnDeltaker(b.id), t = (lesData('turpam') || []).find(x => x.id === b.tur);
     if (!t) throw new Error('Fant ikke turneringen.');
     if (!t.apen) throw new Error('Påmeldingen til turneringen er stengt. Ta kontakt med LAN-Masters.');
+    if (b.gjor !== 'av') krevPameldt(p);
     const finnes = {}; liste.forEach(x => { finnes[x.id] = true; });
     const alle = lesData('turSvar') || {}, s = turLevende(alle[t.id], finnes), str = Number(t.str) || 1;
     s.lag.forEach(l => { l.m = l.m.filter(id => id !== p.id); });

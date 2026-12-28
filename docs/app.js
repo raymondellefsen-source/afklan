@@ -6,10 +6,10 @@ const FRA_ADMIN = TEST ? "afk-test-fra-admin" : "afk-fra-admin";
 const KODE = TEST ? "afk-test-kode" : "afk-kode"; // egen nøkkel, så den ekte koden aldri brukes på testsiden
 const DEMO = !API;
 const SERVER = 4; // VERSJON i apps-script/Code.gs som nettsiden trenger
-const NYESTE = 9; // VERSJON i Code.gs med alt nettsiden kan bruke. Testsiden og demomodus later som de har den
+const NYESTE = 10; // VERSJON i Code.gs med alt nettsiden kan bruke. Testsiden og demomodus later som de har den
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const S = { tur: [], ev: null, status: "stengt", lan: [], pub: [], antall: 0, adm: null, kode: "", tab: "neste", filter: "alle", done: false, loaded: false, versjon: 0, tx: {}, rolle: "" };
+const S = { tur: [], ev: null, status: "stengt", lan: [], pub: [], antall: 0, fullt: false, adm: null, kode: "", tab: "neste", filter: "alle", done: false, loaded: false, versjon: 0, tx: {}, rolle: "" };
 
 /* ---------- Dato og status ---------- */
 const M = ["januar","februar","mars","april","mai","juni","juli","august","september","oktober","november","desember"];
@@ -38,12 +38,14 @@ function phase() {
 }
 const daysTo = s => Math.round((at(s) - at(today())) / 864e5);
 
-function calcStatus(ev, antall) {
+// Ikke påmeldt før en admin har krysset av «Betalt». Samme regel som erPameldt() i Code.gs
+const erPameldt = p => !!p.betalt || !(+S.ev?.pris > 0);
+function calcStatus(ev, fullt) {
   const d = today();
   if (!ev.open || ev.fra && d > (ev.til || ev.fra)) return "stengt";
   if (ev.apner && d < ev.apner) return "snart";
   if (ev.frist && d > ev.frist) return "stengt";
-  if (ev.maks && antall >= ev.maks) return "fullt";
+  if (fullt) return "fullt";
   return "apen";
 }
 function statusInfo() {
@@ -105,11 +107,12 @@ Object.assign(demoData, {
   hall: { t4: [{ hva: "Counter-Strike", hvem: "Lag Eksempel" }, { hva: "Beste outfit", hvem: "Ola N." }] }, ansvar: null, ansvarMal: null, forrigeAnsvar: [],
   svar: [{ navn: "LAN Høst 2025", lan: "t4", karakter: 5, bra: "Turneringene og pizzaen", bedre: "Mer tid til vask" }, { navn: "LAN Høst 2025", lan: "t4", karakter: 4, bra: "God stemning", bedre: "" }]
 });
-const demoLever = t => { const s = demoData.turSvar?.[t] || {}, er = id => demoP.some(p => p.id === id); return { lag: (s.lag || []).map(l => ({ ...l, m: l.m.filter(er) })).filter(l => l.m.length), leter: (s.leter || []).filter(er) }; };
+const demoLever = t => { const s = demoData.turSvar?.[t] || {}, er = id => demoP.some(p => p.id === id && demoInne(p)); return { lag: (s.lag || []).map(l => ({ ...l, m: l.m.filter(er) })).filter(l => l.m.length), leter: (s.leter || []).filter(er) }; };
 const demoTilbake = () => { const apen = l => l.fra && (l.til || l.fra) <= today() && daysTo(l.til || l.fra) >= -21; return apen(demoEv) ? { id: "naa", navn: demoEv.navn } : demoLan.find(l => l.status === "tidligere" && apen(l)) || null; };
+const demoInne = p => p.betalt || !(+demoEv.pris > 0), demoFullt = () => +demoEv.maks > 0 && demoP.length >= +demoEv.maks;
 function demoMeg(id) {
   const p = demoP.find(x => x.id === id); if (!p) throw new Error("Fant ikke påmeldingen din. Finn den igjen med navn og mobilnummer.");
-  const st = demoData.stemmer?.[id] || {}, tur = {}, ut = { ok: true, id, navn: kort(p.navn), s: st.s || [], t: st.t || [], f: st.f || "", tur }, r = demoData.romliste;
+  const st = demoData.stemmer?.[id] || {}, tur = {}, ut = { ok: true, id, navn: kort(p.navn), pameldt: demoInne(p), s: st.s || [], t: st.t || [], f: st.f || "", tur }, r = demoData.romliste;
   for (const t of demoData.turpam || []) { const s = demoLever(t.id), l = s.lag.find(x => x.m.includes(id)); if (l) tur[t.id] = l.id; else if (s.leter.includes(id)) tur[t.id] = "leter"; }
   if (r?.vis) for (const k of ["sov", "vask"]) { const x = r[k].rom.find(y => y.id === r[k].hvem[id]); if (x) ut[k] = { navn: x.navn, ansv: x.ansv }; }
   return ut;
@@ -117,7 +120,7 @@ function demoMeg(id) {
 function demoMer(a, b) {
   const navn = id => kort(demoP.find(p => p.id === id).navn);
   if (a === "offentlig") {
-    const av = demoData.avstemning, st = Object.entries(demoData.stemmer || {}).filter(([id]) => demoP.some(p => p.id === id)).map(x => x[1]), n = (k, id) => st.filter(x => x[k].includes(id)).length, t = demoTilbake();
+    const av = demoData.avstemning, st = Object.entries(demoData.stemmer || {}).filter(([id]) => demoP.some(p => p.id === id && demoInne(p))).map(x => x[1]), n = (k, id) => st.filter(x => x[k].includes(id)).length, t = demoTilbake();
     return { avstemning: av?.apen ? { spill: av.spill.map(x => ({ ...x, s: n("s", x.id), t: n("t", x.id) })) } : null, hall: demoData.hall || {}, romVis: !!demoData.romliste?.vis, tilbake: t && { navn: t.navn },
       turpam: (demoData.turpam || []).map(t => { const s = demoLever(t.id); return { ...t, lag: s.lag.map(l => ({ ...l, m: l.m.map(navn) })), leter: s.leter.map(navn) }; }) };
   }
@@ -126,6 +129,7 @@ function demoMer(a, b) {
     const s = v => String(v).replace(/\D/g, ""), f = v => v.trim().toLowerCase().split(/\s+/)[0], p = demoP.find(x => s(x.tlf) === s(b.tlf) && f(x.navn) === f(b.navn));
     if (!p) throw new Error("Fant ingen påmelding med det navnet og nummeret." + (TEST ? " Prøv «Ola» og 900 00 000." : "")); return demoMeg(p.id);
   }
+  if ((a === "stem" || a === "turMeld" && b.gjor !== "av") && !demoMeg(b.id).pameldt) throw new Error("Du kan være med på dette når betalingen er bekreftet.");
   if (a === "stem") { demoMeg(b.id); (demoData.stemmer = demoData.stemmer || {})[b.id] = { s: b.s, t: b.t, f: b.f }; return demoMeg(b.id); }
   if (a === "turMeld") {
     demoMeg(b.id); const t = demoData.turpam.find(x => x.id === b.tur), s = demoLever(b.tur), full = s.lag.find(l => l.id === b.lag);
@@ -166,9 +170,9 @@ async function demo(a, b) {
   await new Promise(r => setTimeout(r, 150));
   if (TEST) lesTest();
   if (a === "besok") return { ok: true };
-  const base = () => ({ versjon: NYESTE, ev: demoEv, status: calcStatus(demoEv, demoP.length), lan: demoLan });
+  const base = () => ({ versjon: NYESTE, ev: demoEv, status: calcStatus(demoEv, demoFullt()), lan: demoLan });
   const m = demoMer(a, b); if (m) return m;
-  if (a === "public") return { ...base(), ...demoMer("offentlig"), lan: demoLan.filter(l => !demoData.planer[l.id]?.skjult), tekster: demoData.tekster || {}, turneringer: (demoData.turneringer || []).filter(t => t.publisert), premier: demoPrem(), naa: Date.now(), antall: demoP.length, deltakere: demoP.map(p => ({ navn: kort(p.navn) })) };
+  if (a === "public") return { ...base(), ...demoMer("offentlig"), lan: demoLan.filter(l => !demoData.planer[l.id]?.skjult), tekster: demoData.tekster || {}, turneringer: (demoData.turneringer || []).filter(t => t.publisert), premier: demoPrem(), naa: Date.now(), antall: demoP.filter(demoInne).length, fullt: demoFullt(), deltakere: demoP.filter(demoInne).map(p => ({ navn: kort(p.navn) })) };
   if (a === "register") { const d = b.data, id = "d"+Date.now(); demoP.push({ id, ...d, betalt:false, vask:false, mott:false }); return { ok:true, id, navn:d.navn }; }
   const rolle = { [demoKode.admin]: "admin", [demoKode.redaktor]: "redaktor" }[b.kode], lanPlan = () => demoLan.map(l => ({ ...l, plan: demoData.planer[l.id] || null }));
   if (!rolle) throw new Error("Feil kode. I demomodus er kodene «demo» (admin) og «redaktor».");
@@ -203,7 +207,7 @@ async function demo(a, b) {
   if (a === "dataSet") { const v = JSON.parse(JSON.stringify(b.verdi)); if (v && v.trekning && v.trekning.ny) { v.trekning.tid = Date.now(); delete v.trekning.ny; } demoData[b.key] = v; return { ok:true }; }
   if (a === "tilbakeSvar") return { ok:true, svar: demoData.svar };
   if (a === "turRett") return demoTurRett(b);
-  if (a === "avslutt") { const id = "a"+Date.now(), g = demoData.budsjett || {}; demoMerSlutt(id, b.vinnere); demoData.erfaringer = { ...demoData.erfaringer, [id]: { fakta: { pameldt: demoP.length, mott: demoP.filter(p => p.mott).length, betalt: demoP.filter(p => p.betalt).length, u18: demoP.filter(p => p.alder === "Under 18").length, pris: demoEv.pris, frist: demoEv.frist, mat: g.mat || 0, premieutgift: g.premier || 0, annet: g.annet || 0, agenda: demoEv.agenda, pakkeliste: demoEv.pakkeliste || "", premier: (demoData.premier?.liste || []).map(p => p.navn), turneringer: demoData.turneringer.map(t => t.navn), sjekkliste: (demoData.sjekkliste || []).map(x => (x.ok ? "✓ " : "○ ") + x.t), ansvar: demoData.forrigeAnsvar } } }; demoLan.push({ id, status:"tidligere", navn:demoEv.navn, fra:demoEv.fra, til:demoEv.til, sted:demoEv.sted, deltakere:demoP.length, periode:"", notat:"" }); const n = demoP.length; demoP = []; Object.assign(demoEv, { open:false, fra:"", til:"", apner:"", frist:"", agenda:"", info:"" }); Object.assign(demoData, { turneringer: [], premier: null, budsjett: null, sjekkliste: demoData.sjekkliste && demoData.sjekkliste.map(x => ({ t: x.t, ok: false })) }); return { ok:true, arkivert:n }; }
+  if (a === "avslutt") { const id = "a"+Date.now(), g = demoData.budsjett || {}; demoMerSlutt(id, b.vinnere); demoData.erfaringer = { ...demoData.erfaringer, [id]: { fakta: { pameldt: demoP.filter(demoInne).length, venter: demoP.filter(p => !demoInne(p)).length, mott: demoP.filter(p => p.mott).length, betalt: demoP.filter(p => p.betalt).length, u18: demoP.filter(p => p.alder === "Under 18").length, pris: demoEv.pris, frist: demoEv.frist, mat: g.mat || 0, premieutgift: g.premier || 0, annet: g.annet || 0, agenda: demoEv.agenda, pakkeliste: demoEv.pakkeliste || "", premier: (demoData.premier?.liste || []).map(p => p.navn), turneringer: demoData.turneringer.map(t => t.navn), sjekkliste: (demoData.sjekkliste || []).map(x => (x.ok ? "✓ " : "○ ") + x.t), ansvar: demoData.forrigeAnsvar } } }; demoLan.push({ id, status:"tidligere", navn:demoEv.navn, fra:demoEv.fra, til:demoEv.til, sted:demoEv.sted, deltakere:demoP.filter(p => demoInne(p) || p.mott).length, periode:"", notat:"" }); const n = demoP.length; demoP = []; Object.assign(demoEv, { open:false, fra:"", til:"", apner:"", frist:"", agenda:"", info:"" }); Object.assign(demoData, { turneringer: [], premier: null, budsjett: null, sjekkliste: demoData.sjekkliste && demoData.sjekkliste.map(x => ({ t: x.t, ok: false })) }); return { ok:true, arkivert:n }; }
 }
 
 /* ---------- API ---------- */
@@ -303,18 +307,39 @@ const lesMine = () => { try { const l = JSON.parse(localStorage.getItem(MINE)); 
 const lagreMine = l => { try { l.length ? localStorage.setItem(MINE, JSON.stringify(l)) : localStorage.removeItem(MINE); } catch {} };
 // Navnet eller datoen på LANet kan bli endret etter påmeldingen, så det holder at én av dem er lik
 const mine = () => phase() === "ingen" ? [] : lesMine().filter(x => x.lan === S.ev.navn || x.fra === S.ev.fra);
-// Betalingen huskes for seg, for navnet og ID-en trengs også på «Min side» etter at det er betalt
-function huskPamelding(navn, id) { const l = mine(), x = l.find(x => x.navn === navn); lagreMine([...l.filter(y => y !== x), { ...x, navn, lan: S.ev.navn, fra: S.ev.fra, ...(id ? { id } : {}) }]); }
+// «betalt» er at de selv har trykket «Jeg har betalt». «pameldt» er at en admin har bekreftet det (Code.gs VERSJON 10)
+function huskPamelding(navn, id, pameldt) { const l = mine(), x = l.find(x => x.navn === navn); lagreMine([...l.filter(y => y !== x), { ...x, navn, lan: S.ev.navn, fra: S.ev.fra, ...(id ? { id } : {}), ...(pameldt == null ? {} : { pameldt }) }]); }
+const navneliste = l => { const n = l.map(x => "<b>" + esc(x.navn) + "</b>"); return n.length > 1 ? n.slice(0, -1).join(", ") + " og " + n[n.length - 1] : n[0]; };
+let nyligId = "";
 function renderBetal() {
-  const e = S.ev, l = mine().filter(x => !x.betalt), vis = l.length && !S.done && +e.pris > 0 && /^https:/i.test(e.vipps || "");
-  const navn = l.map(x => x.navn), hvem = navn.length > 1 ? navn.slice(0, -1).join(", ") + " og " + navn[navn.length - 1] : navn[0];
-  document.querySelectorAll(".betal").forEach(n => {
-    n.classList.toggle("hide", !vis);
-    n.innerHTML = vis ? "<p><b>" + esc(hvem) + "</b> er meldt på. Husk å betale " + esc(e.pris) + " kr" + (l.length > 1 ? " for hver" : "") + ', med navnet i meldingen.</p><a class="btn vipps block" data-vipps href="' + esc(e.vipps) + '" target="_blank" rel="noopener">Betal med Vipps</a><button type="button" class="sm" data-betalt>Jeg har betalt</button>' : "";
-  });
+  const e = S.ev, gratis = !(+e.pris > 0), ny = S.versjon >= 10, alle = mine();
+  const inne = alle.filter(x => gratis || x.pameldt), rest = alle.filter(x => !inne.includes(x)), venter = rest.filter(x => !x.betalt), sagt = ny ? rest.filter(x => x.betalt) : [];
+  const vipps = (txt, kl) => /^https:/i.test(e.vipps || "") ? '<a class="btn ' + kl + '" data-vipps href="' + esc(e.vipps) + '" target="_blank" rel="noopener">' + txt + "</a>" : "";
+  const merke = (k, t) => '<span class="pill p-' + k + '"><span class="dot"></span>' + t + "</span>";
+  const h = [
+    venter.length && merke("snart", "Venter på betaling") + "<p>Nesten i mål! " + navneliste(venter) + " er ikke påmeldt før " + (venter.length > 1 ? "dere" : "du") + " har betalt " + esc(e.pris) + " kr" + (venter.length > 1 ? " for hver" : "") + ". Skriv navnet i meldingen.</p>" + vipps("Betal med Vipps", "vipps block") + '<button type="button" class="sm" data-betalt>Jeg har betalt</button>',
+    sagt.length && merke("snart", "Venter på at vi bekrefter") + "<p>" + navneliste(sagt) + " blir påmeldt når vi har sett betalingen i Vipps.</p>" + vipps("Åpne Vipps igjen", "sm"),
+    inne.length && merke("apen", "Påmeldt") + "<p>" + navneliste(inne) + " er påmeldt" + (gratis ? "." : ", og betalingen er bekreftet.") + "</p>"
+  ].filter(Boolean).map(x => "<div>" + x + "</div>").join("");
+  document.querySelectorAll(".betal").forEach(n => { n.classList.toggle("hide", !h || S.done); n.innerHTML = h; });
+  // Kvitteringen etter skjemaet følger den som nettopp ble meldt på
+  const x = alle.find(x => x.id && x.id === nyligId) || alle.at(-1), st = gratis || x?.pameldt ? "ok" : x?.betalt ? "sagt" : "betal";
+  for (const k of ["betal", "sagt", "ok"]) $("d-" + k).classList.toggle("hide", k !== st);
+}
+// Spør serveren om betalingen er bekreftet, for dem som venter på denne enheten. Høyst en gang i minuttet.
+let sjekket = 0;
+async function sjekkMine() {
+  const l = mine().filter(x => x.id && !x.pameldt);
+  if (S.versjon < 10 || !l.length || !DEMO && Date.now() - sjekket < 6e4) return;
+  sjekket = Date.now();
+  for (const { id } of l) {
+    let j; try { j = await api("meg", { id }); } catch (err) { if (!/Fant ikke påmeldingen/.test(err.message)) return; } // uten svar: fjernet av admin
+    lagreMine(lesMine().flatMap(x => x.id !== id ? [x] : j ? [{ ...x, pameldt: !!j.pameldt }] : []));
+  }
+  renderBetal();
 }
 document.addEventListener("click", async e => {
-  if (e.target.closest("[data-betalt]") && await ask("Har du betalt?", "Da vises ikke påminnelsen her lenger. LAN-Masters sjekker betalingen i Vipps.")) { lagreMine(mine().map(x => ({ ...x, betalt: true }))); renderBetal(); }
+  if (e.target.closest("[data-betalt]") && await ask("Har du betalt?", "Du blir påmeldt når LAN-Masters har sett betalingen i Vipps.")) { const l = mine(); lagreMine(lesMine().map(x => l.some(y => y.navn === x.navn && y.lan === x.lan) ? { ...x, betalt: true } : x)); renderBetal(); }
   if (e.target.closest("[data-igjen]")) { laster("Laster …"); klar = loadPublic(); }
 });
 
@@ -331,7 +356,7 @@ let sistTick = "";
 function tick() {
   // Åpner, stenger eller skifter det dag mens siden står åpen, tegnes den på nytt
   if (S.ev && S.loaded) {
-    S.status = calcStatus(S.ev, S.antall);
+    S.status = calcStatus(S.ev, S.fullt);
     const n = S.status + today(), ny = sistTick && n !== sistTick; sistTick = n;
     if (ny) { renderEv(); renderContact(); return; }
     if (phase() === "pagar") renderNow();
@@ -441,6 +466,11 @@ function renderList() {
   $("dl-list").innerHTML = S.pub.length ? S.pub.map(p => "<li><span>" + esc(p.navn) + "</span></li>").join("") : '<li class="muted">Ingen påmeldte ennå.</li>';
 }
 
+function foresattMelding(p) {
+  const e = S.ev, lan = e.navn + " (" + range() + ", " + (e.sted || "Dal Gård") + ")", info = "\n\nInfo til foreldre om oppmøte, mat, soving og henting:\n" + AFK_RUTE.url("foreldre");
+  return erPameldt(p) ? "Hei! " + (+e.pris > 0 ? "Vi har fått betalingen, og " + p.navn + " er nå påmeldt til " : p.navn + " er påmeldt til ") + lan + "." + info + "\n\nTa kontakt hvis du lurer på noe."
+    : "Hei! Vi har fått skjemaet for " + p.navn + " til " + lan + ", men " + p.navn.split(/\s+/)[0] + " er ikke påmeldt før vi har fått betalingen.\n\nBetal " + e.pris + " kr med Vipps, og skriv «" + p.navn + "» i meldingen:\n" + (e.vipps || "[Vipps-lenke]") + "\n\nHar du nettopp betalt, trenger du ikke gjøre noe mer. Vi bekrefter så snart vi har sett betalingen." + info;
+}
 const FANER = ["neste","prep","pam","meld","rom","bord","print","del","turn","prem","slutt","erf","lan","side","tilg","kopi"];
 const erRed = () => S.rolle === "redaktor";
 function renderAdmin() {
@@ -456,16 +486,22 @@ function renderAdmin() {
   document.querySelectorAll(".admin-nav [data-t]").forEach(b => { b.classList.toggle("on", b.dataset.t === S.tab); b.setAttribute("aria-pressed", b.dataset.t === S.tab); });
   $("a-role").textContent = S.versjon < SERVER ? "" : erRed() ? "Redaktør" : "LAN-Masters";
   FANER.forEach(t => $("t-" + t).classList.toggle("hide", t !== S.tab));
-  const P = A.deltakere, e = S.ev, b = P.filter(p => p.betalt).length;
-  const pc = P.filter(p => /pc|begge/i.test(p.utstyr)).length, ko = P.filter(p => /konsoll|begge/i.test(p.utstyr)).length, u = P.filter(p => p.alder === "Under 18").length;
-  $("stats").innerHTML = [["Påmeldt",P.length],["Har møtt",P.filter(p => p.mott).length],["Betalt",b],["Ikke betalt",P.length-b],["Innbetalt",b*e.pris+" kr"],["Under 18 / 18+",u+" / "+(P.length-u)],["PC / konsoll",pc+" / "+ko]].map(([l,x]) => "<div><b>" + x + "</b><small>" + l + "</small></div>").join("");
+  const P = A.deltakere, e = S.ev, b = P.filter(p => p.betalt).length, I = P.filter(erPameldt), V = P.length - I.length;
+  const pc = I.filter(p => /pc|begge/i.test(p.utstyr)).length, ko = I.filter(p => /konsoll|begge/i.test(p.utstyr)).length, u = I.filter(p => p.alder === "Under 18").length;
+  $("stats").innerHTML = [["Påmeldt",I.length],["Venter på betaling",V],["Har møtt",P.filter(p => p.mott).length],["Innbetalt",b*e.pris+" kr"],["Under 18 / 18+",u+" / "+(I.length-u)],["PC / konsoll",pc+" / "+ko]].map(([l,x]) => "<div><b>" + x + "</b><small>" + l + "</small></div>").join("");
   const q = $("a-sok").value.toLowerCase();
   document.querySelectorAll(".chips button").forEach(c => c.classList.toggle("on", c.dataset.f === S.filter));
-  const rows = P.filter(p => p.navn.toLowerCase().includes(q) && ({ alle: true, betalt: p.betalt, ikke: !p.betalt, mott: p.mott, ikkemott: !p.mott, u18: p.alder === "Under 18" })[S.filter]);
+  const rows = P.filter(p => p.navn.toLowerCase().includes(q) && ({ alle: true, betalt: erPameldt(p), ikke: !erPameldt(p), mott: p.mott, ikkemott: !p.mott, u18: p.alder === "Under 18" })[S.filter]);
   // Én linje per påmeldt. Resten av opplysningene åpnes ved å trykke på navnet.
   const boks = (p, k, l) => '<td><label class="kryss"><input type="checkbox" aria-label="' + l + ": " + esc(p.navn) + '" data-id="' + esc(p.id) + '" data-k="' + k + '"' + (p[k] ? " checked" : "") + "></label></td>";
-  const mer = p => '<tr class="mer"><td colspan="6"><dl>' + [["Alder", p.alder], ["Utstyr", p.utstyr], ["Mobil", p.tlf], ["Foresatt", [p.fnavn, p.ftlf].filter(Boolean).join(", ")], ["Info", p.info], ["Kommentar", p.kommentar]].filter(x => x[1]).map(([l, v]) => "<div><dt>" + l + "</dt><dd>" + esc(v) + "</dd></div>").join("") + '</dl><div class="actions"><button type="button" class="sm" data-endre="' + esc(p.id) + '">Endre</button><button type="button" class="sm" data-del="' + esc(p.id) + '" data-navn="' + esc(p.navn) + '">Fjern</button></div></td></tr>';
-  $("a-rows").innerHTML = rows.length ? rows.map(p => { const pa = p.id === S.apenDelt; return '<tr class="' + (p.betalt ? "" : "unpaid") + (pa ? " apen" : "") + '"><td><button type="button" class="navn" data-apne="' + esc(p.id) + '" aria-expanded="' + pa + '">' + esc(p.navn) + (p.info || p.kommentar ? ' <span class="har-info">Info</span>' : "") + '</button></td><td class="bred">' + esc(p.alder) + '</td><td class="bred">' + esc(p.tlf) + "</td>" + boks(p, "mott", "Har møtt") + boks(p, "betalt", "Betalt") + boks(p, "vask", "Vask godkjent") + "</tr>" + (pa ? mer(p) : ""); }).join("") : '<tr><td colspan="6" class="muted">Ingen her.</td></tr>';
+  const mer = p => '<tr class="mer"><td colspan="6"><dl>' + [["Alder", p.alder], ["Utstyr", p.utstyr], ["Mobil", p.tlf], ["Foresatt", [p.fnavn, p.ftlf].filter(Boolean).join(", ")], ["Info", p.info], ["Kommentar", p.kommentar]].filter(x => x[1]).map(([l, v]) => "<div><dt>" + l + "</dt><dd>" + esc(v) + "</dd></div>").join("") + "</dl>" + foresatt(p) + '<div class="actions"><button type="button" class="sm" data-endre="' + esc(p.id) + '">Endre</button><button type="button" class="sm" data-del="' + esc(p.id) + '" data-navn="' + esc(p.navn) + '">Fjern</button></div></td></tr>';
+  // Ferdig melding til foresatte, som admin selv kopierer. Teksten følger «Betalt»
+  const foresatt = p => p.fnavn || p.ftlf ? '<div class="til-foresatt"><h4>Melding til foresatt: ' + (erPameldt(p) ? "påmeldt" : "venter på betaling") + '</h4><textarea rows="8" readonly aria-label="Melding til foresatt">' + esc(foresattMelding(p)) + '</textarea><button type="button" class="sm" data-fomeld="' + esc(p.id) + '">Kopier meldingen</button></div>' : "";
+  const rad = p => { const pa = p.id === S.apenDelt; return '<tr class="' + (erPameldt(p) ? "" : "unpaid") + (pa ? " apen" : "") + '"><td><button type="button" class="navn" data-apne="' + esc(p.id) + '" aria-expanded="' + pa + '">' + esc(p.navn) + (p.info || p.kommentar ? ' <span class="har-info">Info</span>' : "") + '</button></td><td class="bred">' + esc(p.alder) + '</td><td class="bred">' + esc(p.tlf) + "</td>" + boks(p, "mott", "Har møtt") + boks(p, "betalt", "Betalt") + boks(p, "vask", "Vask godkjent") + "</tr>" + (pa ? mer(p) : ""); };
+  // To grupper: de som venter på betaling øverst, så de påmeldte
+  const gruppe = (navn, k, l) => l.length ? '<tr class="gruppe g-' + k + '"><th colspan="6" scope="rowgroup"><span>' + navn + " (" + l.length + ")</span></th></tr>" + l.map(rad).join("") : "";
+  $("a-rows").innerHTML = rows.length ? gruppe("Venter på betaling", "venter", rows.filter(p => !erPameldt(p))) + gruppe("Påmeldt", "inne", rows.filter(erPameldt)) : '<tr><td colspan="6" class="muted">Ingen her.</td></tr>';
+  $("del-gammel").classList.toggle("hide", S.versjon >= 10);
   const al = P.filter(p => p.info);
   $("allergier").innerHTML = al.length ? al.map(p => "<li><b>" + esc(p.navn) + ":</b> " + esc(p.info) + "</li>").join("") : '<li class="muted">Ingen har skrevet noe.</li>';
   const F = P.filter(p => p.fnavn || p.ftlf);
@@ -484,7 +520,7 @@ function renderAdmin() {
   window.AFK_A?.render(); window.AFK_M?.render();
 }
 function render() { $("pv-kopi").textContent = (S.versjon >= 8 ? "Da tas det en sikkerhetskopi, som slettes av seg selv innen 60 dager." : "Da tas det en sikkerhetskopi, som ligger til redaktøren sletter den.") + (S.versjon >= 9 ? " Melder du deg på en turnering, vises laget og det korte navnet ditt for alle. Vinnere kan bli stående i Hall of fame." : ""); renderTexts(); renderEv(); renderContact(); renderLan(); renderList(); renderAdmin(); visning(); window.AFK_T?.renderPublic(); window.AFK_N?.renderPublic(); }
-function apply(j) { for (const k of ["avstemning", "turpam", "hall", "romVis", "tilbake"]) if (k in j) S[k] = j[k]; if (j.tekster) S.tx = j.tekster; if (j.turneringer) S.tur = j.turneringer; if (j.premier) S.prem = j.premier; if (!S.adm || j.versjon) S.versjon = j.versjon || 0; if (j.naa) S.skew = j.naa - Date.now(); if (j.ev) S.ev = j.ev; if (j.lan && !(S.adm && j.naa)) S.lan = j.lan; if (S.adm && j.naa && j.ev) S.ev.ansvarlige = S.adm.ev.ansvarlige; if (j.deltakere && !j.ok) S.pub = j.deltakere; if (j.antall != null) S.antall = j.antall; S.status = S.ev ? calcStatus(S.ev, S.antall) : "stengt"; S.loaded = true; }
+function apply(j) { for (const k of ["avstemning", "turpam", "hall", "romVis", "tilbake"]) if (k in j) S[k] = j[k]; if (j.tekster) S.tx = j.tekster; if (j.turneringer) S.tur = j.turneringer; if (j.premier) S.prem = j.premier; if (!S.adm || j.versjon) S.versjon = j.versjon || 0; if (j.naa) S.skew = j.naa - Date.now(); if (j.ev) S.ev = j.ev; if (j.lan && !(S.adm && j.naa)) S.lan = j.lan; if (S.adm && j.naa && j.ev) S.ev.ansvarlige = S.adm.ev.ansvarlige; if (j.deltakere && !j.ok) S.pub = j.deltakere; if (j.antall != null) { S.antall = j.antall; S.fullt = j.fullt ?? (!!S.ev.maks && j.antall >= S.ev.maks); } S.status = S.ev ? calcStatus(S.ev, S.fullt) : "stengt"; S.loaded = true; }
 
 // Den som er logget inn, kan vise forsiden øverst på adminsiden, og får en linje tilbake til admin på deltakersidene. Andre ser ingen av delene.
 // Linjen kommer også når admin har vært åpen i denne fanen, eller koden er husket, så veien tilbake finnes før innloggingen er ferdig, uten nett og etter utlogging.
@@ -532,7 +568,7 @@ async function tell() {
 let klar = null;
 async function loadPublic() {
   try {
-    const j = await api("public"); apply(j); ferdigLastet(); render();
+    const j = await api("public"); apply(j); ferdigLastet(); render(); sjekkMine();
     if (!DEMO) try { localStorage.setItem(SIST, JSON.stringify({ tid: Date.now(), j })); } catch {}
   } catch (err) { if (!S.loaded) laster(err.message, true); else if (side !== "skjerm") toast("Fikk ikke hentet det nyeste. Sjekk nettet."); }
 }
@@ -552,7 +588,7 @@ function visSist() {
     apply(j); ferdigLastet(); render();
   } catch {}
 }
-async function loadAdmin() { const j = await api("admin", { kode: S.kode }); S.adm = j; S.antall = j.deltakere.length; S.rolle = j.rolle || "redaktor"; apply({ versjon: j.versjon, ev: j.ev, lan: j.lan, antall: j.deltakere.length }); ferdigLastet(); render(); }
+async function loadAdmin() { const j = await api("admin", { kode: S.kode }); S.adm = j; S.rolle = j.rolle || "redaktor"; apply({ versjon: j.versjon, ev: j.ev, lan: j.lan, antall: j.deltakere.filter(p => p.betalt || !(+j.ev.pris > 0)).length, fullt: !!j.ev.maks && j.deltakere.length >= j.ev.maks }); ferdigLastet(); render(); }
 
 /* ---------- Påmelding ---------- */
 const tlfOk = v => { const t = v.replace(/[\s().-]/g, "").replace(/^00/, "+"); return /^(\+47)?\d{8}$/.test(t) || /^\+(?!47)\d{8,15}$/.test(t); };
@@ -568,12 +604,13 @@ $("reg").addEventListener("submit", async x => {
   const btn = $("r-btn"); btn.disabled = true; btn.textContent = "Sender …"; $("r-err").textContent = "";
   try {
     const j = await api("register", { data: { navn:g("navn"), alder:g("alder"), tlf:g("tlf"), utstyr:$("r-utstyr").value, fnavn:u18 ? g("fnavn") : "", ftlf:u18 ? g("ftlf") : "", info:g("info"), camp:true, regler:true, vask:true, nettside:$("r-nettside").value } });
-    $("d-navn").textContent = j.navn || g("navn"); huskPamelding(j.navn || g("navn"), j.id);
+    $("d-navn").textContent = j.navn || g("navn"); huskPamelding(j.navn || g("navn"), j.id); nyligId = j.id;
     $("reg").reset(); S.done = true; renderEv(); window.scrollTo(0, 0); loadPublic();
   } catch (err) {
     // Den som mistet Vipps-lenken og prøver en gang til, skal finne den
-    const alt = /allerede påmeldt/i.test(err.message); if (alt) { huskPamelding(g("navn")); renderBetal(); }
-    $("r-err").textContent = err.message + (alt ? " Er det ikke betalt ennå, finner du Vipps-lenken over skjemaet." : "");
+    const alt = /allerede (påmeldt|meldt på)/i.test(err.message); let j = null;
+    if (alt) { try { j = await api("finnMeg", { navn: g("navn"), tlf: g("tlf") }); } catch {} huskPamelding(g("navn"), j?.id, j?.pameldt); renderBetal(); }
+    $("r-err").textContent = !alt ? err.message : j?.pameldt ? g("navn") + " er allerede påmeldt, og betalingen er bekreftet." : "Skjemaet er allerede sendt inn for " + g("navn") + ". Er det ikke betalt ennå, finner du Vipps-lenken over skjemaet.";
   }
   finally { btn.disabled = false; btn.textContent = "Gå videre til betaling"; }
 });
@@ -633,7 +670,7 @@ $("a-rows").addEventListener("change", async x => {
   const c = x.target; if (!c.dataset.id) return;
   const p = S.adm.deltakere.find(p => p.id === c.dataset.id), k = c.dataset.k, old = p[k];
   p[k] = c.checked; renderAdmin();
-  try { await api("update", { kode:S.kode, id:p.id, felt:k, verdi:c.checked }); toast("Lagret"); }
+  try { await api("update", { kode:S.kode, id:p.id, felt:k, verdi:c.checked }); toast(k === "betalt" ? p.navn + (erPameldt(p) ? " er påmeldt." + (p.fnavn || p.ftlf ? " Trykk på navnet for en melding til foresatt." : "") : " venter på betaling") : "Lagret"); if (k === "betalt") loadPublic(); }
   catch (err) { p[k] = old; renderAdmin(); toast(err.message); }
 });
 // Egen bekreftelsesboks (nettleserens confirm() brukes ikke)
@@ -648,6 +685,7 @@ addEventListener("keydown", e => { if (e.key === "Escape" && !$("modal").classLi
 $("a-rows").addEventListener("click", x => {
   const n = x.target.closest("[data-apne]");
   if (n) { const id = n.dataset.apne; S.apenDelt = S.apenDelt === id ? "" : id; renderAdmin(); [...$("a-rows").querySelectorAll("[data-apne]")].find(b => b.dataset.apne === id)?.focus({ preventScroll: true }); return; }
+  const fo = S.adm.deltakere.find(p => p.id === x.target.dataset.fomeld); if (fo) { copy(foresattMelding(fo), "Meldingen er kopiert."); return; }
   const id = x.target.dataset.del; if (!id) return;
   ask("Fjerne " + x.target.dataset.navn + "?", "Påmeldingen slettes fra regnearket.").then(async ok => { if (!ok) return; try { await api("delete", { kode:S.kode, id }); await loadAdmin(); toast("Fjernet"); } catch (err) { toast(err.message); } });
 });
@@ -697,7 +735,7 @@ $("add").addEventListener("submit", async x => {
   const u18 = g("alder") === "Under 18";
   if (!g("navn") || !g("tlf") || (u18 && (!g("fnavn") || !g("ftlf")))) { $("m-msg").textContent = u18 ? "Fyll ut navn, mobil og foresatt." : "Fyll ut navn og mobil."; return; }
   $("m-msg").textContent = "Lagrer …";
-  try { await api("adminRegister", { kode:S.kode, data: { navn:g("navn"), alder:g("alder"), tlf:g("tlf"), utstyr:$("m-utstyr").value, fnavn:g("fnavn"), ftlf:g("ftlf"), info:g("info"), betalt:$("m-betalt").checked } }); $("add").reset(); $("m-msg").textContent = ""; await loadAdmin(); toast("Meldt på"); }
+  try { await api("adminRegister", { kode:S.kode, data: { navn:g("navn"), alder:g("alder"), tlf:g("tlf"), utstyr:$("m-utstyr").value, fnavn:g("fnavn"), ftlf:g("ftlf"), info:g("info"), betalt:$("m-betalt").checked } }); const inne = $("m-betalt").checked; $("add").reset(); $("m-msg").textContent = ""; await loadAdmin(); toast(inne || !(+S.ev.pris > 0) ? "Påmeldt" : "Lagt til. Venter på betaling."); }
   catch (err) { $("m-msg").textContent = err.message; }
 });
 $("backup").addEventListener("click", async x => {
@@ -708,7 +746,7 @@ $("backup").addEventListener("click", async x => {
 
 window.AFK_apply = j => { apply(j); render(); };
 const lastScript = src => new Promise((ok, feil) => { if (window.qrcode) return ok(); const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => feil(new Error("Fikk ikke hentet QR-koden. Prøv igjen.")); document.head.append(s); });
-window.AFK = { tx, std, FYLL, lesMine, lagreMine, mine, loadPublic, klar: () => klar, celle, huskKode, kort, hvemKan, TG, erRed, lanKontakt, genKontakt, PACK, daysTo, TEKSTER, RULES, rules, sortKey, renderTexts, dateTile, lastScript, at, api, S, $, esc, toast, ask, copy, renderAdmin, parseAgenda, AG_STD, SERVER, DEMO, apply, render, loadAdmin, phase, today, span, range, fd };
+window.AFK = { erPameldt, tx, std, FYLL, lesMine, lagreMine, mine, loadPublic, klar: () => klar, celle, huskKode, kort, hvemKan, TG, erRed, lanKontakt, genKontakt, PACK, daysTo, TEKSTER, RULES, rules, sortKey, renderTexts, dateTile, lastScript, at, api, S, $, esc, toast, ask, copy, renderAdmin, parseAgenda, AG_STD, SERVER, DEMO, apply, render, loadAdmin, phase, today, span, range, fd };
 
 /* ---------- Oppstart ---------- */
 if (DEMO && !TEST) $("demo").classList.remove("hide");
