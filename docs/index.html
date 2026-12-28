@@ -31,7 +31,7 @@
 </head>
 <body class="laster">
 <div class="testbar hide" id="testbar" role="note"><span><b>Testside.</b> Alt her er eksempler. Den ekte siden endres ikke, og påmeldinger her teller ikke.</span>
-  <div class="actions"><select id="test-fase" aria-label="Vis siden som om"><option value="" selected disabled>Hopp til …</option><option value="for">Før påmeldingen åpner</option><option value="apen">Påmeldingen er åpen</option><option value="siste">Siste dag for påmelding</option><option value="stengt">Fristen er ute</option><option value="pagar">LANet pågår</option><option value="etter">Etter LANet</option></select><button type="button" class="sm" id="test-ny">Start på nytt</button><a class="btn sm" href="./admin">Til den ekte siden</a></div></div>
+  <div class="actions"><select id="test-fase" aria-label="Vis siden som om"><option value="" selected disabled>Hopp til …</option><option value="for">Før påmeldingen åpner</option><option value="apen">Påmeldingen er åpen</option><option value="siste">Siste dag for påmelding</option><option value="stengt">Fristen er ute</option><option value="pagar">LANet pågår</option><option value="etter">Etter LANet</option><optgroup label="«Jeg er påmeldt»"><option value="mfor">Påmeldt, før LANet</option><option value="mdag">Påmeldt, under LANet</option><option value="mvask">Påmeldt, siste dag før vasken</option><option value="metter">Påmeldt, etter LANet</option></optgroup></select><button type="button" class="sm" id="test-ny">Start på nytt</button><a class="btn sm" href="./admin">Til den ekte siden</a></div></div>
 <div class="demo hide" id="demo">Demomodus: påmeldinger lagres ikke, og deltakerne er eksempler.</div>
 <!-- Bare for den som er logget inn i admin (visning() i app.js) -->
 <div class="adm-bar hide" id="adm-bar" role="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="bar-se"><b id="bar-b">Slik ser deltakerne siden.</b> <span id="bar-t"></span></span><button type="button" class="btn sm bar-se red-only" id="rt-start" title="Bare redaktøren ser denne knappen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Bare redaktøren"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3 21 2M16 7l3 3"/></svg>Rediger tekster</button><a class="btn sm bar-se" href="#admin" id="bar-a">Til admin</a>
@@ -316,6 +316,14 @@
   <div id="mi-jeg" class="hide mi-jeg"><p>Hei, <b id="mi-navn"></b>! <span id="mi-status"></span></p><div class="actions"><span id="mi-velg" class="actions"></span><button type="button" class="sm" id="mi-bytt">Ikke deg?</button></div></div>
   <p id="mi-venter" class="note warn hide" style="margin:0 0 16px" data-text="mVenter">Du er ikke påmeldt før vi har bekreftet betalingen. Da ser du programmet, deltakerlisten, oppmøte, mat, soving og henting, og kan stemme på spill og melde deg på turneringer.</p>
   <div id="mi-betal" class="panel hide"></div>
+  <div id="mi-takk" class="panel hide"></div>
+  <!-- Rekkefølgen følger programmet: FASE i mer.js flytter delene hit, eller inn i «mi-mer», som er lukket -->
+  <div id="mi-topp"></div>
+  <details id="mi-mer" class="panel del-boks hide"><summary><h3 id="mi-mer-t"></h3></summary><div id="mi-mer-i"></div></details>
+  <div id="mi-vask" class="panel viktig hide"></div>
+  <div id="mi-dag" class="panel hide"></div>
+  <details id="mi-prog" class="panel del-boks hide"><summary><h3 id="mi-prog-t"></h3></summary><div id="mi-prog-i"></div></details>
+  <details id="mi-pakk" class="panel del-boks hide"><summary><h3 data-text="lPakkt">Pakkeliste</h3></summary><ul id="mi-pakk-i"></ul></details>
   <div id="mi-start" class="panel hide"><p class="count-label">LANet starter om</p><div class="count"></div></div>
   <div id="mi-rom" class="panel hide"></div>
   <div id="mi-praktisk"></div>
@@ -325,7 +333,7 @@
     <p class="muted hide" id="st-logg" style="margin:0" data-text="mLogg">Finn deg selv øverst for å stemme.</p>
     <div id="st-bunn" class="hide"><label>Mangler det et spill? (valgfritt)<input id="st-f" maxlength="60" autocomplete="off"></label><div class="actions" style="margin-top:14px"><button type="submit" class="red" id="st-lagre">Lagre stemmene</button><span class="muted small" id="st-msg" role="status"></span></div></div>
   </form>
-  <div id="mi-tur" class="hide"><h3 class="sub" data-text="mTurt">Meld deg på turnering</h3><div id="tp-liste"></div></div>
+  <div id="mi-tur" class="hide"><h3 class="sub" id="tp-apen" data-text="mTurt">Meld deg på turnering</h3><h3 class="sub hide" id="tp-stengt">Turneringer</h3><div id="tp-liste"></div></div>
 </div></section></div>
 
 <div id="v-foreldre" class="view hide"><section class="band"><div class="wrap">

@@ -15,20 +15,94 @@ const D = { barn: null, meg: null, bytt: false, ferdig: "" };
 const mineMedId = () => mine().filter(x => x.id);
 const harValg = () => paa() && phase() !== "ingen" && (S.avstemning?.spill.length || S.turpam?.length || S.romVis);
 // Fra Code.gs VERSJON 11 finner de påmeldte oppmøte, mat, soving og henting under «Jeg er påmeldt», og foresatte har «Se ditt barn»
-const harBarn = () => S.versjon >= 11 && phase() !== "ingen", harMinSide = () => harValg() || harBarn();
+const harBarn = () => S.versjon >= 11 && phase() !== "ingen", harMinSide = () => harValg() || harBarn() || !!varMed();
+// Var påmeldt fra denne enheten på LANet som er over. Etter at det er avsluttet, er navnet det eneste som er igjen
+const varMed = () => S.versjon >= 11 && phase() === "ingen" && lesMine().find(x => x.pameldt && (S.ev?.fra ? x.fra === S.ev.fra || x.lan === S.ev.navn : x.lan === S.tilbake?.navn));
 const TIL = new URLSearchParams(location.search).get("test") === "1" ? "afk-test-svart" : "afk-svart";
 const svart = () => { try { return localStorage.getItem(TIL) || ""; } catch { return ""; } };
 
 function renderPublic() {
   vis("tile-min", harMinSide()); vis("d-min", harValg() && !(+S.ev?.pris > 0 && S.versjon >= 10));
   const gjor = [S.avstemning?.spill.length && "Stem på spill", S.turpam?.some(t => t.apen) && "Meld deg på turnering"].filter(Boolean).join(" · ") || (harBarn() ? S.romVis ? "Program og rom" : "Program og det praktiske" : "Se rommet ditt");
-  $("tile-min-t").textContent = gjor + (S.inne && S.versjon >= 11 ? "" : ". Også hvis du venter på betaling");
+  $("tile-min-t").textContent = varMed() ? "Takk for at du var med" : phase() === "pagar" && S.inne ? "Dagens program, rom og turneringer" : gjor + (S.inne && S.versjon >= 11 ? "" : ". Også hvis du venter på betaling");
   vis("tile-foreldre", paa() && phase() !== "ingen");
   const h = hallLan(); vis("tile-hall", paa() && h.length);
   vis("tile-tilbake", paa() && S.tilbake && svart() !== S.tilbake.navn);
   if (S.tilbake) $("tile-tilbake-t").textContent = "Svar anonymt om " + S.tilbake.navn;
   renderForeldre(); renderHall(h); renderTilbake(); renderMin();
 }
+
+/* ---------- Følger programmet dag for dag ---------- */
+const VASK_FOR = 3 * 36e5; // vasken kommer øverst tre timer før den starter
+const erVask = x => /(^|\s)(vask|rydd|nedrigg)/i.test(x.txt), erHent = x => /hent|slutt/i.test(x.txt);
+/** Hvor langt LANet er kommet: «for», «under», «vask» eller «etter», og dagens punkter i programmet. Natten til kl. 06 hører til dagen før. */
+function lanFase() {
+  const ph = phase(), n = window.AFK.naa(), tl = window.AFK_T.timeline();
+  if (ph !== "pagar") return { f: ph === "ingen" ? "etter" : "for", n, tl, dag: [] };
+  const dato = s => new Date(s + "T00:00:00"), dogn = d => { const x = new Date(d - 6 * 36e5); x.setHours(0, 0, 0, 0); return x; };
+  const i = Math.max(0, Math.round((dogn(n) - dato(S.ev.fra)) / 864e5)), siste = Math.round((dato(S.ev.til || S.ev.fra) - dato(S.ev.fra)) / 864e5);
+  const dag = tl.filter(x => x.i === i), vask = i === siste ? dag.find(x => /(^|\s)vask/i.test(x.txt)) || dag.find(erVask) : null, hent = i === siste ? dag.findLast(erHent) : null;
+  return { f: vask && n >= vask.at - VASK_FOR ? "vask" : "under", n, tl, dag, vask, hent, i };
+}
+const punkt = (l, x, F) => x ? "<div><small>" + l + "</small><b>" + esc(x.txt) + '</b><span class="muted">' + esc((F && x.i !== F.i ? x.dag.trim() + " " : "") + x.tid) + "</span></div>" : "";
+function naaNeste(F) {
+  const c = F.tl.findLastIndex(x => x.at <= F.n);
+  return '<div class="now-next">' + punkt(c >= 0 && F.n - F.tl[c].at > 2 * 36e5 ? "Sist" : "Nå", F.tl[c], F) + punkt("Neste", F.tl[c + 1], F) + "</div>";
+}
+/** Punktene for én dag. Det som er ferdig, er dempet, og det som pågår, er uthevet. */
+function dagListe(l, F) {
+  const c = F.tl.findLast(x => x.at <= F.n);
+  return '<ul class="tider dagen">' + l.map(x => '<li class="' + (F.f === "for" ? "" : x === c ? "na" : x.at < F.n ? "forbi" : "") + '"><b>' + esc(x.tid) + "</b> " + esc(x.txt) + "</li>").join("") + "</ul>";
+}
+const ruter = l => '<div class="stats">' + l.filter(Boolean).map(([t, v, u]) => "<div><small>" + t + "</small><b>" + esc(v) + "</b>" + (u ? "<small>" + esc(u) + "</small>" : "") + "</div>").join("") + "</div>";
+const vaskNaa = F => F.n >= F.vask.at;
+// Hva som står øverst og hva som er lukket i hver fase. Ingenting fjernes, bortsett fra pakkelisten når LANet har startet
+const FASE = {
+  for: { topp: ["mi-start", "mi-rom", "mi-prog", "mi-pakk", "mi-praktisk", "mi-stem", "mi-tur"], mer: [], tittel: "" },
+  under: { topp: ["mi-dag", "mi-rom", "mi-tur", "mi-stem", "mi-prog"], mer: ["mi-praktisk"], tittel: "Oppmøte, mat, soving og henting" },
+  vask: { topp: ["mi-vask", "mi-dag"], mer: ["mi-rom", "mi-prog", "mi-tur", "mi-stem", "mi-praktisk"], tittel: "Program, rom, turneringer og resten" }
+};
+let sistFase = "";
+const settHtml = (id, h) => { const n = $(id); if (n.sist !== h) { n.innerHTML = n.sist = h; } }; // uendret innhold tegnes ikke på nytt
+function renderFase() {
+  const F = lanFase(), jeg = phase() === "ingen" ? null : D.meg, med = !!jeg?.pameldt && S.inne !== false && harBarn(), P = FASE[med ? F.f : "for"] || FASE.for, navn = med ? F.f : "for";
+  if (navn !== sistFase) {
+    sistFase = navn; $("mi-mer").open = false;
+    P.topp.forEach(id => $("mi-topp").append($(id))); P.mer.forEach(id => $("mi-mer-i").append($(id)));
+    $("mi-mer-t").textContent = P.tittel;
+  }
+  vis("mi-mer", med && P.mer.length); vis("mi-start", med && F.f === "for"); vis("mi-vask", med && F.f === "vask"); vis("mi-dag", med && (F.f === "under" || F.f === "vask"));
+  vis("mi-prog", med && F.tl.length); vis("mi-pakk", med && F.f === "for");
+  if (!med) return;
+  if (F.f === "vask") settHtml("mi-vask", "<h3>" + (vaskNaa(F) ? "Vasken er i gang" : "Snart er det vask") + "</h3>" + ruter([
+    ["Du vasker", jeg.vask?.navn || "Spør en mentor", jeg.vask?.ansv ? "Ansvarlig: " + jeg.vask.ansv : jeg.vask ? "" : "Vaskelisten er ikke klar her"],
+    ["Vasken starter", F.vask.tid], F.hent && F.hent !== F.vask && ["Du kan bli hentet", F.hent.tid, "Når vasken er ferdig"]]) + '<p class="muted">Alle er med på vasken før de drar.</p>' + (S.tilbake && svart() !== S.tilbake.navn && F.hent && F.n >= F.hent.at ? '<div class="actions"><a class="btn red" href="#tilbakemelding">Hvordan var LANet?</a></div>' : ""));
+  // Rett før vasken trengs bare det som skjer i tillegg til vask og henting
+  const ekstra = F.f === "vask" ? F.dag.filter(x => x.at > F.n && x !== F.vask && x !== F.hent) : [];
+  if (F.f === "vask") vis("mi-dag", ekstra.length);
+  const forste = F.dag[0]?.dag.trim();
+  settHtml("mi-dag", F.f === "vask" ? "<h3>Ellers i dag</h3>" + dagListe(ekstra, F) : "<h3>" + esc(forste ? "I dag, " + forste.toLowerCase() : "I dag") + "</h3>" + (F.tl.length ? naaNeste(F) + (F.dag.length ? dagListe(F.dag, F) : '<p class="muted">Det står ikke noe i programmet for i dag.</p>') : '<p class="muted">Programmet er ikke lagt inn ennå. Spør en mentor hva som skjer.</p>') + (S.tur.length ? '<div class="actions"><a class="btn sm" href="#turneringer">Se kampene</a></div>' : ""));
+  $("mi-prog-t").textContent = F.f === "for" ? "Program" : "Hele programmet";
+  settHtml("mi-prog-i", [...new Set(F.tl.map(x => x.i))].map(i => { const l = F.tl.filter(x => x.i === i); return "<h4>" + esc(l[0].dag) + "</h4>" + dagListe(l, F); }).join(""));
+  if (F.f === "for") settHtml("mi-pakk-i", $("pack").innerHTML);
+}
+function renderTakk(m) {
+  vis("mi-takk", m); if (!m) return;
+  const t = S.tilbake && svart() !== S.tilbake.navn;
+  settHtml("mi-takk", "<h3>Takk for at du var med!</h3><p>Vi håper du hadde det gøy på " + esc(m.lan) + ". " + (t ? "Fortell oss gjerne hvordan det var. Svaret er anonymt." : "Neste LAN kommer på forsiden.") + '</p><div class="actions">' + (t ? '<a class="btn red" href="#tilbakemelding">Hvordan var LANet?</a>' : "") + (hallLan().length ? '<a class="btn" href="#hall">Hall of fame</a>' : "") + "</div>");
+}
+// Siden kan stå åpen hele helgen. Klokken følges hvert halve minutt, og er programmet eller rommet endret, hentes det innen to minutter
+let hentet = Date.now();
+async function folgMed() {
+  if (document.hidden || !["#min", "#foreldre"].includes(location.hash) || !harBarn()) return;
+  if (phase() === "pagar" && !S.adm && Date.now() - hentet > 12e4) {
+    hentet = Date.now(); const jeg = D.meg?.id, barn = S.barn;
+    try { if (jeg && location.hash === "#min") { const j = await api("meg", { id: jeg }); if (D.meg?.id === jeg) D.meg = j; } if (barn && D.barn) { const b = await api("barn", barn); if (S.barn === barn) D.barn = b; } } catch {} // uten nett vises det som var
+    await window.AFK.loadPublic(true);
+  }
+  renderMin(); if (location.hash === "#foreldre") renderBarn();
+}
+setInterval(folgMed, 3e4); document.addEventListener("visibilitychange", folgMed);
 
 /* ---------- Info til foreldre og nye ---------- */
 // Tidene hentes fra programmet, så de stemmer når programmet endres
@@ -59,11 +133,12 @@ function renderPraktisk() {
 function renderBarn() {
   const b = D.barn, e = S.ev; vis("fo-barn", harBarn()); vis("fb-finn", !b); vis("fb-svar", b);
   if (b) {
-    const navn = esc(b.navn), dag = parseAgenda(e.agenda).filter(d => d[1].length).at(-1), hent = dag?.[1].findLast(([, x]) => /hent|slutt/i.test(x));
+    const navn = esc(b.navn), dag = parseAgenda(e.agenda).filter(d => d[1].length).at(-1), hent = dag?.[1].findLast(([, x]) => /hent|slutt/i.test(x)), F = lanFase(), vask = b.pameldt && F.f === "vask";
     const vipps = /^https:/i.test(e.vipps || "") ? '<p><a class="btn vipps" data-vipps href="' + esc(e.vipps) + '" target="_blank" rel="noopener">Betal med Vipps</a></p>' : "";
     const rute = (l, v, u) => "<div><small>" + l + "</small><b>" + esc(v) + "</b>" + (u ? "<small>" + esc(u) + "</small>" : "") + "</div>", rom = (l, r) => r ? rute(l, r.navn, r.ansv && "Ansvarlig: " + r.ansv) : "";
+    const topp = vask ? '<div class="viktig"><h4>' + (vaskNaa(F) ? "Vasken er i gang" : "Snart er det vask") + "</h4>" + ruter([F.hent && F.hent !== F.vask && ["Kan hentes", F.hent.tid, "Vent til vi sier fra"], ["Vasken starter", F.vask.tid], b.vask && ["Vasker", b.vask.navn, b.vask.ansv && "Ansvarlig: " + b.vask.ansv]]) + "</div>" : F.f === "under" && F.tl.length ? naaNeste(F) : "";
     $("fb-info").innerHTML = '<div class="fb-topp"><h3>' + navn + '</h3><span class="pill p-' + (b.pameldt ? "apen" : "snart") + '"><span class="dot"></span>' + (b.pameldt ? "Påmeldt" : "Venter på betaling") + "</span></div>" + (b.pameldt
-      ? '<div class="stats">' + rom("Sover i", b.sov) + rom("Vasker", b.vask) + (hent ? rute("Kan hentes", [dag[0].trim(), hent[0]].filter(Boolean).join(" "), "Vent til vi sier fra") : "") + "</div>" + (b.sov ? "" : '<p class="muted">Rommet vises her når romlista er klar.</p>') +
+      ? topp + '<div class="stats">' + rom("Sover i", b.sov) + (vask ? "" : rom("Vasker", b.vask) + (hent ? rute("Kan hentes", [dag[0].trim(), hent[0]].filter(Boolean).join(" "), "Vent til vi sier fra") : "")) + "</div>" + (b.sov ? "" : '<p class="muted">Rommet vises her når romlista er klar.</p>') +
         "<h4>Turneringer</h4>" + (b.tur.length ? '<ul class="tider">' + b.tur.map(t => "<li><b>" + esc(t.navn) + "</b> " + (t.lag ? "på laget «" + esc(t.lag) + "»" : t.str > 1 ? "mangler lag" : "påmeldt") + "</li>").join("") + "</ul>" : '<p class="muted">Ikke meldt på noen turnering.</p>') + '<div class="actions" id="fb-lenker"><a class="btn sm" href="#lan">Se programmet</a>' + (S.tur.length ? '<a class="btn sm" href="#turneringer">Se turneringene</a>' : "") + '<a class="btn sm" href="#deltakere">Se deltakerlisten</a></div>'
       : "<p>" + navn + " er ikke påmeldt før vi har bekreftet betalingen. Betal " + esc(e.pris) + " kr, og skriv navnet til barnet i meldingen.</p>" + vipps + '<p class="muted">Har dere nettopp betalt, trenger dere ikke gjøre noe mer. Når barnet er påmeldt, ser du programmet, rommet, turneringene, oppmøte, mat, soving og henting her.</p>');
   }
@@ -115,9 +190,9 @@ $("ti-form").addEventListener("submit", async e => {
 const TOM = { s: [], t: [], f: "", tur: {} };
 function renderMin() {
   if (location.hash !== "#min") return;
-  const jeg = D.meg, ingen = phase() === "ingen";
-  vis("mi-ingen", ingen); vis("mi-finn", !ingen && !jeg); vis("mi-jeg", !ingen && jeg);
-  const andre = mineMedId(); vis("mi-venter", !ingen && venter(jeg)); vis("mi-betal", !ingen && venter(jeg)); vis("mi-start", jeg?.pameldt && phase() === "kommer");
+  const ingen = phase() === "ingen", jeg = ingen ? null : D.meg, takk = varMed();
+  vis("mi-ingen", ingen && !takk); renderTakk(takk); vis("mi-finn", !ingen && !jeg); vis("mi-jeg", !ingen && jeg);
+  const andre = mineMedId(); vis("mi-venter", !ingen && venter(jeg)); vis("mi-betal", !ingen && venter(jeg));
   if (venter(jeg)) $("mi-betal").innerHTML = "<h3>Betalingen mangler</h3><p>Betal " + esc(S.ev.pris) + " kr, og skriv navnet ditt i meldingen. " + esc(window.AFK.fristTekst()) + "</p>" + (/^https:/i.test(S.ev.vipps || "") ? '<a class="btn vipps" data-vipps href="' + esc(S.ev.vipps) + '" target="_blank" rel="noopener">Betal med Vipps</a>' : "") + '<p class="muted small">Har du nettopp betalt, trenger du ikke gjøre noe mer. Vi bekrefter når vi har sett betalingen.</p>';
   if (jeg) {
     $("mi-navn").textContent = jeg.navn;
@@ -127,7 +202,7 @@ function renderMin() {
     vis("mi-rom", rom.length);
     $("mi-rom").innerHTML = "<h3>Rommet ditt</h3>" + '<div class="stats">' + rom.map(([l, r]) => "<div><small>" + l + "</small><b>" + esc(r.navn) + "</b>" + (r.ansv ? "<small>Ansvarlig: " + esc(r.ansv) + "</small>" : "") + "</div>").join("") + "</div>";
   } else vis("mi-rom", false);
-  renderStem(ingen, jeg); renderTurpam(ingen, jeg); renderPraktisk();
+  renderStem(ingen, jeg); renderTurpam(ingen, jeg); renderPraktisk(); renderFase();
 }
 // Fra Code.gs VERSJON 10 sier serveren om betalingen er bekreftet
 const venter = jeg => jeg?.pameldt === false;
@@ -152,6 +227,7 @@ $("mi-stem").addEventListener("submit", async e => {
 });
 function renderTurpam(ingen, jeg) {
   const L = S.turpam || []; vis("mi-tur", !ingen && L.length);
+  const apen = L.some(t => t.apen); vis("tp-apen", apen); vis("tp-stengt", !apen);
   // Den som skriver et lagnavn, skal ikke miste det når tallene oppdateres
   const skriver = $("mi-tur").contains(document.activeElement) && document.activeElement.matches("input") && document.activeElement.value; if (skriver) return;
   $("tp-liste").innerHTML = L.map(t => {

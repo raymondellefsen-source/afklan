@@ -710,3 +710,10 @@ body.rediger :is(#reg-form-wrap,#reg-done,#h-steps,#ti-stengt,#ti-form,#ti-takk,
 /* Meldt på fra denne enheten: betalingen haster de siste tre dagene */
 .haster-betal #n-text{color:var(--warn);font-weight:700}#h-flere{margin:10px 0 0}#h-flere a{color:var(--mut)}
 #mi-start{text-align:center}#mi-start .count-label{margin-top:0}#mi-betal h3{margin-top:0}#mi-betal p:last-child{margin:12px 0 0}
+
+/* «Jeg er påmeldt» følger programmet (lanFase() i mer.js) */
+.viktig{border:1px solid var(--red2);border-left-width:5px;background:color-mix(in oklab,var(--card),var(--red) 14%)}.viktig>h3,.viktig>h4{margin-top:0}.viktig .stats div,#mi-dag .now-next div{background:var(--soft)}.viktig .stats b{font-size:22px;overflow-wrap:anywhere}.viktig .stats small{display:block}.viktig p:last-child{margin-bottom:0}
+#fb-info .viktig{padding:16px;border-radius:14px;margin-bottom:14px}#fb-info .viktig .stats{margin:0}#fb-info .now-next div{background:var(--soft)}
+#mi-dag h3{margin-top:0}#mi-dag .now-next:last-child{margin:0}
+.dagen{gap:0}.dagen li{padding:7px 10px;border-radius:8px}.dagen .forbi{opacity:.55}.dagen .na{background:var(--soft);box-shadow:inset 3px 0 var(--red2);font-weight:700}#mi-prog-i h4{margin:12px 0 4px}
+#mi-pakk-i{columns:3 180px;padding-left:1.2em}#mi-mer-i>*{margin-bottom:14px}#mi-mer-i>:last-child,#mi-mer-i .stats{margin-bottom:0}#mi-takk h3{margin-top:0}

@@ -678,7 +678,7 @@ function timeline() {
       const [h, m] = tid.split(/[–-]/)[0].trim().split(":").map(Number), min = h * 60 + m;
       if (min < prev) add = 1; prev = min;
       const at = new Date(d.getTime()); at.setDate(at.getDate() + add); at.setHours(h, m, 0, 0);
-      out.push({ at, tid, txt, dag });
+      out.push({ at, tid, txt, dag, i });
     }
   });
   return out;

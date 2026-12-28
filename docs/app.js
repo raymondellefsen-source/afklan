@@ -14,7 +14,11 @@ const S = { tur: [], ev: null, status: "stengt", lan: [], pub: [], antall: 0, fu
 /* ---------- Dato og status ---------- */
 const M = ["januar","februar","mars","april","mai","juni","juli","august","september","oktober","november","desember"];
 const dp = s => { const [y,m,d] = String(s||"").split("-").map(Number); return { y, m, d } };
-const today = () => { const n = new Date(); return n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0") };
+// Alltid norsk tid, også på en enhet som står på en annen tidssone
+const oslo = ms => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Oslo", dateStyle: "short", timeStyle: "medium" }).format(ms);
+const today = () => oslo(Date.now()).slice(0, 10);
+// Klokken nå i Norge, til å sammenligne med tidene i programmet (timeline() i docs/tools.js)
+const naa = () => new Date(oslo(Date.now() + (S.skew || 0)).replace(" ", "T"));
 const fd = (s, year) => { if (!s) return "–"; const x = dp(s); if (!x.m) return s; return x.d+". "+M[x.m-1]+(year || x.y !== dp(today()).y ? " "+x.y : "") };
 function span(fra, til, periode) {
   if (!fra) return periode || "Dato kommer";
@@ -70,8 +74,9 @@ function statusInfo() {
 }
 
 /* ---------- Demo-data ---------- */
-const plus = n => { const d = new Date(); d.setDate(d.getDate()+n); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0") };
-const demoEv = { agenda: "Fredag\n18:00 Opprigg\n18:30 Oppstart\n\nLørdag\n10:00 Frokost\n18:00 Middag\n\nSøndag\n10:00 Frokost\n16:00 Vask", navn: "AFK LAN Vår 2027", sted: "Dal Gård", fra: plus(40), til: plus(42), apner: "", frist: plus(30), pris: 300, vipps: "https://qr.vipps.no/box/47bf0e97-e51d-4305-9a24-9f7ddb8983e3/pay-in", open: true, info: "", kontaktnavn: "", kontakttlf: "", kontaktepost: "post@example.no", gruppe: "" };
+const plus = n => { const x = dp(today()), d = new Date(x.y, x.m-1, x.d+n); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0") };
+const AG_KORT = "Fredag\n18:00 Opprigg\n18:30 Oppstart\n\nLørdag\n10:00 Frokost\n18:00 Middag\n\nSøndag\n10:00 Frokost\n16:00 Vask";
+const demoEv = { agenda: AG_KORT, navn: "AFK LAN Vår 2027", sted: "Dal Gård", fra: plus(40), til: plus(42), apner: "", frist: plus(30), pris: 300, vipps: "https://qr.vipps.no/box/47bf0e97-e51d-4305-9a24-9f7ddb8983e3/pay-in", open: true, info: "", kontaktnavn: "", kontakttlf: "", kontaktepost: "post@example.no", gruppe: "" };
 let demoLan = [{id:"t1",status:"tidligere",navn:"LAN Vår 2024",periode:"Vår 2024",fra:"",til:"",sted:"Dal Gård",deltakere:"",notat:""},{id:"t4",status:"tidligere",navn:"LAN Høst 2025",periode:"",fra:"2025-11-21",til:"2025-11-23",sted:"Dal Gård",deltakere:35,notat:""},{id:"k1",status:"kommende",navn:"LAN Høst 2027",periode:"Høst 2027",fra:"",til:"",sted:"Dal Gård",deltakere:"",notat:""}];
 const demoData = { planer: {}, tekster: null, bordoppsett: null, turneringer: [], premier: null, sjekkliste: null, budsjett: null, erfaringer: null, meldinger: null,
   spill: [{ id: "sx1", navn: "Lagg-Lars", steg: 6, best: 610, nett: 30, kom: Date.now() - 3 * 864e5, sist: Date.now() - 864e5 }, { id: "sx2", navn: "PotetPC", steg: 6, best: 240, nett: 17, kom: Date.now() - 2 * 864e5, sist: Date.now() - 2 * 864e5 }, { id: "sx3", navn: "Pinglatt", steg: 3, best: 0, nett: 0, kom: 0, sist: Date.now() - 36e5 }] };
@@ -177,15 +182,24 @@ function demoMerSlutt(id, vinnere) {
 }
 const testRolle = () => { try { return localStorage.getItem("afk-test-rolle") === "redaktor" ? "redaktor" : "admin"; } catch { return "admin"; } };
 // Flytter datoene, så admin kan se siden slik den er på ulike tidspunkt
-const FASER = { for: [9, 30, 40], apen: [null, 30, 40], siste: [null, 0, 10], stengt: [null, -2, 7], pagar: [null, -7, -1], etter: [null, -9, -4] };
+const FASER = { for: [9, 30, 40], apen: [null, 30, 40], siste: [null, 0, 10], stengt: [null, -2, 7], pagar: [null, -7, -1], etter: [null, -9, -4],
+  // Som en som er påmeldt. Siste tall er klokkeslettet siden later som det er
+  mfor: [null, 30, 40], mdag: [null, -7, -1, "17:30"], mvask: [null, -7, -2, "14:30"], metter: [null, -9, -4] };
 function testFase(f) {
-  lesTest(); const [apner, frist, fra] = FASER[f];
+  lesTest(); const [apner, frist, fra, kl] = FASER[f];
+  demoData.skew = kl ? new Date(today() + "T" + kl) - new Date(oslo(Date.now()).replace(" ", "T")) : 0;
   Object.assign(demoEv, { navn: demoEv.navn || "AFK LAN Vår 2027", open: true, apner: apner == null ? "" : plus(apner), frist: plus(frist), fra: plus(fra), til: plus(fra + 2) });
-  if (!demoEv.agenda) demoEv.agenda = AG_STD;
+  if (!demoEv.agenda || (f[0] === "m" && demoEv.agenda === AG_KORT)) demoEv.agenda = AG_STD;
+  if (f[0] === "m") {
+    const p = demoP.find(demoInne); if (p) lagreMine([{ navn: p.navn, id: p.id, lan: demoEv.navn, fra: demoEv.fra, pameldt: true }]);
+    if (f === "mdag" || f === "mvask") for (const t of demoData.turpam || []) t.apen = false;
+    if (demoData.avstemning) demoData.avstemning.apen = f === "mfor";
+    location.hash = "#min";
+  }
   lagreTest();
 }
 // Det samme som offentlig() og filtrer() i Code.gs
-const demoAlt = base => ({ ...base(), ...demoMer("offentlig"), lan: demoLan.filter(l => !demoData.planer[l.id]?.skjult), tekster: demoData.tekster || {}, turneringer: (demoData.turneringer || []).filter(t => t.publisert), premier: demoPrem(), naa: Date.now(), antall: demoP.filter(demoInne).length, fullt: demoFullt(), deltakere: demoP.filter(demoInne).map(p => ({ navn: kort(p.navn) })), praktisk: demoPraktisk() });
+const demoAlt = base => ({ ...base(), ...demoMer("offentlig"), lan: demoLan.filter(l => !demoData.planer[l.id]?.skjult), tekster: demoData.tekster || {}, turneringer: (demoData.turneringer || []).filter(t => t.publisert), premier: demoPrem(), naa: Date.now() + (demoData.skew || 0), antall: demoP.filter(demoInne).length, fullt: demoFullt(), deltakere: demoP.filter(demoInne).map(p => ({ navn: kort(p.navn) })), praktisk: demoPraktisk() });
 const demoFilter = (d, skjerm) => { const { praktisk, ...ut } = d; return { ...ut, inne: false, harProgram: !!d.ev.agenda, harTur: !!(d.turneringer.length || d.turpam.length), deltakere: [], turpam: [], ev: { ...d.ev, info: d.ev.info.replace(TG_LINJE, ""), ...(skjerm ? {} : { agenda: "" }) }, ...(skjerm ? {} : { turneringer: [], premier: { liste: [], trekning: null, melding: "" } }) }; };
 async function demo(a, b) {
   await new Promise(r => setTimeout(r, 150));
@@ -473,7 +487,7 @@ function renderHome() {
 // «Nå» og «Neste» på forsiden. tick() kaller den også, så linjene følger klokken mens siden står åpen
 let sistNow = "";
 function renderNow() {
-  const now = Date.now() + (S.skew || 0), tl = window.AFK_T?.timeline() || [];
+  const now = naa(), tl = window.AFK_T?.timeline() || [];
   let c = -1; tl.forEach((x, i) => { if (x.at <= now) c = i; });
   const row = (l, x) => x ? '<div><small>' + l + "</small><b>" + esc(x.txt) + '</b><span class="muted">' + esc(x.tid) + "</span></div>" : "";
   const h = (tl.length && S.inne ? '<div class="now-next">' + row("Nå", tl[c]) + row("Neste", tl[c + 1]) + "</div>" : "") + '<div class="actions"><a class="btn red" href="#lan">Se programmet</a>' + (S.tur.length ? '<a class="btn" href="#turneringer">Turneringer</a>' : "") + "</div>";
@@ -636,12 +650,12 @@ async function hentAapent() {
     if (JSON.stringify(n) === JSON.stringify(nokkel())) return j;
   }
 }
-async function loadPublic() {
+async function loadPublic(stille) {
   try {
     const j = await hentAapent(); apply(j); ferdigLastet(); render(); sjekkMine();
     // Det foresatte og admin ser, blir ikke liggende i nettleseren
     if (!DEMO && !S.adm && !S.barn && side !== "skjerm") try { localStorage.setItem(SIST, JSON.stringify({ tid: Date.now(), j })); } catch {}
-  } catch (err) { if (!S.loaded) laster(err.message, true); else if (side !== "skjerm") toast("Fikk ikke hentet det nyeste. Sjekk nettet."); }
+  } catch (err) { if (!S.loaded) laster(err.message, true); else if (side !== "skjerm" && !stille) toast("Fikk ikke hentet det nyeste. Sjekk nettet."); }
 }
 // Til dataene er hentet, står det «Laster …» i stedet for tomme felt. Feiler det, kommer knappen «Prøv igjen».
 function laster(tekst, feil) {
@@ -830,7 +844,7 @@ $("backup").addEventListener("click", async x => {
 
 window.AFK_apply = j => { apply(j); render(); };
 const lastScript = src => new Promise((ok, feil) => { if (window.qrcode) return ok(); const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => feil(new Error("Fikk ikke hentet QR-koden. Prøv igjen.")); document.head.append(s); });
-window.AFK = { fristTekst, hentAapent, erPameldt, tx, std, egen, PRAKTISK, FYLL, lesMine, lagreMine, mine, loadPublic, klar: () => klar, celle, huskKode, kort, hvemKan, TG, erRed, lanKontakt, genKontakt, PACK, daysTo, TEKSTER, RULES, rules, sortKey, renderTexts, dateTile, lastScript, at, api, S, $, esc, toast, ask, copy, renderAdmin, parseAgenda, AG_STD, SERVER, DEMO, apply, render, loadAdmin, phase, today, span, range, fd };
+window.AFK = { naa, fristTekst, hentAapent, erPameldt, tx, std, egen, PRAKTISK, FYLL, lesMine, lagreMine, mine, loadPublic, klar: () => klar, celle, huskKode, kort, hvemKan, TG, erRed, lanKontakt, genKontakt, PACK, daysTo, TEKSTER, RULES, rules, sortKey, renderTexts, dateTile, lastScript, at, api, S, $, esc, toast, ask, copy, renderAdmin, parseAgenda, AG_STD, SERVER, DEMO, apply, render, loadAdmin, phase, today, span, range, fd };
 
 /* ---------- Oppstart ---------- */
 if (DEMO && !TEST) $("demo").classList.remove("hide");
