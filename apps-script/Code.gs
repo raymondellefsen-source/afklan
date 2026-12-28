@@ -23,12 +23,13 @@ const KOLONNER = ['ID', 'Registrert', 'Navn', 'Alder', 'Mobil', 'Utstyr', 'Fores
   'Foresatt mobil', 'Info', 'Betalt', 'Vask godkjent', 'Kommentar', 'Møtt'];
 const TZ = 'Europe/Oslo';
 // Nettsiden sier fra i admin når denne er lavere enn den trenger (SERVER i docs/app.js). Øk begge når nettsiden trenger ny kode her.
-const VERSJON = 10;
+const VERSJON = 11;
 
 function doGet(e) {
   const a = (e && e.parameter && e.parameter.a) || 'public';
   try {
-    if (a === 'public') return svar(offentligMedLager());
+    if (a === 'public') return svar(filtrer(offentligMedLager()));
+    if (a === 'skjerm') return svar(filtrer(offentligMedLager(), true));
     return svar({ feil: 'Ukjent handling' });
   } catch (err) {
     return svar({ feil: String(err.message || err) });
@@ -47,6 +48,8 @@ function doPost(e) {
     if (b.a === 'register') return svar(registrer(b.data || {}));
     if (b.a === 'besok') { ryddKopier(); return svar(tellBesok(b.ny === true)); }
     if (b.a === 'finnMeg') return svar(finnMeg(b.navn, b.tlf));
+    if (b.a === 'alt') return svar(medTilgang(b));
+    if (b.a === 'barn') return svar(seBarn(b.navn, b.tlf));
     if (b.a === 'meg') return svar(minSide(b.id));
     if (b.a === 'stem') return svar(stem(b));
     if (b.a === 'turMeld') return svar(turMeld(b));
@@ -59,7 +62,10 @@ function doPost(e) {
       case 'update': return svar(oppdater(b.id, b.felt, b.verdi));
       case 'deltaker': return svar(endreDeltaker(b.id, b.data || {}));
       case 'delete': return svar(slett(b.id));
-      case 'settings': return svar(lagreInnstillinger(b.ev || {}, rolle));
+      case 'settings':
+        // En side som ble åpnet før VERSJON 11, får ikke programmet og Telegram-lenken lenger, og ville lagret dem som tomme
+        if (!(b.v >= 11) && b.ev && ('agenda' in b.ev || 'info' in b.ev)) throw new Error('Siden er oppdatert. Last den på nytt før du lagrer.');
+        return svar(lagreInnstillinger(b.ev || {}, rolle));
       case 'lanSave': return svar(lagreLan(b.lan || {}, rolle));
       case 'lanDelete': return svar(slettLan(b.id, rolle));
       case 'lanStart': return svar(startLan(b.id));
@@ -70,7 +76,7 @@ function doPost(e) {
       case 'backup': return svar({ ok: true, navn: sikkerhetskopi().navn });
       case 'dataGet': return svar(hentData(b.key));
       case 'dataSet':
-        if (b.key === 'tekster') krevRedaktor(rolle);
+        if (b.key === 'tekster' || b.key === 'praktisk') krevRedaktor(rolle);
         return svar(skrivData(b.key, b.verdi, b.rev));
       case 'spill': return svar(lagreSpill(b));
       // Bare redaktøren
@@ -90,7 +96,7 @@ function doPost(e) {
 }
 
 // Alt annet kan endre det alle ser, så da hentes det på nytt
-const ENDRER_IKKE = ['finnMeg', 'meg', 'tilbake', 'tilbakeSvar', 'besok', 'admin', 'dataGet', 'spill', 'spillOversikt', 'kopier', 'kopiSlett', 'backup', 'besokTall'];
+const ENDRER_IKKE = ['alt', 'finnMeg', 'barn', 'meg', 'tilbake', 'tilbakeSvar', 'besok', 'admin', 'dataGet', 'spill', 'spillOversikt', 'kopier', 'kopiSlett', 'backup', 'besokTall'];
 const BARE_REDAKTOR = ['koder', 'kopier', 'kopiSlett', 'slettPrivat', 'besokTall', 'spillOversikt'];
 // Innstillinger bare redaktøren kan endre
 const REDAKTOR_FELT = ['vipps', 'kontaktepost', 'gruppe'];
@@ -269,15 +275,42 @@ function status(ev, antall) {
   return 'apen';
 }
 
-const LAGER = 'offentlig';
+const LAGER = 'offentlig11';
 
-/** Det åpne svaret mellomlagres i 30 sekunder, så siden er rask når mange åpner den samtidig. Endringer fra nettsiden tømmer lageret. */
+/** Hele svaret, også det bare påmeldte skal se. Send det aldri ut uten filtrer() eller medTilgang(). Mellomlagres i 30 sekunder, så siden er rask når mange åpner den samtidig. Endringer fra nettsiden tømmer lageret. */
 function offentligMedLager() {
   const cache = CacheService.getScriptCache(), t = cache.get(LAGER);
   if (t) return Object.assign(JSON.parse(t), { naa: Date.now() });
   const ut = offentlig();
   try { cache.put(LAGER, JSON.stringify(ut), 30); } catch (e) { /* for stort til å mellomlagres */ }
   return ut;
+}
+
+/**
+ * Tar bort det bare påmeldte skal se: program, turneringer, premier, deltakerliste, det praktiske og Telegram-gruppa for LANet.
+ * Storskjermen er åpen uten innlogging, og trenger program, turneringer og premier.
+ */
+function filtrer(d, skjerm) {
+  const ut = Object.assign({}, d, { inne: false, harProgram: !!d.ev.agenda, harTur: !!(d.turneringer.length || d.turpam.length), deltakere: [], turpam: [] });
+  delete ut.praktisk;
+  ut.ev = Object.assign({}, d.ev, { info: d.ev.info.split(/\r?\n/).filter(l => !/^\s*Telegram-gruppe:/i.test(l)).join('\n').trim() });
+  if (!skjerm) { ut.ev.agenda = ''; ut.turneringer = []; ut.premier = { liste: [], trekning: null, melding: '' }; }
+  return ut;
+}
+
+/**
+ * Hele svaret til admin (kode), til den som er påmeldt (ider fra nettleseren), og til foresatte til en påmeldt (navn og tlf som i «Se ditt barn»).
+ * Alle andre får det samme som uten tilgang, ikke en feil, så siden virker for dem også.
+ */
+function medTilgang(b) {
+  const alt = offentligMedLager(), full = Object.assign({}, alt, { inne: true });
+  if (b.kode) { sjekkKode(b.kode, b.enhet); return full; }
+  const ider = (Array.isArray(b.ider) ? b.ider : []).slice(0, 10).map(String);
+  if (ider.length && lesDeltakere().some(p => ider.includes(p.id) && erPameldt(p, alt.ev))) return full;
+  if (b.navn && b.tlf) {
+    try { if (erPameldt(finnMedNavn('ftlf', b.navn, b.tlf, 'Mangler'), alt.ev)) return full; } catch (e) { /* ikke funnet, eller for mange forsøk */ }
+  }
+  return filtrer(alt);
 }
 
 function tomLager() {
@@ -301,6 +334,7 @@ function offentlig() {
     turneringer: (lesData('turneringer') || []).filter(t => t && t.publisert),
     premier: offentligePremier(liste),
     ...merOffentlig(inne),
+    praktisk: praktisk(lesData('praktisk')),
     naa: Date.now(),
     antall: inne.length,
     fullt: !!ev.maks && liste.length >= ev.maks,
@@ -454,7 +488,8 @@ function byttKoder(admin, redaktor) {
 function adminData(rolle) {
   const liste = lesDeltakere();
   const ev = adminInnstillinger();
-  const ut = { ok: true, versjon: VERSJON, rolle: rolle, ev: ev, status: status(ev, liste.length), idag: idag(), lan: lanMedPlan(), deltakere: liste };
+  const ut = { ok: true, versjon: VERSJON, rolle: rolle, ev: ev, status: status(ev, liste.length), idag: idag(), lan: lanMedPlan(), deltakere: liste,
+    praktisk: praktisk(lesData('praktisk')), praktiskStd: PRAKTISK };
   // Bare redaktøren får se admin-koden, så den kan deles med LAN-Masters fra fanen Tilgang.
   if (rolle === 'redaktor') ut.adminKode = String(lesInnstillinger()._kode);
   return ut;
@@ -587,7 +622,7 @@ function startLan(id) {
 /* ---------- Bordoppsett og turneringer (JSON i fanen «Data») ---------- */
 
 const DATA_NOKLER = ['bordoppsett', 'turneringer', 'premier', 'sjekkliste', 'budsjett', 'erfaringer', 'planer', 'tekster', 'meldinger',
-  'avstemning', 'stemmer', 'turpam', 'turSvar', 'hall', 'romliste', 'ansvar', 'ansvarMal'];
+  'avstemning', 'stemmer', 'turpam', 'turSvar', 'hall', 'romliste', 'ansvar', 'ansvarMal', 'praktisk'];
 
 function dataArk() {
   const ss = SpreadsheetApp.getActive();
@@ -925,24 +960,110 @@ function turLevende(s, finnes) {
   };
 }
 
-/** Teller forsøk i ti minutter, og stopper når det blir for mange. */
-function brems(nokkel, maks, melding) {
+/** Teller forsøk i ti minutter, og stopper når det blir for mange. Med «bareSjekk» telles ikke forsøket. */
+function brems(nokkel, maks, melding, bareSjekk) {
   const cache = CacheService.getScriptCache(), k = nokkel + Math.floor(Date.now() / 6e5), n = Number(cache.get(k) || 0);
   if (n >= maks) throw new Error(melding || 'For mange forsøk. Prøv igjen om ti minutter.');
-  cache.put(k, String(n + 1), 700);
+  if (!bareSjekk) cache.put(k, String(n + 1), 700);
 }
 
-/** For den som bytter mobil eller meldte seg på før siden husket ID-en: fornavn og mobilnummer må stemme. */
-function finnMeg(navn, tlf) {
-  const n = String(navn || '').trim().toLowerCase().replace(/\s+/g, ' '), t = tlfNokkel(tlf || '');
-  if (!n || t.length < 8) throw new Error('Skriv navnet og mobilnummeret du meldte deg på med.');
-  const like = lesDeltakere().filter(p => tlfNokkel(p.tlf) === t), lav = p => p.navn.toLowerCase().replace(/\s+/g, ' ');
-  const p = like.find(x => lav(x) === n) || like.find(x => lav(x).split(' ')[0] === n.split(' ')[0]);
+/**
+ * Finner en påmelding med navn og mobilnummer. «felt» er tlf (deltakeren) eller ftlf (foresatte).
+ * Nummeret må stemme helt. I fornavnet godtas små skrivefeil (navnAvstand).
+ * Feil forsøk telles likt for begge. Bremsen sjekkes før oppslaget, ellers ville riktig svar sluppet gjennom etter mange gjett.
+ */
+function finnMedNavn(felt, navn, tlf, mangler) {
+  const n = String(navn || '').trim(), t = tlfNokkel(tlf || '');
+  if (!n || t.length < 8) throw new Error(mangler);
+  const tell = bareSjekk => { brems('finnalle', 150, '', bareSjekk); brems('finn' + t.slice(0, 20), 10, '', bareSjekk); };
+  tell(true);
+  const like = lesDeltakere().filter(p => tlfNokkel(p[felt]) === t).map(p => ({ p: p, d: navnAvstand(n, p.navn) }))
+    .filter(x => x.d < 9).sort((a, b) => a.d - b.d);
+  // To søsken som ligner like mye på det som er skrevet: heller ingen enn feil barn. Er fornavnet helt likt, vises den første
+  const p = like.length && !(like[1] && like[1].d === like[0].d && like[0].d > 0.5) ? like[0].p : null;
   if (!p) {
-    medLas(() => { brems('finnalle', 150); brems('finn' + t.slice(0, 20), 10); });
+    medLas(() => tell(false));
     throw new Error('Fant ingen påmelding med det navnet og nummeret.');
   }
-  return minSide(p.id);
+  return p;
+}
+
+/** Navnet delt i ord, uten store bokstaver, aksenter og bindestreker. */
+function navnOrd(v) {
+  return String(v).toLowerCase().replace(/ø/g, 'o').replace(/æ/g, 'ae').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ');
+}
+
+/**
+ * 0 = hele navnet er likt, 0,5 = fornavnet er likt, 1,5 og 2,5 = én eller to skrivefeil i fornavnet, 9 = et annet navn.
+ * To feil godtas bare i fornavn på minst seks bokstaver, og ingen i dem på én eller to.
+ */
+function navnAvstand(skrevet, pameldt) {
+  const a = navnOrd(skrevet), b = navnOrd(pameldt);
+  if (!a[0] || !b[0]) return 9;
+  if (a.join('') === b.join('')) return 0;
+  // Doble fornavn: «Per Ole» og «Perole» er samme navn
+  const par = [[a[0], b[0]], [a.join(''), b.slice(0, 2).join('')], [a.slice(0, 2).join(''), b[0]]];
+  const best = Math.min.apply(null, par.map(([x, y]) => {
+    const f = skrivefeil(x, y), n = Math.min(x.length, y.length);
+    return f <= (n < 3 ? 0 : n < 6 ? 1 : 2) ? f : 9;
+  }));
+  return best === 9 ? 9 : best + 0.5;
+}
+
+/** Antall bokstaver som er feil, mangler, er for mye eller har byttet plass. */
+function skrivefeil(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+  }
+  return d[a.length][b.length];
+}
+
+/** For den som bytter mobil eller meldte seg på før siden husket ID-en: fornavn og mobilnummer. */
+function finnMeg(navn, tlf) {
+  return minSide(finnMedNavn('tlf', navn, tlf, 'Skriv navnet og mobilnummeret du meldte deg på med.').id);
+}
+
+/**
+ * «Se ditt barn» på foreldresiden: barnets fornavn og mobilnummeret til den foresatte i påmeldingen.
+ * Bare til å se på. ID-en sendes aldri med, for med den kunne man stemt og meldt på turneringer for barnet.
+ */
+function seBarn(navn, tlf) {
+  const p = finnMedNavn('ftlf', navn, tlf, 'Skriv fornavnet til barnet og ditt eget mobilnummer.');
+  const ut = { ok: true, navn: kortNavn(p.navn), pameldt: erPameldt(p, lesInnstillinger()) };
+  if (!ut.pameldt) return ut;
+  const d = lesAlt();
+  ut.tur = (d.turpam || []).map(t => {
+    const s = (d.turSvar || {})[t.id] || {}, l = (s.lag || []).find(x => x.m.includes(p.id));
+    return l || (s.leter || []).includes(p.id) ? { navn: t.navn, str: Number(t.str) || 1, lag: l ? l.navn : '' } : null;
+  }).filter(Boolean);
+  return Object.assign(ut, egneRom(d, p.id));
+}
+
+/** Det praktiske som bare påmeldte og foresatte til påmeldte får se. Dette er standardtekstene, og det redaktøren har endret, ligger under «praktisk» i «Data». */
+const PRAKTISK = {
+  foStart: 'Kom når programmet starter, ikke før.',
+  foSov: 'Alle sover i rommet de har fått, på grunn av brannsikkerheten. Ta med eget liggeunderlag eller madrass, og dyne eller sovepose.',
+  foMat: 'Vi tar hensyn til allergiene som står i påmeldingen. Er noe endret, så si fra til oss.',
+  foSlutt: 'Alle er med på vasken før de drar. Vent med å hente til vi sier fra at vasken er ferdig. Må noen dra tidligere, så gi beskjed på forhånd.'
+};
+
+function praktisk(endret) {
+  const ut = {};
+  Object.keys(PRAKTISK).forEach(k => { ut[k] = (endret && endret[k]) || PRAKTISK[k]; });
+  return ut;
+}
+
+/** Rommene til én deltaker, når admin har slått på visningen. */
+function egneRom(d, id) {
+  const r = d.romliste, ut = {};
+  if (r && r.vis) ['sov', 'vask'].forEach(k => {
+    const rom = r[k] && (r[k].rom || []).find(x => x.id === (r[k].hvem || {})[id]);
+    if (rom) ut[k] = { navn: rom.navn, ansv: rom.ansv || '' };
+  });
+  return ut;
 }
 
 function finnDeltaker(id) {
@@ -951,7 +1072,7 @@ function finnDeltaker(id) {
   return { p: p, liste: liste };
 }
 
-/** Det bare denne deltakeren får se: egne svar, og eget rom når admin har slått det på. */
+/** Det bare denne deltakeren får se: egne svar. Eget rom kommer først når deltakeren er påmeldt. */
 function minSide(id) {
   const p = finnDeltaker(id).p, d = lesAlt(), st = (d.stemmer || {})[p.id] || {}, tur = {};
   (d.turpam || []).forEach(t => {
@@ -960,11 +1081,7 @@ function minSide(id) {
     if (l) tur[t.id] = l.id; else if (s.leter.includes(p.id)) tur[t.id] = 'leter';
   });
   const ut = { ok: true, id: p.id, navn: kortNavn(p.navn), pameldt: erPameldt(p, lesInnstillinger()), s: st.s || [], t: st.t || [], f: st.f || '', tur: tur };
-  const r = d.romliste;
-  if (r && r.vis) ['sov', 'vask'].forEach(k => {
-    const rom = r[k] && (r[k].rom || []).find(x => x.id === (r[k].hvem || {})[p.id]);
-    if (rom) ut[k] = { navn: rom.navn, ansv: rom.ansv || '' };
-  });
+  if (ut.pameldt) Object.assign(ut, egneRom(d, p.id));
   return ut;
 }
 

@@ -1,6 +1,6 @@
 // Admin: skjemaer med «Ikke lagret ennå», forberedelser, pengeoversikt, utskrift, avslutning og erfaringer.
 (() => {
-const { huskKode, TG, erRed, TEKSTER, RULES, rules, dateTile, lastScript, api, S, $, esc, toast, ask, copy, SERVER, apply, render, loadAdmin, phase, today, span, range, fd, sortKey } = window.AFK;
+const { std: stdTekst, egen, PRAKTISK, huskKode, TG, erRed, TEKSTER, RULES, rules, dateTile, lastScript, api, S, $, esc, toast, ask, copy, SERVER, apply, render, loadAdmin, phase, today, span, range, fd, sortKey } = window.AFK;
 const kr = n => (n < 0 ? "− " : "") + Math.abs(n).toLocaleString("no-NO") + " kr";
 const linjer = t => String(t || "").split(/\r?\n/).map(x => x.trim()).filter(Boolean);
 const get = async key => (await api("dataGet", { kode: S.kode, key })).verdi;
@@ -402,11 +402,18 @@ $("plan-list").addEventListener("click", async e => {
 /* ---------- Nettsiden, Tilgang og Arkiv (bare redaktøren) ---------- */
 $("tx-fields").innerHTML = TEKSTER.map(([k, l, d]) => "<label>" + esc(l) + '<textarea rows="' + (d.length > 45 ? 2 : 1) + '" maxlength="300" id="tx-' + k + '" placeholder="' + esc(d) + '"></textarea></label>').join("");
 $("tx-regler").placeholder = RULES.join("\n");
+for (const k of PRAKTISK) $("tx-" + k).closest("label").id = "txl-" + k;
 const TXK = [...TEKSTER.map(t => t[0]), "regler"];
 watch("texts", "Tekster på siden", "side", $("texts"), TXK.map(k => "tx-" + k), async () => {
   // Bare det som er endret her, så skjemaet ikke legger tilbake en tekst som er endret rett på siden
-  const v = medTekster(Object.fromEntries(TXK.filter((k, i) => $("tx-" + k).value !== G.texts.saved?.[i]).map(k => [k, $("tx-" + k).value.trim()])));
+  const endret = TXK.filter((k, i) => $("tx-" + k).value !== G.texts.saved?.[i]), felt = l => Object.fromEntries(l.map(k => [k, $("tx-" + k).value.trim()]));
+  const v = medTekster(felt(endret.filter(k => !PRAKTISK.includes(k)))), p = endret.filter(k => PRAKTISK.includes(k));
   await put("tekster", v); S.tx = v;
+  // Det praktiske ligger for seg selv, for det skal ikke være med i det åpne svaret
+  if (p.length) {
+    const ny = Object.fromEntries(Object.entries({ ...Object.fromEntries(PRAKTISK.map(k => [k, egen(k)])), ...felt(p) }).filter(x => x[1]));
+    await put("praktisk", ny); S.praktisk = { ...S.praktiskStd, ...ny };
+  }
 });
 $("tx-std").addEventListener("click", () => { $("tx-regler").value = RULES.join("\n"); check(); });
 $("til-lan").addEventListener("click", () => go("lan"));
@@ -474,7 +481,8 @@ window.AFK_A = {
     for (const k of Object.keys(FELT)) fill(k, k === "site" ? [...FELT.site.map(f => e[f]), ...GEN.map(f => S.tx[f] || "")] : FELT[k].map(f => f === "open" ? bryterPa(e) : e[f]));
     $("arkiv-info").textContent = S.versjon >= 8 ? "Sikkerhetskopier av regnearket. De legges i papirkurven av seg selv etter 30 dager." : "Sikkerhetskopier av regnearket. Ingenting her slettes av seg selv.";
     $("admin-link").value = AFK_RUTE.url("admin"); visKode();
-    fill("texts", TXK.map(k => S.tx[k] || ""));
+    for (const k of PRAKTISK) { $("tx-" + k).placeholder = stdTekst(k); $("txl-" + k).classList.toggle("hide", S.versjon < 11); }
+    fill("texts", TXK.map(egen));
     $("s-vipps").readOnly = !erRed();
     $("vipps-hint").textContent = (erRed() ? "" : "Bare redaktøren kan endre lenken. ") + "Vises etter påmeldingen. Deltakeren er påmeldt når du krysser av «Betalt» under Deltakere.";
     $("utsett").classList.toggle("hide", !senere().ut.length);

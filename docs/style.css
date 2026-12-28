@@ -433,6 +433,8 @@ footer b{color:var(--ink);font-weight:600}
 .seen{--seen:oklch(68% .15 150);border-left:5px solid var(--seen)}
 .seen-tag{--seen:oklch(76% .14 150);display:flex;align-items:flex-start;gap:7px;margin:0 0 10px;color:var(--seen);font-size:13.5px;font-weight:400;line-height:1.4}
 .seen-skjerm{--seen:oklch(76% .13 300)}.seen.seen-skjerm{border-left-style:double}
+/* Bare påmeldte og foresatte til dem ser det */
+.seen-inne{--seen:oklch(80% .13 85)}.seen.seen-inne,.seen-key .seen-inne{border-left-style:dashed}
 .seen-tag svg{flex:none;width:18px;height:18px}
 p.seen{padding-left:12px}p.seen .seen-tag{margin:0;font-size:14px}
 form.seen>.seen-tag{margin:0}
@@ -672,14 +674,23 @@ body.laster :is(#v-lan,#v-pamelding,#v-deltakere,#v-turneringer){display:none}
 #ansvar{margin:24px 0}#an-liste .panel{margin-bottom:10px}#an-liste summary h3{min-width:max-content}#an-liste .checklist label{font-weight:500}#an-ny{margin-top:14px}
 #t-rom .chips button.on{background:var(--ink);color:var(--bg)}
 
+.laas{display:flex;gap:16px;margin-top:28px;max-width:720px}.laas svg{flex:none;width:28px;height:28px;color:var(--mut)}.laas h3{margin:0 0 6px}.laas p{margin:0 0 14px}#v-deltakere .laas,#v-turneringer .laas{margin-top:0}
+.sjekk{margin:0 0 18px;display:grid;gap:8px}.sjekk div{display:grid;gap:2px;padding:10px 14px;border-radius:12px;background:var(--soft)}.sjekk dt{color:var(--mut);font-size:13px}.sjekk dd{margin:0;font-weight:700;font-size:18px;overflow-wrap:anywhere}
+.err ul{margin:6px 0;padding-left:1.2em}.err .kontakt{color:var(--ink)}
+#fb-lenker{margin-top:14px}#fo-barn{margin-bottom:24px}#fb-finn,#fb-svar{max-width:720px}#fb-finn{display:grid;gap:14px}#fb-finn>p{margin:0}#fb-finn h3+p{margin:0}#fb-svar:focus{outline:0}
+.fb-topp{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-bottom:14px}.fb-topp h3{margin:0;font-size:24px}
+#fb-svar .stats div{background:var(--soft)}#fb-svar .stats b{font-size:20px;overflow-wrap:anywhere}#fb-svar .stats small{display:block}#fb-svar .stats:empty{display:none}#fb-svar h4{margin:0 0 6px}#fb-ny{margin-top:16px}
+#fo-praktisk #praktisk{margin-top:16px}#mi-praktisk #praktisk{margin-bottom:16px}
+
 /* Redaktøren endrer tekster rett på siden (docs/rediger.js) */
 [data-text]{white-space:pre-line}.how .fylt{font-weight:700}
 body:not(.rediger) .bar-red,body.rediger .bar-se{display:none!important}
 .adm-bar select{width:auto;max-width:240px;min-height:38px;padding:6px 10px;margin:0;font-size:14px}
 body.rediger :is([data-text],[data-rt]:not([data-rt=""])){outline:2px dashed oklch(80% .15 80);outline-offset:1px;border-radius:4px;cursor:pointer}
 body.rediger :is([data-text],[data-rt]:not([data-rt=""])):is(:hover,:focus-visible){background:oklch(80% .15 80/.18);outline-style:solid}
+body.rediger #praktisk::before{content:"Vises bare for påmeldte og foresatte til påmeldte";display:block;width:fit-content;margin:0 0 14px;padding:2px 10px;border-radius:99px;background:oklch(80% .15 80);color:#140d0e;font:700 13px/1.6 Inter,sans-serif}
 /* Det som bare vises av og til, vises her så teksten kan endres */
-body.rediger :is(#reg-form-wrap,#reg-done,#h-steps,#ti-stengt,#ti-form,#ti-takk,#mi-ingen,#mi-finn,#mi-stem,#mi-tur,#st-logg,#r-foresatt).hide{display:block!important}
+body.rediger :is(#reg-form-wrap,#reg-done,#h-steps,#ti-stengt,#ti-form,#ti-takk,#mi-ingen,#mi-finn,#mi-stem,#mi-tur,#st-logg,#r-foresatt,#praktisk,#fb-finn).hide{display:block!important}
 body.rediger :is(#reg-form-wrap,#reg-done,#h-steps,#ti-stengt,#ti-form,#ti-takk,#mi-ingen,#mi-finn,#mi-stem,#mi-tur).hide::before{content:"Vises ikke for deltakerne akkurat nå";display:block;width:fit-content;margin:0 0 14px;padding:2px 10px;border-radius:99px;background:oklch(80% .15 80);color:#140d0e;font:700 13px/1.6 Inter,sans-serif}
 #rt .card{max-width:560px;max-height:100%;overflow:auto}#rt textarea{margin:0;min-height:0}#rt .rt-luft{flex:1}#rt-err:empty,#rt-hint:empty{display:none}
 @media(max-width:600px){.adm-bar{flex-wrap:wrap;justify-content:flex-start}.adm-bar>span{flex:1 1 100%}.adm-bar select{max-width:none;flex:1}#rt-std{flex:1 1 100%}.adm-bar>svg{display:none}}
@@ -695,3 +706,14 @@ body.rediger :is(#reg-form-wrap,#reg-done,#h-steps,#ti-stengt,#ti-form,#ti-takk,
 .delt .gruppe th{padding:14px 4px 6px;text-align:left;font-size:14px}.delt .g-venter th{color:var(--warn)}.delt .g-inne th{color:var(--ok)}
 .venter{color:var(--warn)}
 .til-foresatt{margin:0 0 14px}.til-foresatt h4{margin:0 0 6px}.til-foresatt textarea{margin-bottom:8px;font-size:14px}
+
+/* Meldt på fra denne enheten: betalingen haster de siste tre dagene */
+.haster-betal #n-text{color:var(--warn);font-weight:700}#h-flere{margin:10px 0 0}#h-flere a{color:var(--mut)}
+#mi-start{text-align:center}#mi-start .count-label{margin-top:0}#mi-betal h3{margin-top:0}#mi-betal p:last-child{margin:12px 0 0}
+
+/* «Jeg er påmeldt» følger programmet (lanFase() i mer.js) */
+.viktig{border:1px solid var(--red2);border-left-width:5px;background:color-mix(in oklab,var(--card),var(--red) 14%)}.viktig>h3,.viktig>h4{margin-top:0}.viktig .stats div,#mi-dag .now-next div{background:var(--soft)}.viktig .stats b{font-size:22px;overflow-wrap:anywhere}.viktig .stats small{display:block}.viktig p:last-child{margin-bottom:0}
+#fb-info .viktig{padding:16px;border-radius:14px;margin-bottom:14px}#fb-info .viktig .stats{margin:0}#fb-info .now-next div{background:var(--soft)}
+#mi-dag h3{margin-top:0}#mi-dag .now-next:last-child{margin:0}
+.dagen{gap:0}.dagen li{padding:7px 10px;border-radius:8px}.dagen .forbi{opacity:.55}.dagen .na{background:var(--soft);box-shadow:inset 3px 0 var(--red2);font-weight:700}#mi-prog-i h4{margin:12px 0 4px}
+#mi-pakk-i{columns:3 180px;padding-left:1.2em}#mi-mer-i>*{margin-bottom:14px}#mi-mer-i>:last-child,#mi-mer-i .stats{margin-bottom:0}#mi-takk h3{margin-top:0}

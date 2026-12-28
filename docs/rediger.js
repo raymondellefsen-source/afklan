@@ -2,9 +2,9 @@
 // data-text er faste tekster (lagres under «tekster»). data-rt er regler, og «ev:…» er det som gjelder neste LAN (lagres i «Innstillinger»).
 // Code.gs lar bare redaktøren lagre «tekster», så knappen er bare skjult for andre, ikke det som stopper dem.
 (() => {
-const { S, $, api, erRed, std, tx, FYLL, PACK, apply, render, toast, ask } = window.AFK;
+const { S, $, api, erRed, std, tx, PRAKTISK, FYLL, PACK, apply, render, toast, ask } = window.AFK;
 const KAN = '[data-text],[data-rt]:not([data-rt=""])';
-const SIDER = [["hjem", "Forsiden"], ["lan", "Program og pakkeliste"], ["pamelding", "Påmelding"], ["info", "Regler"], ["foreldre", "For foreldre og nye"], ["min", "Min side"], ["deltakere", "Deltakerliste"], ["turneringer", "Turneringer"], ["hall", "Hall of fame"], ["tilbakemelding", "Hvordan var LANet?"]];
+const SIDER = [["hjem", "Forsiden"], ["lan", "Program og pakkeliste"], ["pamelding", "Påmelding"], ["info", "Regler"], ["foreldre", "Jeg er foresatt"], ["min", "Jeg er påmeldt"], ["deltakere", "Deltakerliste"], ["turneringer", "Turneringer"], ["hall", "Hall of fame"], ["tilbakemelding", "Hvordan var LANet?"]];
 const EV = { pakkeliste: ["Pakkeliste", "Én ting per linje.", 3000, () => PACK.join("\n")], agenda: ["Program", "Skriv dagen på egen linje, og så klokkeslett og hva som skjer: «18:00 Middag».", 3000], info: ["Mer informasjon", "", 500] };
 $("rt-side").innerHTML = SIDER.map(([k, l]) => '<option value="' + k + '">' + l + "</option>").join("");
 
@@ -60,10 +60,11 @@ addEventListener("afk-ut", () => { na = null; });
 /* ---------- Lagring ---------- */
 // Henter det som ligger der først og bytter bare denne ene teksten, så endringer fra en annen enhet ikke forsvinner
 async function lagreTekst(k, v) {
+  const p = PRAKTISK.includes(k), key = p ? "praktisk" : "tekster";
   for (let i = 0; i < 3; i++) {
-    const j = await api("dataGet", { kode: S.kode, key: "tekster" }), alle = { ...j.verdi };
+    const j = await api("dataGet", { kode: S.kode, key }), alle = { ...j.verdi };
     if (v) alle[k] = v; else delete alle[k];
-    if (!(await api("dataSet", { kode: S.kode, key: "tekster", verdi: alle, rev: j.rev })).konflikt) { S.tx = alle; return; }
+    if (!(await api("dataSet", { kode: S.kode, key, verdi: alle, rev: j.rev })).konflikt) { if (p) S.praktisk = { ...S.praktiskStd, ...alle }; else S.tx = alle; return; }
   }
   throw new Error("Noen andre lagret samtidig. Prøv igjen.");
 }

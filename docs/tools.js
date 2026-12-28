@@ -678,7 +678,7 @@ function timeline() {
       const [h, m] = tid.split(/[–-]/)[0].trim().split(":").map(Number), min = h * 60 + m;
       if (min < prev) add = 1; prev = min;
       const at = new Date(d.getTime()); at.setDate(at.getDate() + add); at.setHours(h, m, 0, 0);
-      out.push({ at, tid, txt, dag });
+      out.push({ at, tid, txt, dag, i });
     }
   });
   return out;
@@ -848,7 +848,7 @@ async function tvDraw(now) {
 }
 async function tvPoll() {
   if (TV.henter) return; TV.henter = true; // et tregt svar skal ikke komme etter et nyere
-  try { const j = await api("public"); TV.fail = 0; window.AFK_apply?.(j); } catch { TV.fail++; }
+  try { const j = await window.AFK.hentAapent(); TV.fail = 0; window.AFK_apply?.(j); } catch { TV.fail++; }
   TV.henter = false;
   $("tv-off").classList.toggle("hide", TV.fail < 2);
 }
@@ -871,7 +871,7 @@ document.addEventListener("visibilitychange", holdVaken);
 /* =================== Offentlig visning =================== */
 function renderPublic() {
   const L = S.tur || [];
-  $("tile-tur").classList.toggle("hide", !L.length);
+  $("tile-tur").classList.toggle("hide", !L.length && !(S.harTur && !S.inne)); $("pub-tur").classList.toggle("hide", !S.inne);
   $("pub-tur").innerHTML = L.length ? L.map(t => '<div class="panel"><h3>' + esc(t.navn) + '</h3><p class="muted" style="margin-top:0">' + (t.type === "utslag" ? "Utslag" : "Gruppespill") + "</p>" + tourHtml(t, false) + "</div>").join("") : '<p class="empty">Ingen turneringer ennå.</p>';
 }
 
