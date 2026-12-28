@@ -485,6 +485,9 @@ function visning() {
   $("vis-forside").classList.toggle("hide", forside);
   $("v-hjem").classList.toggle("hide", !(side === "hjem" || inne && admin && forside));
   $("v-hjem").classList.toggle("i-admin", inne && admin);
+  // Bunnen med den generelle kontakten hører til deltakersidene. I admin følger den forsiden, så den ikke står under admindelen.
+  const foot = $("foot"), hjem = $("v-hjem"), main = document.querySelector("main");
+  if (inne && admin) { if (foot.parentNode !== hjem) hjem.append(foot); } else if (foot.previousElementSibling !== main) main.after(foot);
 }
 function view() {
   const v = AFK_RUTE.side() || "hjem";
