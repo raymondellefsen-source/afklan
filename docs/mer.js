@@ -18,7 +18,7 @@ const TIL = new URLSearchParams(location.search).get("test") === "1" ? "afk-test
 const svart = () => { try { return localStorage.getItem(TIL) || ""; } catch { return ""; } };
 
 function renderPublic() {
-  vis("tile-min", harMinSide()); vis("d-min", harMinSide());
+  vis("tile-min", harMinSide()); vis("d-min", harMinSide() && !(+S.ev?.pris > 0 && S.versjon >= 10));
   $("tile-min-t").textContent = [S.avstemning?.spill.length && "Stem på spill", S.turpam?.some(t => t.apen) && "Meld deg på turnering", S.romVis && "Se rommet ditt"].filter(Boolean).join(" · ");
   vis("tile-foreldre", paa() && phase() !== "ingen");
   const h = hallLan(); vis("tile-hall", paa() && h.length);
@@ -75,9 +75,10 @@ function renderMin() {
   if (location.hash !== "#min") return;
   const jeg = D.meg, ingen = phase() === "ingen";
   vis("mi-ingen", ingen); vis("mi-finn", !ingen && !jeg); vis("mi-jeg", !ingen && jeg);
-  const andre = mineMedId();
+  const andre = mineMedId(); vis("mi-venter", !ingen && venter(jeg));
   if (jeg) {
     $("mi-navn").textContent = jeg.navn;
+    $("mi-status").innerHTML = jeg.pameldt == null ? "" : '<span class="pill p-' + (jeg.pameldt ? "apen" : "snart") + '"><span class="dot"></span>' + (jeg.pameldt ? "Påmeldt" : "Venter på betaling") + "</span>";
     vis("mi-bytt", true); $("mi-velg").innerHTML = andre.filter(x => x.id !== jeg.id).map(x => '<button type="button" class="sm" data-hvem="' + esc(x.id) + '">' + esc(x.navn) + "</button>").join("");
     const rom = [["Du sover i", jeg.sov], ["Du vasker", jeg.vask]].filter(x => x[1]);
     vis("mi-rom", rom.length);
@@ -85,15 +86,17 @@ function renderMin() {
   } else vis("mi-rom", false);
   renderStem(ingen, jeg); renderTurpam(ingen, jeg);
 }
+// Fra Code.gs VERSJON 10 sier serveren om betalingen er bekreftet
+const venter = jeg => jeg?.pameldt === false;
 // Et valg som ikke er sendt ennå, skal ikke forsvinne når siden henter nye tall
 let valg = null;
 function renderStem(ingen, jeg) {
   const L = S.avstemning?.spill || []; vis("mi-stem", !ingen && L.length); if (!L.length) return;
   const v = valg || jeg || TOM, topp = Math.max(1, ...L.map(x => x.s));
-  const kryss = (x, k, l) => '<label class="kryss"><input type="checkbox" data-st="' + k + '" value="' + esc(x.id) + '" aria-label="' + esc(l + ": " + x.navn) + '"' + (v[k].includes(x.id) ? " checked" : "") + (jeg ? "" : " disabled") + "></label>";
+  const kryss = (x, k, l) => '<label class="kryss"><input type="checkbox" data-st="' + k + '" value="' + esc(x.id) + '" aria-label="' + esc(l + ": " + x.navn) + '"' + (v[k].includes(x.id) ? " checked" : "") + (jeg && !venter(jeg) ? "" : " disabled") + "></label>";
   $("st-rader").innerHTML = L.slice().sort((a, b) => b.s + b.t - a.s - a.t).map(x => "<tr><td><b>" + esc(x.navn) + '</b><div class="meter"><i style="width:' + x.s / topp * 100 + '%"></i></div><small class="muted">' + x.s + " vil spille · " + x.t + " vil ha turnering</small></td><td>" + kryss(x, "s", "Vil spille") + "</td><td>" + kryss(x, "t", "Vil være med på turnering") + "</td></tr>").join("");
   if (document.activeElement !== $("st-f")) $("st-f").value = v.f || "";
-  vis("st-bunn", jeg); vis("st-logg", !jeg);
+  vis("st-bunn", jeg && !venter(jeg)); vis("st-logg", !jeg);
 }
 const lesValg = () => ({ ...Object.fromEntries(["s", "t"].map(k => [k, [...document.querySelectorAll('[data-st="' + k + '"]:checked')].map(x => x.value)])), f: $("st-f").value.trim() });
 $("mi-stem").addEventListener("input", () => { valg = lesValg(); $("st-msg").textContent = "Husk å lagre stemmene."; });
@@ -109,7 +112,7 @@ function renderTurpam(ingen, jeg) {
   // Den som skriver et lagnavn, skal ikke miste det når tallene oppdateres
   const skriver = $("mi-tur").contains(document.activeElement) && document.activeElement.matches("input") && document.activeElement.value; if (skriver) return;
   $("tp-liste").innerHTML = L.map(t => {
-    const min = jeg?.tur[t.id], lag = t.lag.find(l => l.id === min), kan = jeg && t.apen, k = (g, txt, extra) => '<button type="button" class="sm" data-tp="' + g + '" data-tur="' + esc(t.id) + '"' + (extra || "") + ">" + txt + "</button>";
+    const min = jeg?.tur[t.id], lag = t.lag.find(l => l.id === min), kan = jeg && !venter(jeg) && t.apen, k = (g, txt, extra) => '<button type="button" class="sm" data-tp="' + g + '" data-tur="' + esc(t.id) + '"' + (extra || "") + ">" + txt + "</button>";
     const status = !t.apen ? "Påmeldingen er stengt." : min ? (lag ? "Du er på laget «" + esc(lag.navn) + "»." : t.str > 1 ? "Du står på lista over dem som mangler lag." : "Du er påmeldt.") : "";
     return '<div class="panel"><h3>' + esc(t.navn) + '</h3><p class="muted" style="margin-top:0">' + (t.str > 1 ? "Lag på " + t.str : "Alle spiller for seg selv") + "</p>" + (status ? '<p class="note">' + status + "</p>" : "") +
       (t.lag.length ? '<ul class="todo">' + t.lag.map(l => "<li><span><b>" + esc(l.navn) + "</b><br><small class=\"muted\">" + esc(l.m.join(", ")) + " · " + l.m.length + " av " + t.str + "</small></span>" + (kan && min !== l.id && l.m.length < t.str ? k("bli", "Bli med", ' data-lag="' + esc(l.id) + '"') : "") + "</li>").join("") + "</ul>" : "") +
@@ -129,7 +132,7 @@ $("mi-tur").addEventListener("submit", e => {
   if (!navn) { toast("Skriv navnet på laget først."); return; }
   turMeld({ tur: f.dataset.tur, gjor: "nytt", navn }, f.querySelector("button"));
 });
-function huskMeg(j) { D.meg = j; D.bytt = false; valg = null; const l = lesMine(), x = l.find(x => x.id === j.id) || mine().find(x => !x.id && window.AFK.kort(x.navn) === j.navn); if (x) lagreMine(l.map(y => y.navn === x.navn && y.lan === x.lan ? { ...y, id: j.id } : y)); else lagreMine([...l, { navn: j.navn, id: j.id, lan: S.ev.navn, fra: S.ev.fra, betalt: true }]); }
+function huskMeg(j) { D.meg = j; D.bytt = false; valg = null; const l = lesMine(), x = l.find(x => x.id === j.id) || mine().find(x => !x.id && window.AFK.kort(x.navn) === j.navn); if (x) lagreMine(l.map(y => y.navn === x.navn && y.lan === x.lan ? { ...y, id: j.id } : y)); else lagreMine([...l, { navn: j.navn, id: j.id, lan: S.ev.navn, fra: S.ev.fra, ...(j.pameldt == null ? { betalt: true } : { pameldt: j.pameldt }) }]); }
 $("mi-finn").addEventListener("submit", async e => {
   e.preventDefault(); $("mi-err").textContent = ""; $("mi-knapp").disabled = true;
   try { huskMeg(await api("finnMeg", { navn: $("mi-fornavn").value.trim(), tlf: $("mi-tlf").value.trim() })); $("mi-finn").reset(); renderMin(); }
@@ -139,7 +142,7 @@ $("mi-finn").addEventListener("submit", async e => {
 $("mi-bytt").addEventListener("click", () => { D.meg = null; D.bytt = true; valg = null; renderMin(); $("mi-fornavn").focus(); });
 $("mi-velg").addEventListener("click", e => { const id = e.target.dataset.hvem; if (id) { valg = null; hentMeg(id); } });
 async function hentMeg(id) {
-  try { D.meg = await api("meg", { id }); }
+  try { D.meg = await api("meg", { id }); if (D.meg.pameldt != null) lagreMine(lesMine().map(x => x.id === id ? { ...x, pameldt: D.meg.pameldt } : x)); }
   catch (err) { D.meg = null; if (/Fant ikke/.test(err.message)) lagreMine(lesMine().filter(x => x.id !== id)); else toast(err.message); }
   renderMin();
 }
@@ -172,7 +175,7 @@ V.etter = TP.etter = () => window.AFK.loadPublic().then(renderTP);
 function renderV() {
   if (!V.d) return;
   $("av-apen").checked = V.d.apen;
-  const levende = new Set(S.adm.deltakere.map(p => p.id)), st = Object.entries(stemmer).filter(([id]) => levende.has(id)).map(x => x[1]), n = (k, id) => st.filter(x => x[k]?.includes(id)).length;
+  const levende = new Set(S.adm.deltakere.filter(window.AFK.erPameldt).map(p => p.id)), st = Object.entries(stemmer).filter(([id]) => levende.has(id)).map(x => x[1]), n = (k, id) => st.filter(x => x[k]?.includes(id)).length;
   $("f-stem-t").textContent = (V.d.apen ? "Åpen" : "Stengt") + " · " + st.length + " har stemt";
   $("av-liste").innerHTML = V.d.spill.map(x => ({ ...x, s: n("s", x.id), t: n("t", x.id) })).sort((a, b) => b.s + b.t - a.s - a.t).map(x => "<li><span><b>" + esc(x.navn) + '</b><br><small class="muted">' + x.s + " vil spille · " + x.t + ' vil ha turnering</small></span><button type="button" class="sm" data-av="' + esc(x.id) + '">Fjern</button></li>').join("") || '<li class="muted">Ingen spill ennå.</li>';
   const har = new Set(V.d.spill.map(x => x.navn.toLowerCase())), f = [...new Set(st.map(x => x.f).filter(x => x && !har.has(x.toLowerCase())))];
@@ -230,14 +233,14 @@ const R = lagre("romliste", "t-rom", () => ({ vis: false, ekstra: [], sov: nyeRo
   d => ({ vis: !!d.vis, ekstra: Array.isArray(d.ekstra) ? d.ekstra : [], ...Object.fromEntries(["sov", "vask"].map(k => [k, { rom: Array.isArray(d[k]?.rom) ? d[k].rom : [], hvem: obj(d[k]?.hvem) }])) }), () => renderR());
 R.etter = () => window.AFK.loadPublic();
 let liste = "sov";
-const folk = () => [...S.adm.deltakere.map(p => ({ id: p.id, navn: p.navn, u18: p.alder === "Under 18" })), ...R.d.ekstra.map(x => ({ ...x, u18: false }))].sort((a, b) => a.navn.localeCompare(b.navn, "no"));
+const folk = () => [...S.adm.deltakere.map(p => ({ id: p.id, navn: p.navn, u18: p.alder === "Under 18", venter: !window.AFK.erPameldt(p) })), ...R.d.ekstra.map(x => ({ ...x, u18: false }))].sort((a, b) => a.navn.localeCompare(b.navn, "no"));
 function renderR() {
   if (!R.d) return;
   const L = R.d[liste], F = folk(), i = id => F.filter(p => L.hvem[p.id] === id), uten = F.filter(p => !L.rom.some(r => r.id === L.hvem[p.id]));
   $("ro-vis").checked = R.d.vis;
   document.querySelectorAll("[data-ro]").forEach(b => { b.classList.toggle("on", b.dataset.ro === liste); b.setAttribute("aria-pressed", b.dataset.ro === liste); });
   $("ro-status").textContent = F.length ? uten.length ? uten.length + " av " + F.length + " mangler plass på lista." : "Alle " + F.length + " er fordelt." : "Ingen er påmeldt ennå.";
-  $("ro-folk").innerHTML = F.map(p => "<li><span>" + esc(p.navn) + (p.u18 ? ' <small class="muted">under 18</small>' : "") + '</span><select data-rop="' + esc(p.id) + '" aria-label="' + esc(RT[liste] + ": " + p.navn) + '"><option value="">Velg rom</option>' + L.rom.map(r => '<option value="' + esc(r.id) + '"' + (L.hvem[p.id] === r.id ? " selected" : "") + ">" + esc(r.navn) + "</option>").join("") + "</select></li>").join("");
+  $("ro-folk").innerHTML = F.map(p => "<li><span>" + esc(p.navn) + (p.u18 ? ' <small class="muted">under 18</small>' : "") + (p.venter ? ' <small class="venter">venter på betaling</small>' : "") + '</span><select data-rop="' + esc(p.id) + '" aria-label="' + esc(RT[liste] + ": " + p.navn) + '"><option value="">Velg rom</option>' + L.rom.map(r => '<option value="' + esc(r.id) + '"' + (L.hvem[p.id] === r.id ? " selected" : "") + ">" + esc(r.navn) + "</option>").join("") + "</select></li>").join("");
   $("ro-rom").innerHTML = L.rom.map(r => { const p = i(r.id); return '<div class="p-row"><div class="p-top"><b>' + esc(r.navn) + '</b><span class="muted small">' + p.length + " stk" + (p.length ? ", " + p.filter(x => x.u18).length + " under 18" : "") + '</span></div><p class="small">' + (esc(p.map(x => x.navn).join(", ")) || '<span class="muted">Ingen ennå</span>') + '</p><label>Ansvarlig for rommet<input data-roa="' + esc(r.id) + '" maxlength="80" value="' + esc(r.ansv || "") + '" autocomplete="off"></label></div>'; }).join("");
   if (document.activeElement !== $("ro-navn")) $("ro-navn").value = L.rom.map(r => r.navn).join("\n");
   if (document.activeElement !== $("ro-ekstra")) $("ro-ekstra").value = R.d.ekstra.map(x => x.navn).join("\n");

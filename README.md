@@ -33,6 +33,15 @@ Når noen er logget inn, vises forsiden øverst på adminsiden, og deltakersiden
 
 Feil koder telles (`sjekkKode` i `Code.gs`). Nettlesere som har vært logget inn før, har en tilfeldig ID (`afk-enhet`) og sin egen teller, så ingen kan stenge LAN-Masters ute ved å gjette. «Logg ut» laster siden på nytt, så ingen opplysninger blir liggende.
 
+## Påmeldt først når det er betalt
+Et sendt skjema gir «Venter på betaling». Deltakeren er påmeldt når en admin krysser av «Betalt» (`erPameldt()` i `Code.gs` og `docs/app.js`). Er prisen 0, er alle påmeldt med en gang.
+- Det åpne svaret har bare de påmeldte i `deltakere` og `antall`. `fullt` regner med dem som venter, så de holder av plassen.
+- Ingen slettes av seg selv når fristen går ut.
+- «Jeg har betalt» lagres bare i nettleseren og endrer ingenting i arket. Siden spør `meg` om betalingen er bekreftet (`sjekkMine()`).
+- Stemming og turneringspåmelding krever at man er påmeldt.
+- Meldingen til foresatte (`foresattMelding()`) kopieres av admin. Ingenting sendes automatisk.
+- Dette krever `VERSJON` 10. Med eldre kode viser den åpne listen alle, og admin får beskjed om det under Deltakere.
+
 ## Data
 Regnearket har disse fanene:
 - **Deltakere** – én rad per påmelding. Møtt, betalt og vask kan krysses av her eller på admin-siden.

@@ -465,8 +465,8 @@ function renderTur() {
 }
 
 $("tu-fill").addEventListener("click", () => {
-  const n = forkort((S.adm?.deltakere || []).filter(p => p.betalt).map(p => p.navn));
-  $("tu-names").value = n.join("\n"); if (!n.length) toast("Ingen betalte deltakere ennå.");
+  const n = forkort((S.adm?.deltakere || []).filter(window.AFK.erPameldt).map(p => p.navn));
+  $("tu-names").value = n.join("\n"); if (!n.length) toast("Ingen påmeldte ennå.");
 });
 $("tu-new").addEventListener("submit", e => {
   e.preventDefault();
@@ -574,7 +574,7 @@ const savePrem = premLager.save;
 const people = () => (S.adm?.deltakere || []);
 function candidates() {
   const k = $("w-kilde").value;
-  let n = k === "egen" ? $("w-egen").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean) : people().filter(p => k === "alle" || (k === "mott" ? p.mott : p.betalt)).map(p => p.navn);
+  let n = k === "egen" ? $("w-egen").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean) : people().filter(p => k === "alle" || (k === "mott" ? p.mott : window.AFK.erPameldt(p))).map(p => p.navn);
   n = [...new Set(n)];
   if ($("w-uten").checked) { const won = new Set(P.d.liste.map(p => p.vinner).filter(Boolean)), kn = korteNavn(), er = (w, x) => w === x || kn.get(x) === w;
     n = n.filter(x => ![...won].some(w => n.some(y => er(w, y)) ? er(w, x) : passerKort(w, x)));

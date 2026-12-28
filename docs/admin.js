@@ -152,6 +152,8 @@ $("utsett").addEventListener("click", e => {
   $("s-agenda").value = l.join("\n"); check(); renderDeler(); toast(ut.length + " punkter er flyttet. Husk å lagre.");
 });
 
+const pa = window.AFK.erPameldt;
+
 /* ---------- Pengeoversikt ---------- */
 const PENGER = ["mat", "premier", "annet"];
 let penger = null;
@@ -163,7 +165,7 @@ function renderPenger() {
   const P = S.adm?.deltakere || [], b = P.filter(p => p.betalt).length, u = P.length - b, pris = +S.ev.pris || 0;
   const ut = PENGER.map(k => [{ mat: "Mat", premier: "Premier", annet: "Annet" }[k], -Math.max(0, +$("g-" + k).value || 0)]);
   const rest = b * pris + ut.reduce((n, x) => n + x[1], 0);
-  $("g-table").innerHTML = [["Betalt: " + b + " × " + kr(pris), kr(b * pris)], ["Ikke betalt ennå: " + u, u ? "(" + kr(u * pris) + ")" : ""], ...ut.map(([l, n]) => [l, kr(n)])]
+  $("g-table").innerHTML = [["Betalt: " + b + " × " + kr(pris), kr(b * pris)], ["Venter på betaling: " + u, u ? "(" + kr(u * pris) + ")" : ""], ...ut.map(([l, n]) => [l, kr(n)])]
     .map(([l, n]) => "<tr><td>" + l + "</td><td>" + n + "</td></tr>").join("") + '<tr class="sum"><td>Igjen</td><td>' + kr(rest) + "</td></tr>";
 }
 
@@ -209,7 +211,7 @@ $("cl-std").addEventListener("click", () => { $("cl-text").value = SJEKK.join("\
 // Det som bør gjøres nå, regnet ut fra datoene og det som mangler
 function renderHusk() {
   const e = S.ev, P = S.adm.deltakere, ph = phase(), l = [], dager = d => Math.round((new Date(d + "T12:00") - new Date(today() + "T12:00")) / 864e5);
-  const om = n => n <= 0 ? "i dag" : n === 1 ? "i morgen" : "om " + n + " dager", add = (t, tab) => l.push([t, tab]), ubet = P.filter(p => !p.betalt).length;
+  const om = n => n <= 0 ? "i dag" : n === 1 ? "i morgen" : "om " + n + " dager", add = (t, tab) => l.push([t, tab]), ubet = P.filter(p => !pa(p)).length;
   if (ph === "ingen") {
     if (P.length) add("LANet er over. Avslutt det når alle har betalt og vasket.", "slutt");
     else add("Neste LAN har ingen dato. Legg den inn, eller velg et LAN dere har planlagt.", S.lan.some(x => x.status === "kommende") ? "lan" : "neste");
@@ -228,7 +230,7 @@ function renderHusk() {
     }
     const an = window.AFK_N?.mangler() || 0;
     if (an && ph === "kommer" && n <= 30) add(an + (an === 1 ? " ansvarsområde" : " ansvarsområder") + " mangler navn.", "");
-    if (ubet && (ph === "pagar" || f !== null && f <= 0)) add(ubet + " har ikke betalt.", "del");
+    if (ubet) add(ubet + " venter på betaling. " + (ph === "pagar" || f !== null && f < 0 ? "Fristen er ute, så ta kontakt med " + (ubet === 1 ? "deltakeren." : "dem.") : "Sjekk Vipps-kassa, og kryss av «Betalt»."), "del");
   }
   const mangler = P.filter(p => p.alder === "Under 18" && !(p.fnavn && p.ftlf)).length;
   if (mangler && ph !== "ingen") add(mangler + " under 18 mangler navn eller mobil til foresatt.", "del");
@@ -238,11 +240,11 @@ $("husk-list").addEventListener("click", e => { if (e.target.dataset.go) go(e.ta
 
 function renderPrep() {
   renderHusk();
-  const P = S.adm.deltakere, u = P.filter(p => p.alder === "Under 18").length;
-  $("prep-stats").innerHTML = [["Påmeldt", P.length], ["Betalt", P.filter(p => p.betalt).length], ["Under 18", u], ["18+", P.length - u]].map(([l, n]) => "<div><b>" + n + "</b><small>" + l + "</small></div>").join("");
+  const alle = S.adm.deltakere, P = alle.filter(pa), v = alle.length - P.length, u = P.filter(p => p.alder === "Under 18").length;
+  $("prep-stats").innerHTML = [["Påmeldt", P.length], ["Venter på betaling", v], ["Under 18", u], ["18+", P.length - u]].map(([l, n]) => "<div><b>" + n + "</b><small>" + l + "</small></div>").join("");
   const m = new Map();
-  for (const p of P) if (p.info) { const k = p.info.toLowerCase(); m.set(k, { t: p.info, n: (m.get(k)?.n || 0) + 1 }); }
-  $("shop").value = S.ev.navn + ": " + P.length + " påmeldt (" + u + " under 18, " + (P.length - u) + " over 18).\n" +
+  for (const p of alle) if (p.info) { const k = p.info.toLowerCase(); m.set(k, { t: p.info, n: (m.get(k)?.n || 0) + 1 }); }
+  $("shop").value = S.ev.navn + ": " + P.length + " påmeldt (" + u + " under 18, " + (P.length - u) + " over 18).\n" + (v ? v + " til venter på betaling. Allergiene deres er med under.\n" : "") +
     (m.size ? "Allergier og annet:\n" + [...m.values()].map(x => "- " + x.t + (x.n > 1 ? " (" + x.n + ")" : "")).join("\n") : "Ingen har skrevet noe om allergier.");
 }
 $("copy-shop").addEventListener("click", () => copy($("shop").value, "Kopiert"));
@@ -250,13 +252,13 @@ $("copy-shop").addEventListener("click", () => copy($("shop").value, "Kopiert"))
 /* ---------- Avslutt LANet ---------- */
 function renderSlutt() {
   const P = S.adm.deltakere;
-  $("slutt-stats").innerHTML = [["Påmeldt", P.length], ["Har møtt", P.filter(p => p.mott).length], ["Ikke betalt", P.filter(p => !p.betalt).length], ["Vask ikke godkjent", P.filter(p => !p.vask).length]].map(([l, n]) => "<div><b>" + n + "</b><small>" + l + "</small></div>").join("");
+  $("slutt-stats").innerHTML = [["Påmeldt", P.filter(pa).length], ["Har møtt", P.filter(p => p.mott).length], ["Venter på betaling", P.filter(p => !pa(p)).length], ["Vask ikke godkjent", P.filter(p => !p.vask).length]].map(([l, n]) => "<div><b>" + n + "</b><small>" + l + "</small></div>").join("");
 }
 $("avslutt").addEventListener("click", async e => {
-  const b = e.currentTarget, P = S.adm.deltakere, ubet = P.filter(p => !p.betalt).length;
+  const b = e.currentTarget, P = S.adm.deltakere, ubet = P.filter(p => !pa(p)).length;
   if (!S.ev.fra && !P.length) { $("avslutt-msg").textContent = "Det er ikke noe LAN å avslutte. Det kan være avsluttet allerede."; return; }
   const tidlig = S.ev.til && today() < S.ev.til ? "LANet er ikke over ennå. " : "";
-  if (!await ask("Avslutte " + S.ev.navn + "?", tidlig + (ubet ? ubet + " har ikke betalt. " : "") + "Det tas en sikkerhetskopi først. Så flyttes deltakerne til arkivet uten telefonnumre, foresatte og allergier, og påmeldingen stenges.")) return;
+  if (!await ask("Avslutte " + S.ev.navn + "?", tidlig + (ubet ? ubet + " venter fortsatt på betaling. " : "") + "Det tas en sikkerhetskopi først. Så flyttes deltakerne til arkivet uten telefonnumre, foresatte og allergier, og påmeldingen stenges.")) return;
   let vinnere;
   try { vinnere = await window.AFK_N.vinnere(); } catch (err) { $("avslutt-msg").textContent = err.message; return; }
   b.disabled = true; $("avslutt-msg").textContent = "Avslutter …";
@@ -293,7 +295,7 @@ function renderErf() {
   for (const k of Object.keys(G)) if (k.startsWith("erf-")) { if (changed(G[k])) return; delete G[k]; }
   $("erf-list").innerHTML = L.length ? L.map((l, i) => {
     const x = erf[l.id] || {}, f = x.fakta, li = (t, a) => a && a.length ? "<h4>" + t + "</h4><ul class=mini>" + a.map(v => "<li>" + esc(v) + "</li>").join("") + "</ul>" : "";
-    const d = f ? [["Ansvarlig", f.ansvarlige], ["Påmeldt", f.pameldt], ["Har møtt", f.mott], ["Betalt", f.betalt], ["Under 18", f.u18], ["Pris", kr(f.pris)], ["Påmeldingsfrist", fd(f.frist)], ["Mat", f.mat && kr(f.mat)], ["Premier", f.premieutgift && kr(f.premieutgift)], ["Annet", f.annet && kr(f.annet)]] : [["Sted", l.sted], ["Deltakere", l.deltakere]];
+    const d = f ? [["Ansvarlig", f.ansvarlige], ["Påmeldt", f.pameldt], ["Har møtt", f.mott], ["Betalt", f.betalt], ["Betalte ikke", f.venter || ""], ["Under 18", f.u18], ["Pris", kr(f.pris)], ["Påmeldingsfrist", fd(f.frist)], ["Mat", f.mat && kr(f.mat)], ["Premier", f.premieutgift && kr(f.premieutgift)], ["Annet", f.annet && kr(f.annet)]] : [["Sted", l.sted], ["Deltakere", l.deltakere]];
     return '<details class="panel lesson" data-id="' + esc(l.id) + '"' + ((open ? open === l.id : !i) ? " open" : "") + "><summary><b>" + esc(l.navn) + '</b><span class="muted">' + esc(span(l.fra, l.til, l.periode)) + (l.deltakere ? " · " + esc(l.deltakere) + " deltakere" : "") + (x.bra || x.endre ? " · Har notater" : "") + "</span></summary>" +
       '<form id="ef-' + i + '">' + NOTAT.map(([k, t]) => "<label>" + t + '<textarea rows="4" maxlength="1500" id="e-' + k + "-" + i + '"></textarea></label>').join("") + '<div class="actions"><button type="submit" class="red">Lagre notater</button></div></form>' +
       "<h4>Slik var LANet</h4><dl>" + d.filter(v => v[1] || v[1] === 0).map(v => "<dt>" + v[0] + "</dt><dd>" + esc(v[1]) + "</dd>").join("") + "</dl>" +
@@ -328,7 +330,7 @@ const siteUrl = () => AFK_RUTE.url();
 const UT = {
   liste() {
     const P = S.adm.deltakere.slice().sort((a, b) => a.navn.localeCompare(b.navn, "no")), r = v => '<td class="box-cell"><i>' + (v ? "✓" : "") + "</i></td>";
-    printHtml("<h1>" + esc(S.ev.navn) + "</h1><p>" + esc(range()) + " · " + P.length + " påmeldte</p><table><thead><tr><th>Navn</th><th>Alder</th><th>Mobil</th><th>Utstyr</th><th>Møtt</th><th>Betalt</th><th>Vasket</th></tr></thead><tbody>" +
+    printHtml("<h1>" + esc(S.ev.navn) + "</h1><p>" + esc(range()) + " · " + P.filter(pa).length + " påmeldte" + (P.every(pa) ? "" : ", " + P.filter(p => !pa(p)).length + " venter på betaling") + "</p><table><thead><tr><th>Navn</th><th>Alder</th><th>Mobil</th><th>Utstyr</th><th>Møtt</th><th>Betalt</th><th>Vasket</th></tr></thead><tbody>" +
       P.map(p => "<tr><td>" + esc(p.navn) + "</td><td>" + esc(p.alder) + "</td><td>" + esc(p.tlf) + "</td><td>" + esc(p.utstyr) + "</td>" + r(p.mott) + r(p.betalt) + r(p.vask) + "</tr>").join("") + "</tbody></table>");
   },
   foresatte() {
@@ -338,7 +340,7 @@ const UT = {
   },
   papir() {
     const n = Math.min(30, Math.max(1, +$("papir-n").value || 1)), rad = t => "<p class=felt><span>" + t + "</span></p>";
-    printHtml(('<section class="papir"><h1>Påmelding til ' + esc(S.ev.navn) + "</h1><p>" + esc(range()) + " · " + esc(S.ev.sted) + " · " + esc(S.ev.pris) + " kr, betales med Vipps</p>" +
+    printHtml(('<section class="papir"><h1>Påmelding til ' + esc(S.ev.navn) + "</h1><p>" + esc(range()) + " · " + esc(S.ev.sted) + " · " + esc(S.ev.pris) + " kr, betales med Vipps. Deltakeren er påmeldt når betalingen er bekreftet.</p>" +
       rad("Fullt navn") + rad("Mobil") + "<p>☐ Under 18 &nbsp;&nbsp; ☐ 18+ &nbsp;&nbsp;&nbsp;&nbsp; ☐ PC &nbsp;&nbsp; ☐ Konsoll</p>" + rad("Allergier eller annet") +
       "<h2>Regler</h2><ol>" + rules().map(r => "<li>" + esc(r) + "</li>").join("") + "</ol><p>☐ Jeg har lest og godtar reglene, og er med på vasken søndag.</p>" +
       "<h2>Under 18: fylles ut av en foresatt</h2>" + rad("Navn på foresatt") + rad("Mobil til foresatt") + rad("Dato og underskrift") + "</section>").repeat(n));
@@ -474,9 +476,9 @@ window.AFK_A = {
     $("admin-link").value = AFK_RUTE.url("admin"); visKode();
     fill("texts", TXK.map(k => S.tx[k] || ""));
     $("s-vipps").readOnly = !erRed();
-    $("vipps-hint").textContent = (erRed() ? "" : "Bare redaktøren kan endre lenken. ") + "Vises etter påmeldingen. Når noen har betalt, krysser du av «Betalt» under Deltakere.";
+    $("vipps-hint").textContent = (erRed() ? "" : "Bare redaktøren kan endre lenken. ") + "Vises etter påmeldingen. Deltakeren er påmeldt når du krysser av «Betalt» under Deltakere.";
     $("utsett").classList.toggle("hide", !senere().ut.length);
-    const fm = "Hei! Ungdommen din vil være med på " + e.navn + " (" + range() + ", " + e.sted + "), men er ikke påmeldt. For dem under 18 må en foresatt fylle ut påmeldingen og godta reglene: " + siteUrl() + "#pamelding\n\nDet koster " + e.pris + " kr, som betales med Vipps etter påmeldingen. Ta kontakt hvis du lurer på noe.";
+    const fm = "Hei! Ungdommen din vil være med på " + e.navn + " (" + range() + ", " + e.sted + "), men er ikke påmeldt. For dem under 18 må en foresatt fylle ut påmeldingen og godta reglene: " + siteUrl() + "#pamelding\n\nDet koster " + e.pris + " kr, som betales med Vipps etter at skjemaet er sendt. Ungdommen er påmeldt når vi har bekreftet betalingen. Ta kontakt hvis du lurer på noe.";
     if (!$("fo-msg").value || $("fo-msg").value === $("fo-msg").dataset.std) $("fo-msg").value = fm; $("fo-msg").dataset.std = fm;
     renderPlaner();
     const old = S.versjon < SERVER;

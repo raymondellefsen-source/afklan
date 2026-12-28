@@ -689,3 +689,9 @@ body.rediger :is(#reg-form-wrap,#reg-done,#h-steps,#ti-stengt,#ti-form,#ti-takk,
 /* Smal PC: redaktøren har én knapp mer øverst, så forklaringen til testsiden vises ikke. Ellers skyves menyen nedover */
 @media(min-width:1100px) and (max-width:1199px){body.redaktor .til-test>span:first-child{font-size:0}}
 @media(max-width:600px){.admin-top>.actions{gap:8px}.admin-top>.actions .sm{padding-inline:12px}}
+
+/* Venter på betaling og påmeldt */
+.betal>div+div{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}.betal .pill{margin-bottom:10px}.betal>div:last-child>p:last-child{margin:0}
+.delt .gruppe th{padding:14px 4px 6px;text-align:left;font-size:14px}.delt .g-venter th{color:var(--warn)}.delt .g-inne th{color:var(--ok)}
+.venter{color:var(--warn)}
+.til-foresatt{margin:0 0 14px}.til-foresatt h4{margin:0 0 6px}.til-foresatt textarea{margin-bottom:8px;font-size:14px}
