@@ -393,12 +393,11 @@ footer b{color:var(--ink);font-weight:600}
 .tg:not(.card){margin-top:14px}.tg.card .btn{margin-top:4px}
 .kontakt{display:flex;flex-wrap:wrap;gap:0 18px}footer .kontakt{justify-content:center}
 .kontakt>*{padding:8px 0;overflow-wrap:anywhere}
-.ktlf summary{display:inline-flex;align-items:center;gap:8px;cursor:pointer;list-style:none;text-decoration:underline;text-underline-offset:3px}.ktlf summary::-webkit-details-marker{display:none}
-.ktlf summary::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}.ktlf[open] summary::after{transform:translateY(2px) rotate(225deg)}
-.ktlf[open]{flex-basis:100%}.k-valg{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}.k-tg svg,.k-ring svg{width:20px;height:20px;flex:none;fill:currentColor}.k-valg{gap:8px}.k-tg,.k-ring{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}.k-valg .btn{padding-inline:13px;font-size:15px;width:auto}#h-card .k-valg .btn{padding-inline:11px}
-#h-card .k-valg,#reg-closed .k-valg,footer .k-valg{justify-content:center}
-/* Numrene til deltakere og foresatte i admin */
-td .ktlf summary,#foresatte .ktlf summary{min-height:36px}td.bred .k-valg{flex-direction:column;align-items:stretch;margin:4px 0 8px}#v-admin .k-valg .btn{min-height:44px;padding:8px 14px;font-size:14px}#foresatte .ktlf{display:block}.mer dl div:has(.ktlf[open]){grid-column:1/-1}
+/* Telefonnummer som åpner vinduet «Ring» eller «Skriv på Telegram» */
+button.ktlf{display:inline;width:auto;min-height:0;padding:8px 0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+#v-admin .ktlf{padding-block:4px}
+#kv{width:min(340px,calc(100vw - 32px));margin:auto;color:var(--ink);text-align:center}#kv::backdrop{background:rgb(0 0 0/.6)}#kv h3{margin:0}#kv p{margin:4px 0 18px;font-size:18px}
+#kv svg{width:22px;height:22px;flex:none;fill:currentColor}#kv .btn{margin-bottom:10px}#kv-lukk{background:none;border-color:transparent;color:var(--mut)}
 .foot-end{font-size:13px;margin-top:4px}
 @media(min-width:760px){
   .page{padding-block:24px 8px;gap:16px}
