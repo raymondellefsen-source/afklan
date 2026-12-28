@@ -706,3 +706,7 @@ body.rediger :is(#reg-form-wrap,#reg-done,#h-steps,#ti-stengt,#ti-form,#ti-takk,
 .delt .gruppe th{padding:14px 4px 6px;text-align:left;font-size:14px}.delt .g-venter th{color:var(--warn)}.delt .g-inne th{color:var(--ok)}
 .venter{color:var(--warn)}
 .til-foresatt{margin:0 0 14px}.til-foresatt h4{margin:0 0 6px}.til-foresatt textarea{margin-bottom:8px;font-size:14px}
+
+/* Meldt på fra denne enheten: betalingen haster de siste tre dagene */
+.haster-betal #n-text{color:var(--warn);font-weight:700}#h-flere{margin:10px 0 0}#h-flere a{color:var(--mut)}
+#mi-start{text-align:center}#mi-start .count-label{margin-top:0}#mi-betal h3{margin-top:0}#mi-betal p:last-child{margin:12px 0 0}

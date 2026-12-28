@@ -14,14 +14,15 @@ const vis = (id, ja) => $(id).classList.toggle("hide", !ja);
 const D = { barn: null, meg: null, bytt: false, ferdig: "" };
 const mineMedId = () => mine().filter(x => x.id);
 const harValg = () => paa() && phase() !== "ingen" && (S.avstemning?.spill.length || S.turpam?.length || S.romVis);
-// Fra Code.gs VERSJON 11 finner de påmeldte oppmøte, mat, soving og henting på «Min side», og foresatte har «Se ditt barn»
+// Fra Code.gs VERSJON 11 finner de påmeldte oppmøte, mat, soving og henting under «Jeg er påmeldt», og foresatte har «Se ditt barn»
 const harBarn = () => S.versjon >= 11 && phase() !== "ingen", harMinSide = () => harValg() || harBarn();
 const TIL = new URLSearchParams(location.search).get("test") === "1" ? "afk-test-svart" : "afk-svart";
 const svart = () => { try { return localStorage.getItem(TIL) || ""; } catch { return ""; } };
 
 function renderPublic() {
   vis("tile-min", harMinSide()); vis("d-min", harValg() && !(+S.ev?.pris > 0 && S.versjon >= 10));
-  $("tile-min-t").textContent = [S.avstemning?.spill.length && "Stem på spill", S.turpam?.some(t => t.apen) && "Meld deg på turnering", S.romVis && "Se rommet ditt", harBarn() && "Oppmøte, mat og soving"].filter(Boolean).join(" · ");
+  const gjor = [S.avstemning?.spill.length && "Stem på spill", S.turpam?.some(t => t.apen) && "Meld deg på turnering"].filter(Boolean).join(" · ") || (harBarn() ? S.romVis ? "Program og rom" : "Program og det praktiske" : "Se rommet ditt");
+  $("tile-min-t").textContent = gjor + (S.inne && S.versjon >= 11 ? "" : ". Også hvis du venter på betaling");
   vis("tile-foreldre", paa() && phase() !== "ingen");
   const h = hallLan(); vis("tile-hall", paa() && h.length);
   vis("tile-tilbake", paa() && S.tilbake && svart() !== S.tilbake.navn);
@@ -116,7 +117,8 @@ function renderMin() {
   if (location.hash !== "#min") return;
   const jeg = D.meg, ingen = phase() === "ingen";
   vis("mi-ingen", ingen); vis("mi-finn", !ingen && !jeg); vis("mi-jeg", !ingen && jeg);
-  const andre = mineMedId(); vis("mi-venter", !ingen && venter(jeg));
+  const andre = mineMedId(); vis("mi-venter", !ingen && venter(jeg)); vis("mi-betal", !ingen && venter(jeg)); vis("mi-start", jeg?.pameldt && phase() === "kommer");
+  if (venter(jeg)) $("mi-betal").innerHTML = "<h3>Betalingen mangler</h3><p>Betal " + esc(S.ev.pris) + " kr, og skriv navnet ditt i meldingen. " + esc(window.AFK.fristTekst()) + "</p>" + (/^https:/i.test(S.ev.vipps || "") ? '<a class="btn vipps" data-vipps href="' + esc(S.ev.vipps) + '" target="_blank" rel="noopener">Betal med Vipps</a>' : "") + '<p class="muted small">Har du nettopp betalt, trenger du ikke gjøre noe mer. Vi bekrefter når vi har sett betalingen.</p>';
   if (jeg) {
     $("mi-navn").textContent = jeg.navn;
     $("mi-status").innerHTML = jeg.pameldt == null ? "" : '<span class="pill p-' + (jeg.pameldt ? "apen" : "snart") + '"><span class="dot"></span>' + (jeg.pameldt ? "Påmeldt" : "Venter på betaling") + "</span>";

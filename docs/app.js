@@ -96,7 +96,7 @@ function lesTest() {
   } catch {}
 }
 function lagreTest() { try { localStorage.setItem(TESTLAGER, JSON.stringify({ ev: demoEv, data: demoData, kode: demoKode, lan: demoLan, P: demoP, kopier: demoKopier })); } catch {} }
-// Det samme som «Min side», Hall of fame og tilbakemelding i Code.gs, for testsiden og demomodus
+// Det samme som «Jeg er påmeldt», Hall of fame og tilbakemelding i Code.gs, for testsiden og demomodus
 Object.assign(demoData, {
   avstemning: { apen: true, spill: ["CS 2", "Minecraft", "Rocket League", "Fortnite", "Battlefield 2", "Brawlhalla"].map((navn, i) => ({ id: "g" + i, navn })) },
   stemmer: { d0: { s: ["g0", "g1"], t: ["g0"], f: "" }, d1: { s: ["g1", "g2"], t: ["g2"], f: "Lethal Company" }, d2: { s: ["g0", "g4"], t: ["g0", "g2"], f: "" }, d3: { s: ["g3", "g0"], t: [], f: "" } },
@@ -291,7 +291,7 @@ const TEKSTER = [
   ["ingen", "Under overskriften når neste LAN ikke har dato", "Neste LAN har ikke fått dato ennå. Følg med her på siden."],
   ["pagar", "Under overskriften mens LANet pågår", "Velkommen! Her finner du program og turneringer."],
   ...[["stegt", "Overskrift over de tre stegene"], ["steg1t", "Steg 1, overskrift"], ["steg1", "Steg 1"], ["steg2t", "Steg 2, overskrift"], ["steg2", "Steg 2"], ["steg3t", "Steg 3, overskrift"], ["steg3", "Steg 3"], ["hvem", "Hvem kan bli med? (tomt felt: siden regner ut fødselsåret for neste LAN)"], ["vask", "Vask søndag"],
-    ["foNy", "For foreldre og nye: hva er LAN?"], ["foStart", "For foreldre og nye: oppmøte"], ["foSov", "For foreldre og nye: soving"], ["foMat", "For foreldre og nye: mat"], ["foSlutt", "For foreldre og nye: vask og henting"]]
+    ["foNy", "Jeg er foresatt: hva er LAN?"], ["foStart", "Jeg er foresatt: oppmøte"], ["foSov", "Jeg er foresatt: soving"], ["foMat", "Jeg er foresatt: mat"], ["foSlutt", "Jeg er foresatt: vask og henting"]]
     .map(([k, l]) => [k, l, document.querySelector('[data-text="' + k + '"]').textContent])
 ];
 // Standardteksten til alt som har data-text i index.html. Redaktøren endrer dem der de står (docs/rediger.js), og alt lagres under «tekster».
@@ -342,6 +342,14 @@ const mine = () => phase() === "ingen" ? [] : lesMine().filter(x => x.lan === S.
 function huskPamelding(navn, id, pameldt) { const l = mine(), x = l.find(x => x.navn === navn); lagreMine([...l.filter(y => y !== x), { ...x, navn, lan: S.ev.navn, fra: S.ev.fra, ...(id ? { id } : {}), ...(pameldt == null ? {} : { pameldt }) }]); }
 const navneliste = l => { const n = l.map(x => "<b>" + esc(x.navn) + "</b>"); return n.length > 1 ? n.slice(0, -1).join(", ") + " og " + n[n.length - 1] : n[0]; };
 let nyligId = "";
+// Hvem som er meldt på fra denne enheten: alle er «inne» (påmeldt), noen «venter» på å betale, eller «sagt» at de har betalt. Tomt for andre besøkende
+function minStatus() {
+  const rest = +S.ev?.pris > 0 ? mine().filter(x => !x.pameldt) : [];
+  return !mine().length || S.versjon < 10 ? "" : !rest.length ? "inne" : rest.some(x => !x.betalt) ? "venter" : "sagt";
+}
+// Når LANet starter: første punkt i programmet, eller midnatt når det ikke er noe program
+const lanStart = () => window.AFK_T?.timeline()[0]?.at.getTime() || at(S.ev.fra);
+const fristTekst = () => { const e = S.ev, n = e.frist ? daysTo(e.frist) : null; return n === null ? "" : n < 0 ? "Fristen var " + fd(e.frist) + "." : n === 0 ? "Fristen er i kveld ved midnatt." : n === 1 ? "Fristen er i morgen, " + fd(e.frist) + "." : "Fristen er " + fd(e.frist) + "."; };
 function renderBetal() {
   const e = S.ev, gratis = !(+e.pris > 0), ny = S.versjon >= 10, alle = mine();
   const inne = alle.filter(x => gratis || x.pameldt), rest = alle.filter(x => !inne.includes(x)), venter = rest.filter(x => !x.betalt), sagt = ny ? rest.filter(x => x.betalt) : [];
@@ -360,17 +368,17 @@ function renderBetal() {
 // Spør serveren om betalingen er bekreftet, for dem som venter på denne enheten. Høyst en gang i minuttet.
 let sjekket = 0;
 async function sjekkMine() {
-  const l = mine().filter(x => x.id && !x.pameldt);
+  const l = mine().filter(x => x.id && (!x.pameldt || S.inne === false)); // har siden ikke tilgang, kan en admin ha tatt bort «Betalt»
   if (S.versjon < 10 || !l.length || !DEMO && Date.now() - sjekket < 6e4) return;
   sjekket = Date.now();
   for (const { id } of l) {
     let j; try { j = await api("meg", { id }); } catch (err) { if (!/Fant ikke påmeldingen/.test(err.message)) return; } // uten svar: fjernet av admin
     lagreMine(lesMine().flatMap(x => x.id !== id ? [x] : j ? [{ ...x, pameldt: !!j.pameldt }] : []));
   }
-  renderBetal();
+  renderEv();
 }
 document.addEventListener("click", async e => {
-  if (e.target.closest("[data-betalt]") && await ask("Har du betalt?", "Du blir påmeldt når LAN-Masters har sett betalingen i Vipps.")) { const l = mine(); lagreMine(lesMine().map(x => l.some(y => y.navn === x.navn && y.lan === x.lan) ? { ...x, betalt: true } : x)); renderBetal(); }
+  if (e.target.closest("[data-betalt]") && await ask("Har du betalt?", "Du blir påmeldt når LAN-Masters har sett betalingen i Vipps.")) { const l = mine(); lagreMine(lesMine().map(x => l.some(y => y.navn === x.navn && y.lan === x.lan) ? { ...x, betalt: true } : x)); renderEv(); }
   if (e.target.closest("[data-igjen]")) { laster("Laster …"); klar = loadPublic(); }
 });
 
@@ -393,9 +401,13 @@ function tick() {
     if (phase() === "pagar") renderNow();
   }
   const i = statusInfo();
+  // Den som er påmeldt, venter på LANet og ikke på fristen. Den som mangler betaling, får fristen som tekst
+  const min = minStatus(); if (min) { i.target = min === "inne" ? lanStart() : null; i.tlabel = "LANet starter om"; }
   const show = !!i.target && S.loaded && phase() === "kommer";
+  if (phase() === "kommer" && S.loaded) countdown(document.querySelector("#mi-start .count"), lanStart());
   $("h-count-wrap").classList.toggle("hide", !show);
   if (show) { countdown($("h-count"), i.target); $("h-count-label").textContent = i.tlabel || ""; $("h-count-label").classList.toggle("hide", !i.tlabel); }
+  if (min) i.target = statusInfo().target;
   const rc = $("rc-count"); rc.classList.toggle("hide", i.st !== "snart" || !i.target);
   $("rc-label").classList.toggle("hide", rc.classList.contains("hide"));
   if (i.st === "snart" && i.target) countdown(rc, i.target);
@@ -424,6 +436,13 @@ function renderEv() {
   $("n-info").textContent = e.info || ""; $("n-info-wrap").classList.toggle("hide", !e.info);
   $("n-text").textContent = i.text; $("h-antall").textContent = S.antall;
   for (const id of ["h-cta","n-cta"]) { const b = $(id); b.textContent = open ? (i.haster === 3 ? "Meld deg på i dag" : "Meld deg på") : i.st === "snart" ? "Åpner " + fd(e.apner) : i.title; b.classList.toggle("red", open); b.classList.toggle("hide", i.st === "venter" || id === "h-cta" && !open); }
+  // Er man meldt på fra denne enheten, handler kortet om det, og ikke om å melde seg på
+  const min = minStatus();
+  $("h-pill").classList.toggle("hide", !!min); if (min) for (const id of ["h-cta", "n-cta"]) $(id).classList.add("hide");
+  if (min) $("n-text").textContent = min === "venter" ? fristTekst() : "";
+  $("h-card").classList.toggle("haster-betal", min === "venter" && !!e.frist && daysTo(e.frist) <= 3);
+  if (min) $("h-card").dataset.haster = 0;
+  $("h-flere").classList.toggle("hide", !min || !open);
   // Datoen og nedtellingen skal stå ett sted: på forsiden i kortet, og på påmeldingssiden i boksen der skjemaet kommer
   $("p-pill").classList.toggle("hide", !open);
   $("r-camp-t").textContent = "Jeg er i BUK-alder" + (fodt() ? " (født i " + fodt() + " eller tidligere)" : "");
@@ -443,11 +462,11 @@ function renderHome() {
   $("h-title").innerHTML = live ? esc(e.navn) : fyll(tx("tittel")); $("h-title").dataset.rt = live ? "" : "tittel";
   const lead = $("h-lead").dataset.rt = live ? "pagar" : ph === "ingen" ? "ingen" : "ingress"; $("h-lead").innerHTML = fyll(tx(lead));
   $("h-card").classList.toggle("hide", ph === "ingen");
-  $("h-steps").classList.toggle("hide", live);
+  $("h-steps").classList.toggle("hide", live || minStatus() === "inne");
   if (ph === "ingen") return;
   $("h-tile").innerHTML = dateTile(e.fra); $("h-navn").textContent = e.navn;
   $("h-info").textContent = e.info || ""; $("h-info").classList.toggle("hide", !e.info);
-  $("h-status-wrap").classList.toggle("hide", live && S.status !== "apen");
+  $("h-status-wrap").classList.toggle("hide", live && (S.status !== "apen" || !!minStatus()));
   $("h-now").classList.toggle("hide", !live);
   if (live) renderNow();
 }
@@ -570,7 +589,7 @@ function visning() {
   $("bar-b").textContent = !kode ? "Du kom fra adminsiden." : liste ? "Dette er alt de påmeldte ser." : "Slik ser deltakerne siden.";
   $("bar-t").textContent = !kode ? "Andre ser ikke denne linjen." : liste ? "Fullt navn, betaling, mobil, foresatte og allergier ser bare admin." : ["lan", "turneringer"].includes(side) ? (side === "lan" ? "Programmet og Telegram-lenken vises" : "Turneringene vises") + " bare for påmeldte." : "Bare admin ser denne linjen.";
   $("bar-a").textContent = kode && liste ? "Se alt i admin" : "Til admin";
-  $("siste").classList.toggle("hide", !(+$("siste").dataset.haster >= 2) || S.done || !["hjem", "lan", "info", "deltakere", "foreldre"].includes(side) || phase() !== "kommer");
+  $("siste").classList.toggle("hide", !(+$("siste").dataset.haster >= 2) || S.done || !!minStatus() || !["hjem", "lan", "info", "deltakere", "foreldre"].includes(side) || phase() !== "kommer");
   $("pub-mark").classList.toggle("hide", !inne || !admin || !forside);
   $("adm-mark").classList.toggle("hide", !inne);
   $("vis-forside").classList.toggle("hide", forside);
@@ -811,7 +830,7 @@ $("backup").addEventListener("click", async x => {
 
 window.AFK_apply = j => { apply(j); render(); };
 const lastScript = src => new Promise((ok, feil) => { if (window.qrcode) return ok(); const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => feil(new Error("Fikk ikke hentet QR-koden. Prøv igjen.")); document.head.append(s); });
-window.AFK = { hentAapent, erPameldt, tx, std, egen, PRAKTISK, FYLL, lesMine, lagreMine, mine, loadPublic, klar: () => klar, celle, huskKode, kort, hvemKan, TG, erRed, lanKontakt, genKontakt, PACK, daysTo, TEKSTER, RULES, rules, sortKey, renderTexts, dateTile, lastScript, at, api, S, $, esc, toast, ask, copy, renderAdmin, parseAgenda, AG_STD, SERVER, DEMO, apply, render, loadAdmin, phase, today, span, range, fd };
+window.AFK = { fristTekst, hentAapent, erPameldt, tx, std, egen, PRAKTISK, FYLL, lesMine, lagreMine, mine, loadPublic, klar: () => klar, celle, huskKode, kort, hvemKan, TG, erRed, lanKontakt, genKontakt, PACK, daysTo, TEKSTER, RULES, rules, sortKey, renderTexts, dateTile, lastScript, at, api, S, $, esc, toast, ask, copy, renderAdmin, parseAgenda, AG_STD, SERVER, DEMO, apply, render, loadAdmin, phase, today, span, range, fd };
 
 /* ---------- Oppstart ---------- */
 if (DEMO && !TEST) $("demo").classList.remove("hide");

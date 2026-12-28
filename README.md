@@ -60,6 +60,7 @@ Regnearket har disse fanene:
 - Det åpne svaret mellomlagres i 30 sekunder. Endringer fra nettsiden vises med en gang, men det som skrives rett i regnearket, kan bruke et halvt minutt.
 - Påmeldingen tar imot høyst 40 på ti minutter, 6 per mobilnummer og 200 totalt når `maks` er 0 (`sjekkSpam`).
 - Sikkerhetskopier legges i papirkurven etter 30 dager (`ryddKopier`), og Drive sletter dem 30 dager senere.
+- Knappene «Jeg er påmeldt» (`#min`, kalt «Min side» i koden) og «Jeg er foresatt» (`#foreldre`). Er noen meldt på fra enheten, viser forsiden det i stedet for å be dem melde seg på (`minStatus()` i `docs/app.js`).
 - «Min side» har ingen innlogging. ID-en fra påmeldingen er nøkkelen, og den ligger bare i nettleseren til den påmeldte (`afk-mine`). På en ny enhet må fornavn og mobilnummer stemme (`finnMeg()`). ID-ene skal aldri være med i det åpne svaret.
 - Det admin setter opp (`avstemning`, `turpam`, `romliste`) og det deltakerne svarer (`stemmer`, `turSvar`) ligger under hver sin nøkkel i «Data», så en admin som lagrer, aldri skriver over et svar.
 - Ansvarsområdene (`ansvar`) gjelder ett LAN. Når det avsluttes, starter neste med de åtte standardområdene, og de forrige kan hentes fram igjen (`ansvarMal`).

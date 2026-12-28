@@ -4,7 +4,7 @@
 (() => {
 const { S, $, api, erRed, std, tx, PRAKTISK, FYLL, PACK, apply, render, toast, ask } = window.AFK;
 const KAN = '[data-text],[data-rt]:not([data-rt=""])';
-const SIDER = [["hjem", "Forsiden"], ["lan", "Program og pakkeliste"], ["pamelding", "Påmelding"], ["info", "Regler"], ["foreldre", "For foreldre og nye"], ["min", "Min side"], ["deltakere", "Deltakerliste"], ["turneringer", "Turneringer"], ["hall", "Hall of fame"], ["tilbakemelding", "Hvordan var LANet?"]];
+const SIDER = [["hjem", "Forsiden"], ["lan", "Program og pakkeliste"], ["pamelding", "Påmelding"], ["info", "Regler"], ["foreldre", "Jeg er foresatt"], ["min", "Jeg er påmeldt"], ["deltakere", "Deltakerliste"], ["turneringer", "Turneringer"], ["hall", "Hall of fame"], ["tilbakemelding", "Hvordan var LANet?"]];
 const EV = { pakkeliste: ["Pakkeliste", "Én ting per linje.", 3000, () => PACK.join("\n")], agenda: ["Program", "Skriv dagen på egen linje, og så klokkeslett og hva som skjer: «18:00 Middag».", 3000], info: ["Mer informasjon", "", 500] };
 $("rt-side").innerHTML = SIDER.map(([k, l]) => '<option value="' + k + '">' + l + "</option>").join("");
 

@@ -96,6 +96,7 @@
           </div>
           <a class="btn red block" href="#pamelding" id="h-cta">Meld deg på</a>
           <p class="muted small" id="n-text"></p>
+          <p class="small hide" id="h-flere"><a href="#pamelding" data-text="hFlere">Meld på én til</a></p>
         </div>
         <div class="sporsmal hide"><b data-text="sporsmal">Spørsmål om LANet?</b><div class="kontakt"></div></div>
         <div class="tg hide"><a class="btn" target="_blank" rel="noopener">Åpne Telegram-gruppa</a></div>
@@ -119,8 +120,8 @@
     <a href="#info"><b data-text="kRegt">Regler</b><span class="muted" data-text="kReg">Gjelder alle på LAN</span></a>
     <a href="#turneringer" id="tile-tur" class="hide"><b data-text="kTurt">Turneringer</b><span class="muted" data-text="kTur">Følg kampene</span></a>
     <a href="#tilbakemelding" id="tile-tilbake" class="hide"><b data-text="kTilt">Hvordan var LANet?</b><span class="muted" id="tile-tilbake-t"></span></a>
-    <a href="#min" id="tile-min" class="hide"><b data-text="kMint">Min side</b><span class="muted" id="tile-min-t"></span></a>
-    <a href="#foreldre" id="tile-foreldre" class="hide"><b data-text="kFot">For foreldre og nye</b><span class="muted" data-text="kFo">Hva LAN er, og oversikt over ditt barn</span></a>
+    <a href="#min" id="tile-min" class="hide"><b data-text="kMint">Jeg er påmeldt</b><span class="muted" id="tile-min-t"></span></a>
+    <a href="#foreldre" id="tile-foreldre" class="hide"><b data-text="kFot">Jeg er foresatt</b><span class="muted" data-text="kFo">Se ditt barn, og info for foreldre og nye</span></a>
     <a href="#hall" id="tile-hall" class="hide"><b data-text="kHallt">Hall of fame</b><span class="muted" data-text="kHall">Vinnere fra tidligere LAN</span></a>
   </nav>
 
@@ -143,7 +144,7 @@
       <div class="card tg hide"><h3 data-text="lTgt">Telegram-gruppe</h3><p class="muted" data-text="lTg">Gruppa for dette LANet. Her kommer beskjeder før og under LANet.</p><a class="btn" target="_blank" rel="noopener">Åpne Telegram-gruppa</a></div>
       <div class="card"><h3 data-text="lVaskt">Vask søndag</h3><p class="muted" data-text="vask">Alle rydder og vasker sammen før vi drar. Foreldrene får beskjed når det er klart for henting.</p></div>
     </div>
-    <div class="card laas hide"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3z"/></svg><div><h3 data-text="laasP">Programmet vises når du er påmeldt</h3><p class="muted" data-text="laas">Er betalingen bekreftet, finner du deg selv på «Min side». Foresatte bruker «Se ditt barn».</p><div class="actions"><a class="btn" href="#min">Min side</a><a class="btn" href="#foreldre">Se ditt barn</a></div></div></div>
+    <div class="card laas hide"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3z"/></svg><div><h3 data-text="laasP">Programmet vises når du er påmeldt</h3><p class="muted" data-text="laas">Er betalingen bekreftet, finner du deg selv under «Jeg er påmeldt». Foresatte bruker «Jeg er foresatt».</p><div class="actions"><a class="btn" href="#min">Jeg er påmeldt</a><a class="btn" href="#foreldre">Jeg er foresatt</a></div></div></div>
     <div id="n-agenda-wrap" class="hide" style="margin-top:28px">
       <h3 style="font-size:22px" data-text="lProgt">Program</h3>
       <div class="agenda" id="agenda" data-rt="ev:agenda"></div>
@@ -203,7 +204,7 @@
 
 <div id="v-turneringer" class="view hide"><section class="band"><div class="wrap">
   <h2 data-text="tTur">Turneringer</h2>
-  <div class="card laas hide"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3z"/></svg><div><h3 data-text="laasTu">Turneringene vises når du er påmeldt</h3><p class="muted" data-text="laas">Er betalingen bekreftet, finner du deg selv på «Min side». Foresatte bruker «Se ditt barn».</p><div class="actions"><a class="btn" href="#min">Min side</a><a class="btn" href="#foreldre">Se ditt barn</a></div></div></div>
+  <div class="card laas hide"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3z"/></svg><div><h3 data-text="laasTu">Turneringene vises når du er påmeldt</h3><p class="muted" data-text="laas">Er betalingen bekreftet, finner du deg selv under «Jeg er påmeldt». Foresatte bruker «Jeg er foresatt».</p><div class="actions"><a class="btn" href="#min">Jeg er påmeldt</a><a class="btn" href="#foreldre">Jeg er foresatt</a></div></div></div>
   <div id="pub-tur"></div>
 </div></section></div>
 
@@ -298,22 +299,24 @@
 <div id="v-deltakere" class="view hide"><section class="band"><div class="wrap">
   <h2 data-text="delt">Deltakere</h2>
   <p style="margin:0 0 18px"><b id="dl-count">0</b> påmeldte</p>
-  <div class="card laas hide"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3z"/></svg><div><h3 data-text="laasD">Deltakerlisten vises når du er påmeldt</h3><p class="muted" data-text="laas">Er betalingen bekreftet, finner du deg selv på «Min side». Foresatte bruker «Se ditt barn».</p><div class="actions"><a class="btn" href="#min">Min side</a><a class="btn" href="#foreldre">Se ditt barn</a></div></div></div>
+  <div class="card laas hide"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3z"/></svg><div><h3 data-text="laasD">Deltakerlisten vises når du er påmeldt</h3><p class="muted" data-text="laas">Er betalingen bekreftet, finner du deg selv under «Jeg er påmeldt». Foresatte bruker «Jeg er foresatt».</p><div class="actions"><a class="btn" href="#min">Jeg er påmeldt</a><a class="btn" href="#foreldre">Jeg er foresatt</a></div></div></div>
   <ul class="plist" id="dl-list"></ul>
 </div></section></div>
 
 <!-- MIN SIDE, FORELDRE, HALL OF FAME OG TILBAKEMELDING (docs/mer.js) -->
 <div id="v-min" class="view hide"><section class="band"><div class="wrap narrow">
-  <h2 data-text="mt">Min side</h2>
+  <h2 data-text="mt">Jeg er påmeldt</h2>
   <p id="mi-ingen" class="empty hide" data-text="mIngen">Neste LAN har ikke fått dato ennå. Kom tilbake når påmeldingen har åpnet.</p>
   <form id="mi-finn" class="card hide">
-    <p style="margin:0" data-text="mFinn">Skriv det du brukte da du meldte deg på, så finner vi deg.</p>
+    <p style="margin:0" data-text="mFinn">Skriv det du brukte da du meldte deg på, så finner vi deg. Det virker også når du venter på betaling.</p>
     <div class="f2"><label>Fornavn<input id="mi-fornavn" autocomplete="given-name" maxlength="80"></label><label>Mobilnummer<input id="mi-tlf" type="tel" autocomplete="tel" maxlength="20"></label></div>
     <p class="err" id="mi-err" role="alert"></p>
     <div class="actions"><button type="submit" class="red" id="mi-knapp">Finn meg</button><a href="#pamelding">Ikke meldt på ennå?</a></div>
   </form>
   <div id="mi-jeg" class="hide mi-jeg"><p>Hei, <b id="mi-navn"></b>! <span id="mi-status"></span></p><div class="actions"><span id="mi-velg" class="actions"></span><button type="button" class="sm" id="mi-bytt">Ikke deg?</button></div></div>
   <p id="mi-venter" class="note warn hide" style="margin:0 0 16px" data-text="mVenter">Du er ikke påmeldt før vi har bekreftet betalingen. Da ser du programmet, deltakerlisten, oppmøte, mat, soving og henting, og kan stemme på spill og melde deg på turneringer.</p>
+  <div id="mi-betal" class="panel hide"></div>
+  <div id="mi-start" class="panel hide"><p class="count-label">LANet starter om</p><div class="count"></div></div>
   <div id="mi-rom" class="panel hide"></div>
   <div id="mi-praktisk"></div>
   <form id="mi-stem" class="panel hide">
@@ -326,8 +329,8 @@
 </div></section></div>
 
 <div id="v-foreldre" class="view hide"><section class="band"><div class="wrap">
-  <h2 data-text="fot">For foreldre og nye</h2>
-  <p class="lead"><span class="e-navn"></span> · <span class="e-dato"></span> · <span class="e-sted"></span></p>
+  <h2 data-text="fot">Jeg er foresatt</h2>
+  <p class="lead"><span data-text="foLead">Info for foreldre og for deg som er ny.</span><br><span class="e-navn"></span> · <span class="e-dato"></span> · <span class="e-sted"></span></p>
   <!-- Foresatte ser status, rom og turneringer for barnet sitt (seBarn() i Code.gs). Vises fra VERSJON 11 -->
   <section id="fo-barn" class="hide">
     <form id="fb-finn" class="card">
@@ -598,7 +601,7 @@
     <div id="t-rom" class="hide">
       <div class="page-head"><h3>Romlister</h3><p>Hvem som sover hvor, og hvem som vasker hva.</p></div>
       <div class="actions" style="margin-bottom:14px"><div class="chips" role="group" aria-label="Liste"><button type="button" class="sm" data-ro="sov">Soving</button><button type="button" class="sm" data-ro="vask">Vask</button></div><span class="muted small" id="ro-status" role="status"></span></div>
-      <label class="switch-row" style="margin-bottom:16px"><span><strong>Vis deltakerne rommet sitt</strong><small>Hver deltaker ser bare sitt eget rom på «Min side». Hele lista ser bare admin.</small></span><input type="checkbox" class="switch" id="ro-vis"></label>
+      <label class="switch-row" style="margin-bottom:16px"><span><strong>Vis deltakerne rommet sitt</strong><small>Hver deltaker ser bare sitt eget rom under «Jeg er påmeldt». Hele lista ser bare admin.</small></span><input type="checkbox" class="switch" id="ro-vis"></label>
       <div class="cols">
         <div class="panel"><h3>Deltakere</h3><ul class="todo rom-folk" id="ro-folk"></ul><div class="actions" style="margin-top:14px"><button type="button" class="sm" id="ro-fordel">Fordel resten jevnt</button><button type="button" class="sm" id="ro-tom">Tøm lista</button></div></div>
         <div class="panel"><h3>Rom</h3><div id="ro-rom"></div><div class="actions"><button type="button" class="sm" id="ro-print">Skriv ut</button><button type="button" class="sm" id="ro-kopi">Kopier til Telegram</button></div>
@@ -809,7 +812,7 @@
       <div id="f-tur-mer">
         <details class="panel del-boks" id="f-stem">
           <summary><h3>Stem på spill</h3><span id="f-stem-t"></span></summary>
-          <p data-seen="alle"><b>Synlig for alle</b> på «Min side» når avstemningen er åpen. Hvem som har stemt på hva, vises ikke.</p>
+          <p data-seen="alle"><b>Synlig for alle</b> under «Jeg er påmeldt» når avstemningen er åpen. Hvem som har stemt på hva, vises ikke.</p>
           <label class="switch-row"><span><strong>Avstemningen er åpen</strong><small>Bare påmeldte kan stemme.</small></span><input type="checkbox" class="switch" id="av-apen"></label>
           <ul class="todo" id="av-liste" style="margin-top:14px"></ul>
           <form id="av-ny" class="actions" style="margin-top:14px"><input id="av-navn" maxlength="60" placeholder="Nytt spill" aria-label="Nytt spill" autocomplete="off" style="flex:1 1 180px;max-width:320px"><button type="submit" class="sm">Legg til</button></form>
@@ -817,7 +820,7 @@
         </details>
         <details class="panel del-boks" id="f-turpam">
           <summary><h3>Påmelding til turneringer</h3><span id="f-turpam-t"></span></summary>
-          <p data-seen="inne"><b>Bare påmeldte</b> ser dette på «Min side». Lag og påmeldte vises med fornavn og forbokstav.</p>
+          <p data-seen="inne"><b>Bare påmeldte</b> ser dette under «Jeg er påmeldt». Lag og påmeldte vises med fornavn og forbokstav.</p>
           <div id="tpa-liste"></div>
           <form id="tpa-ny"><div class="f2"><label>Spill<input id="tpa-navn" maxlength="60" autocomplete="off"></label><label>Spillere per lag (1 = alle for seg selv)<input id="tpa-str" type="number" min="1" max="10" value="1" inputmode="numeric"></label></div><div class="actions"><button type="submit" class="red">Åpne påmelding</button></div></form>
         </details>
