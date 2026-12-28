@@ -505,7 +505,8 @@
           <summary><h3>Ansvarlig for LANet</h3><span id="f-ansv-t"></span></summary>
           <p class="muted">Kontaktpersonen folk kan spørre før de melder seg på, og ringe under LANet. Er den tom, vises den generelle kontakten i stedet. Slettes av seg selv når LANet avsluttes.</p>
           <div class="f2"><label>Navn<input id="s-kontaktnavn" maxlength="80" autocomplete="off"></label><label>Telefon<input id="s-kontakttlf" type="tel" maxlength="20" autocomplete="off"></label></div>
-          <p class="hint" style="margin:6px 0 0">Spør personen først.</p>
+          <div class="f2" style="margin-top:14px"><label>Brukernavn på Telegram (valgfritt)<input id="s-kontakttg" maxlength="60" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="@brukernavn"><span class="hint">Virker sikrest. Er det tomt, brukes telefonnummeret. Dette er personen, ikke gruppa.</span></label><div><label class="chk"><input id="s-kontaktring" type="checkbox"><span>Bruker ikke Telegram, bare ring</span></label><p class="hint" id="tgp-lan" style="margin:8px 0 0"></p></div></div>
+          <p class="hint" style="margin-top:6px">Spør personen først.</p>
           <input type="hidden" id="s-ansvarlige">
           <div class="note hide" id="ansv-for" style="margin:14px 0 0"><p>Fra før står «<b id="ansv-navn"></b>» som ansvarlig. Det vises ikke for deltakerne.</p><div class="actions"><button type="button" class="sm" id="ansv-bruk">Bruk dette navnet</button><button type="button" class="sm" id="ansv-fjern">Fjern det</button></div></div>
         </details>
@@ -668,6 +669,7 @@
         <h3>Generell kontakt</h3>
         <p class="muted">Står hele året, uansett LAN. Et tomt felt vises ikke. Kontakten for neste LAN legges inn under «Neste LAN».</p>
         <div class="f2" style="margin-bottom:14px"><label>Navn (valgfritt)<input id="s-gnavn" maxlength="80" autocomplete="off"></label><label>Telefon (valgfritt)<input id="s-gtlf" type="tel" maxlength="20" autocomplete="off"></label></div>
+          <div class="f2" style="margin-bottom:14px"><label>Brukernavn på Telegram (valgfritt)<input id="s-gtg" maxlength="60" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="@brukernavn"><span class="hint">Virker sikrest. Er det tomt, brukes telefonnummeret. Dette er personen, ikke gruppa.</span></label><div><label class="chk"><input id="s-gring" type="checkbox"><span>Bruker ikke Telegram, bare ring</span></label><p class="hint" id="tgp-gen" style="margin:8px 0 0"></p></div></div>
         <div class="f2"><label>E-post<input id="s-kontaktepost" type="email" maxlength="100" autocomplete="off"></label><label>Lenke til info-gruppa på Telegram<input id="s-gruppe" type="url" maxlength="200" autocomplete="off" placeholder="https://t.me/+…"><span class="hint">Alle som åpner siden, kan bruke lenken.</span></label></div>
         <div class="actions"><button class="red" type="submit">Lagre generell kontakt</button></div>
       </form>

@@ -69,8 +69,8 @@ async function lagreTekst(k, v) {
   throw new Error("Noen andre lagret samtidig. Prøv igjen.");
 }
 async function lagreEv(k, v) {
-  // Telegram-lenken ligger i samme celle som «info», så den må være med (samleInfo() i app.js)
-  const j = await api("settings", { kode: S.kode, ev: k === "info" ? { info: v, telegram: S.ev.telegram || "" } : { [k]: v } });
+  // Telegram-lenken og Telegram-navnet til kontaktpersonen ligger i samme celle som «info», så de må være med (samleInfo() i app.js)
+  const j = await api("settings", { kode: S.kode, ev: k === "info" ? { info: v, telegram: S.ev.telegram || "", kontakttg: S.ev.kontakttg, kontaktring: S.ev.kontaktring } : { [k]: v } });
   S.adm.ev = j.ev; apply({ ev: j.ev });
 }
 $("rt-form").addEventListener("submit", async e => {

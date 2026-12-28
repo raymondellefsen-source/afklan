@@ -267,8 +267,15 @@ async function demo(a, b) {
 /* ---------- API ---------- */
 // Telegram-gruppa for LANet ligger som siste linje i «info» i arket. Da tømmes den når LANet avsluttes, og Code.gs trenger ikke et eget felt.
 const TG = /^https:\/\/(t|telegram)\.me\/\S+$/i, TG_LINJE = /(?:^|\r?\n)Telegram-gruppe: *(\S*)[ \t]*$/i;
-const delInfo = ev => { const m = String(ev.info || "").match(TG_LINJE); return { ...ev, info: m ? ev.info.slice(0, m.index).trimEnd() : ev.info || "", telegram: m && TG.test(m[1]) ? m[1] : "" }; };
-const samleInfo = ({ telegram, ...ev }) => telegram == null ? ev : { ...ev, info: [ev.info, telegram && "Telegram-gruppe: " + telegram].filter(Boolean).join("\n") };
+// Telegram-navnet til kontaktpersonen for LANet ligger på linjen over. Den er synlig for alle, for Code.gs tar bare bort linjen med gruppa for dem som ikke er påmeldt.
+// «ring» betyr at nummeret skal ringes i stedet for å åpne Telegram.
+const TGK_LINJE = /(?:^|\r?\n)Telegram-kontakt:( ring)?(?: @(\w+))?[ \t]*$/i;
+const delInfo = ev => {
+  let info = ev.info || ""; const ta = re => { const m = info.match(re); if (m) info = info.slice(0, m.index).trimEnd(); return m; };
+  const g = ta(TG_LINJE), k = ta(TGK_LINJE);
+  return { ...ev, info, telegram: g && TG.test(g[1]) ? g[1] : "", kontakttg: k?.[2] || "", kontaktring: !!k?.[1] };
+};
+const samleInfo = ({ telegram, kontakttg, kontaktring, ...ev }) => telegram == null ? ev : { ...ev, info: [ev.info, (kontakttg || kontaktring) && "Telegram-kontakt:" + (kontaktring ? " ring" : "") + (kontakttg ? " @" + kontakttg : ""), telegram && "Telegram-gruppe: " + telegram].filter(Boolean).join("\n") };
 async function api(a, body) {
   const j = await kall(a, body?.ev ? { ...body, ev: samleInfo(body.ev) } : body);
   return j.ev ? { ...j, ev: delInfo(j.ev) } : j;
@@ -522,22 +529,41 @@ const dateTile = fra => { const x = dp(fra); return "<b>" + x.d + "</b><span>" +
 // Kontakten for ett LAN (Innstillinger, tømmes når LANet avsluttes) og den generelle, som står hele året.
 // Det generelle navnet og nummeret ligger sammen med tekstene på siden (gnavn, gtlf), for det er bare redaktøren som endrer dem.
 // LAN-kontakten er også den ansvarlige. «ansvarlige» i arket får samme navn når det lagres (admin.js), for det er det som følger med til Erfaringer.
-const lanKontakt = () => ({ navn: S.ev?.kontaktnavn || "", tlf: S.ev?.kontakttlf || "" });
-const genKontakt = () => ({ navn: S.tx.gnavn || "", tlf: S.tx.gtlf || "", epost: S.ev?.kontaktepost || "", gruppe: /^https:\/\//i.test(S.ev?.gruppe || "") ? S.ev.gruppe : "" });
+const lanKontakt = () => ({ navn: S.ev?.kontaktnavn || "", tlf: S.ev?.kontakttlf || "", tg: S.ev?.kontakttg || "", ring: !!S.ev?.kontaktring });
+const genKontakt = () => ({ navn: S.tx.gnavn || "", tlf: S.tx.gtlf || "", tg: S.tx.gtg || "", ring: !!S.tx.gring, epost: S.ev?.kontaktepost || "", gruppe: /^https:\/\//i.test(S.ev?.gruppe || "") ? S.ev.gruppe : "" });
+// Lenken til en person på Telegram. Brukernavnet virker alltid. t.me/+nummer virker bare når personen lar seg finne med nummeret (telegram.org/faq).
+const tgPerson = k => {
+  if (k.ring) return "";
+  if (k.tg) return "https://t.me/" + k.tg;
+  const t = String(k.tlf || "").replace(/[^\d+]/g, "").replace(/^00/, "+"), n = /^\d{8}$/.test(t) ? "+47" + t : /^47\d{8}$/.test(t) ? "+" + t : t;
+  return /^\+(47\d{8}|(?!47)\d{8,15})$/.test(n) ? "https://t.me/" + n : "";
+};
+const TG_IKON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 3.6 2.9 10.8c-1 .4-1 1.7.1 2l4.6 1.4 1.8 5.5c.3.9 1.4 1.1 2 .4l2.6-2.6 4.7 3.4c.7.5 1.7.1 1.9-.8l3-15c.2-1.1-.9-1.9-2.1-1.5ZM9.6 13.700l8-6.100-6.500 7.200-.3 2.900-1.200-4Z"/></svg>';
+const RING_IKON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.600 10.800a15 15 0 0 0 6.600 6.600l2.200-2.200a1 1 0 0 1 1-.250 11.400 11.400 0 0 0 3.600.570 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.500a1 1 0 0 1 1 1c0 1.250.200 2.450.570 3.570a1 1 0 0 1-.250 1.020Z"/></svg>';
+function kontaktTlf(k) {
+  const tg = tgPerson(k), ring = k.tlf && "tel:" + String(k.tlf).replace(/[^\d+]/g, "");
+  if (!tg) return ring ? '<a href="' + esc(ring) + '">' + esc(k.tlf) + "</a>" : "";
+  const kn = (cls, href, ikon, t, blank) => '<a class="btn ' + cls + '" href="' + esc(href) + '"' + (blank ? ' target="_blank" rel="noopener"' : "") + ">" + ikon + t + "</a>";
+  const skriv = kn("k-tg", tg, TG_IKON, "Skriv på Telegram", true);
+  // Et trykk på nummeret viser to valg. Uten nummer er det bare Telegram igjen
+  return ring ? '<details class="ktlf"><summary>' + esc(k.tlf) + '</summary><div class="k-valg">' + kn("k-ring", ring, RING_IKON, "Ring") + skriv + "</div></details>" : skriv;
+}
+// Siden henter nye tall mens den står åpen. Er kontakten den samme, blir valgene stående åpne
+const settKontakt = (n, h) => { if (n.kontakt !== h) n.innerHTML = n.kontakt = h; };
 function renderContact() {
   const a = (href, txt, extra) => '<a href="' + esc(href) + '"' + (extra || "") + ">" + esc(txt) + "</a>";
-  const linjer = k => [k.navn && "<span>" + esc(k.navn) + "</span>", k.tlf && a("tel:" + String(k.tlf).replace(/[^\d+]/g, ""), k.tlf), k.epost && a("mailto:" + k.epost, k.epost), k.gruppe && a(k.gruppe, "Info-gruppa på Telegram", ' target="_blank" rel="noopener"')].filter(Boolean).join("");
+  const linjer = k => [k.navn && "<span>" + esc(k.navn) + "</span>", kontaktTlf(k), k.epost && a("mailto:" + k.epost, k.epost), k.gruppe && a(k.gruppe, "Info-gruppa på Telegram", ' target="_blank" rel="noopener"')].filter(Boolean).join("");
   const gen = genKontakt(), lan = lanKontakt(), hvem = linjer({ ...lan, navn: lan.navn && lan.navn + " (ansvarlig)" }) || linjer({ ...gen, gruppe: "" });
   // Sammen med infoen om LANet: kontakten for LANet, eller den generelle når LANet ikke har noen
-  document.querySelectorAll(".sporsmal").forEach(n => { n.classList.toggle("hide", !hvem); n.querySelector(".kontakt").innerHTML = hvem; });
+  document.querySelectorAll(".sporsmal").forEach(n => { n.classList.toggle("hide", !hvem); settKontakt(n.querySelector(".kontakt"), hvem); });
   S.kontaktHtml = hvem;
   // Er påmeldingen stengt, står kontakten der skjemaet ellers er, og ikke en gang til i kortet ved siden av
   const stengt = ["stengt", "fullt"].includes(statusInfo().st) && phase() !== "ingen";
   if (stengt) $("p-kort").querySelector(".sporsmal").classList.add("hide");
-  $("rc-kontakt").innerHTML = stengt ? hvem : "";
+  settKontakt($("rc-kontakt"), stengt ? hvem : "");
   const tg = S.ev?.telegram || "";
   document.querySelectorAll(".tg").forEach(n => { n.classList.toggle("hide", !tg); if (tg) n.querySelector("a").href = tg; });
-  $("kontakt").innerHTML = linjer(gen) || "<span>Spørsmål? Ta kontakt med LAN-Masters.</span>";
+  settKontakt($("kontakt"), linjer(gen) || "<span>Spørsmål? Ta kontakt med LAN-Masters.</span>");
 }
 function comingCard(l) {
   const p = [l.sted, l.fra ? "" : l.periode ? "dato kommer" : ""].filter(Boolean).join(" · ");
@@ -591,11 +617,11 @@ function renderAdmin() {
   const rows = P.filter(p => p.navn.toLowerCase().includes(q) && ({ alle: true, betalt: erPameldt(p), ikke: !erPameldt(p), sagt: p.sagt && !erPameldt(p), mott: p.mott, ikkemott: !p.mott, u18: p.alder === "Under 18" })[S.filter]);
   // Én linje per påmeldt. Resten av opplysningene åpnes ved å trykke på navnet.
   const boks = (p, k, l) => '<td><label class="kryss"><input type="checkbox" aria-label="' + l + ": " + esc(p.navn) + '" data-id="' + esc(p.id) + '" data-k="' + k + '"' + (p[k] ? " checked" : "") + "></label></td>";
-  const mer = p => '<tr class="mer"><td colspan="6"><dl>' + [["Alder", p.alder], ["Utstyr", p.utstyr], ["Mobil", p.tlf], ["Foresatt", [p.fnavn, p.ftlf].filter(Boolean).join(", ")], ["Info", p.info], ["Kommentar", p.kommentar]].filter(x => x[1]).map(([l, v]) => "<div><dt>" + l + "</dt><dd>" + esc(v) + "</dd></div>").join("") + "</dl>" + sagt(p) + foresatt(p) + '<div class="actions"><button type="button" class="sm" data-endre="' + esc(p.id) + '">Endre</button><button type="button" class="sm" data-del="' + esc(p.id) + '" data-navn="' + esc(p.navn) + '">Fjern</button></div></td></tr>';
+  const mer = p => '<tr class="mer"><td colspan="6"><dl>' + [["Alder", p.alder], ["Utstyr", p.utstyr], ["Mobil", kontaktTlf(p), 1], ["Foresatt", [esc(p.fnavn), kontaktTlf({ tlf: p.ftlf })].filter(Boolean).join(" "), 1], ["Info", p.info], ["Kommentar", p.kommentar]].filter(x => x[1]).map(([l, v, html]) => "<div><dt>" + l + "</dt><dd>" + (html ? v : esc(v)) + "</dd></div>").join("") + "</dl>" + sagt(p) + foresatt(p) + '<div class="actions"><button type="button" class="sm" data-endre="' + esc(p.id) + '">Endre</button><button type="button" class="sm" data-del="' + esc(p.id) + '" data-navn="' + esc(p.navn) + '">Fjern</button></div></td></tr>';
   // Ferdig melding til foresatte, som admin selv kopierer. Teksten følger «Betalt»
   const foresatt = p => p.fnavn || p.ftlf ? '<div class="til-foresatt"><h4>Melding til foresatt: ' + (erPameldt(p) ? "påmeldt" : "venter på betaling") + '</h4><textarea rows="8" readonly aria-label="Melding til foresatt">' + esc(foresattMelding(p)) + '</textarea><button type="button" class="sm" data-fomeld="' + esc(p.id) + '">Kopier meldingen</button></div>' : "";
   const sagt = p => p.sagt && !erPameldt(p) ? '<div class="sagt-rad"><p>«Jeg har betalt» ble trykket ' + esc(fd(p.sagt.slice(0, 10)) + " kl. " + p.sagt.slice(11).replace(":", ".")) + '. Ser du pengene i Vipps, krysser du av «Betalt».</p><button type="button" class="sm" data-ikkefunnet="' + esc(p.id) + '">Fant ikke betalingen</button></div>' : "";
-  const rad = p => { const pa = p.id === S.apenDelt; return '<tr class="' + (erPameldt(p) ? "" : "unpaid") + (pa ? " apen" : "") + '"><td><button type="button" class="navn" data-apne="' + esc(p.id) + '" aria-expanded="' + pa + '">' + esc(p.navn) + (p.info || p.kommentar ? ' <span class="har-info">Info</span>' : "") + '</button></td><td class="bred">' + esc(p.alder) + '</td><td class="bred">' + esc(p.tlf) + "</td>" + boks(p, "mott", "Har møtt") + boks(p, "betalt", "Betalt") + boks(p, "vask", "Vask godkjent") + "</tr>" + (pa ? mer(p) : ""); };
+  const rad = p => { const pa = p.id === S.apenDelt; return '<tr class="' + (erPameldt(p) ? "" : "unpaid") + (pa ? " apen" : "") + '"><td><button type="button" class="navn" data-apne="' + esc(p.id) + '" aria-expanded="' + pa + '">' + esc(p.navn) + (p.info || p.kommentar ? ' <span class="har-info">Info</span>' : "") + '</button></td><td class="bred">' + esc(p.alder) + '</td><td class="bred">' + kontaktTlf(p) + "</td>" + boks(p, "mott", "Har møtt") + boks(p, "betalt", "Betalt") + boks(p, "vask", "Vask godkjent") + "</tr>" + (pa ? mer(p) : ""); };
   // To grupper: de som venter på betaling øverst, så de påmeldte
   const gruppe = (navn, k, l) => l.length ? '<tr class="gruppe g-' + k + '"><th colspan="6" scope="rowgroup"><span>' + navn + " (" + l.length + ")</span></th></tr>" + l.map(rad).join("") : "";
   $("a-rows").innerHTML = rows.length ? gruppe("Sier at de har betalt", "sagt", rows.filter(p => p.sagt && !erPameldt(p))) + gruppe(ny ? "Venter på betaling, har ikke sagt fra" : "Venter på betaling", "venter", rows.filter(p => !p.sagt && !erPameldt(p))) + gruppe("Påmeldt", "inne", rows.filter(erPameldt)) : '<tr><td colspan="6" class="muted">Ingen her.</td></tr>';
@@ -603,7 +629,7 @@ function renderAdmin() {
   const al = P.filter(p => p.info);
   $("allergier").innerHTML = al.length ? al.map(p => "<li><b>" + esc(p.navn) + ":</b> " + esc(p.info) + "</li>").join("") : '<li class="muted">Ingen har skrevet noe.</li>';
   const F = P.filter(p => p.fnavn || p.ftlf);
-  $("foresatte").innerHTML = F.length ? F.map(p => "<li>" + esc(p.fnavn) + " (" + esc(p.ftlf) + ") – " + esc(p.navn) + "</li>").join("") : '<li class="muted">Ingen under 18 påmeldt.</li>';
+  $("foresatte").innerHTML = F.length ? F.map(p => "<li>" + esc(p.fnavn) + " – " + esc(p.navn) + kontaktTlf({ tlf: p.ftlf }) + "</li>").join("") : '<li class="muted">Ingen under 18 påmeldt.</li>';
   $("s-link").value = AFK_RUTE.url("pamelding");
   // Neste LAN
   $("now-state").textContent = phase() === "pagar" ? "Pågår nå" : phase() === "ingen" ? "Ikke planlagt" : statusInfo().title;
@@ -878,7 +904,7 @@ $("backup").addEventListener("click", async x => {
 
 window.AFK_apply = j => { apply(j); render(); };
 const lastScript = src => new Promise((ok, feil) => { if (window.qrcode) return ok(); const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => feil(new Error("Fikk ikke hentet QR-koden. Prøv igjen.")); document.head.append(s); });
-window.AFK = { sporBetalt, medSvar, sierBetalt, naa, fristTekst, hentAapent, erPameldt, tx, std, egen, PRAKTISK, FYLL, lesMine, lagreMine, mine, loadPublic, klar: () => klar, celle, huskKode, kort, hvemKan, TG, erRed, lanKontakt, genKontakt, PACK, daysTo, TEKSTER, RULES, rules, sortKey, renderTexts, dateTile, lastScript, at, api, S, $, esc, toast, ask, copy, renderAdmin, parseAgenda, AG_STD, SERVER, DEMO, apply, render, loadAdmin, phase, today, span, range, fd };
+window.AFK = { sporBetalt, medSvar, sierBetalt, naa, fristTekst, hentAapent, erPameldt, tx, std, egen, PRAKTISK, FYLL, lesMine, lagreMine, mine, loadPublic, klar: () => klar, celle, huskKode, kort, hvemKan, TG, erRed, lanKontakt, genKontakt, tgPerson, samleInfo, PACK, daysTo, TEKSTER, RULES, rules, sortKey, renderTexts, dateTile, lastScript, at, api, S, $, esc, toast, ask, copy, renderAdmin, parseAgenda, AG_STD, SERVER, DEMO, apply, render, loadAdmin, phase, today, span, range, fd };
 
 /* ---------- Oppstart ---------- */
 if (DEMO && !TEST) $("demo").classList.remove("hide");
