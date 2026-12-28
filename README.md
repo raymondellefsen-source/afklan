@@ -3,6 +3,7 @@
 Påmelding, deltakerliste og admin for AFK LAN.
 
 - `docs/` – selve nettsiden (vanlig HTML/CSS/JS, publiseres med GitHub Pages)
+- `docs/CNAME` – domenet siden ligger på, https://afklan.no. Slettes filen, flytter siden tilbake til github.io-adressen. DNS ligger hos Domeneshop
 - `docs/app.js` – sidene for deltakere, og felles kode
 - `docs/start.js` – det som må kjøres før siden tegnes. `docs/index.html` har en Content-Security-Policy som ikke tillater skript inni siden, så all kode må ligge i egne filer
 - `docs/tools.js` – bordoppsett, turneringer, premier og storskjerm
@@ -10,8 +11,8 @@ Påmelding, deltakerliste og admin for AFK LAN.
 - `docs/admin.js` – skjemaene i admin, sjekkliste, pengeoversikt, utskrift, avslutning og erfaringer
 - `docs/mer.js` – «Min side» (stemmer, turneringspåmelding og eget rom), siden for foreldre og nye, Hall of fame, anonym tilbakemelding, romlister og ansvarsområder. Alt er skjult til `Code.gs` er `VERSJON` 9 eller nyere, så siden virker som før til den nye koden er limt inn
 - `docs/spill.js` – påskeegg for admins. Hentes bare når noen er logget inn, og husker fremgangen i nettleseren (`afk-spill`). Fra `VERSJON` 7 av `Code.gs` lagres også spillernavn, fremgang og rekord i fanen «Kabelkaos» i regnearket. Løsningen står i filen
-- `docs/deling.jpg` – bildet i kortet når lenken deles. Adressen i `og:image` i `docs/index.html` må byttes når siden får eget domene
-- `docs/app.webmanifest`, `docs/admin.webmanifest` og `docs/ikoner/` – siden som app på hjemskjermen. Legges den til fra `#admin`, åpner den i admin. Alle adresser er relative, så de skal ikke endres når siden får eget domene. Det er med vilje ingen service worker, så nye utgaver når fram (`sjekkUtgave()` i `docs/app.js`)
+- `docs/deling.jpg` – bildet i kortet når lenken deles. Adressen i `og:image` i `docs/index.html` må byttes hvis domenet endres
+- `docs/app.webmanifest`, `docs/admin.webmanifest` og `docs/ikoner/` – siden som app på hjemskjermen. Legges den til fra `#admin`, åpner den i admin. Alle adresser er relative, så de følger domenet. Det er med vilje ingen service worker, så nye utgaver når fram (`sjekkUtgave()` i `docs/app.js`)
 - `docs/config.js` – URL til Apps Script-nettappen. Tom = demomodus.
 - `apps-script/Code.gs` – API som lagrer i Google-regnearket «AFK LAN – Påmeldinger (nettside)»
 
