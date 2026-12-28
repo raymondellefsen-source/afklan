@@ -263,10 +263,16 @@ const TEKSTER = [
     ["foNy", "For foreldre og nye: hva er LAN?"], ["foStart", "For foreldre og nye: oppmøte"], ["foSov", "For foreldre og nye: soving"], ["foMat", "For foreldre og nye: mat"], ["foSlutt", "For foreldre og nye: vask og henting"]]
     .map(([k, l]) => [k, l, document.querySelector('[data-text="' + k + '"]').textContent])
 ];
-const tx = k => S.tx[k] || TEKSTER.find(t => t[0] === k)[2];
+// Standardteksten til alt som har data-text i index.html. Redaktøren endrer dem der de står (docs/rediger.js), og alt lagres under «tekster».
+const STD = { ...Object.fromEntries([...document.querySelectorAll("[data-text]")].map(n => [n.dataset.text, n.textContent])), ...Object.fromEntries(TEKSTER.map(t => [t[0], t[2]])) };
+const std = k => k === "regler" ? RULES.join("\n") : k === "hvem" ? hvemKan() : STD[k];
+const tx = k => S.tx[k] || std(k);
+// Det som kan stå i klammer i en tekst, og byttes ut med det som gjelder for neste LAN
+const FYLL = { pris: () => (S.ev?.pris ?? 300) + " kr", frist: () => fd(S.ev?.frist), lan: () => S.ev?.navn || "neste LAN", dato: () => range(), sted: () => S.ev?.sted || "Dal Gård" };
+const fyll = t => esc(t).replace(/\{(\w+)\}/g, (h, k) => Object.hasOwn(FYLL, k) ? '<span class="fylt">' + esc(FYLL[k]()) + "</span>" : h);
 const rules = () => { const l = String(S.tx.regler || "").split(/\r?\n/).map(r => r.trim()).filter(Boolean); return l.length ? l : RULES; };
 function renderTexts() {
-  document.querySelectorAll("[data-text]").forEach(n => { n.textContent = n.dataset.text === "hvem" && !S.tx.hvem ? hvemKan() : tx(n.dataset.text); });
+  document.querySelectorAll("[data-text]").forEach(n => { n.innerHTML = fyll(tx(n.dataset.text)); });
   $("rules").innerHTML = $("rules-decl").innerHTML = rules().map(r => "<li>" + esc(r) + "</li>").join("");
 }
 $("year").textContent = new Date().getFullYear();
@@ -371,8 +377,8 @@ function renderHome() {
   const e = S.ev, ph = phase(), live = ph === "pagar";
   document.body.classList.toggle("live", live);
   $("h-live").classList.toggle("hide", !live);
-  $("h-title").textContent = live ? e.navn : tx("tittel");
-  $("h-lead").textContent = tx(live ? "pagar" : ph === "ingen" ? "ingen" : "ingress");
+  $("h-title").innerHTML = live ? esc(e.navn) : fyll(tx("tittel")); $("h-title").dataset.rt = live ? "" : "tittel";
+  const lead = $("h-lead").dataset.rt = live ? "pagar" : ph === "ingen" ? "ingen" : "ingress"; $("h-lead").innerHTML = fyll(tx(lead));
   $("h-card").classList.toggle("hide", ph === "ingen");
   $("h-steps").classList.toggle("hide", live);
   if (ph === "ingen") return;
@@ -687,7 +693,7 @@ $("backup").addEventListener("click", async x => {
 
 window.AFK_apply = j => { apply(j); render(); };
 const lastScript = src => new Promise((ok, feil) => { if (window.qrcode) return ok(); const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => feil(new Error("Fikk ikke hentet QR-koden. Prøv igjen.")); document.head.append(s); });
-window.AFK = { tx, lesMine, lagreMine, mine, loadPublic, klar: () => klar, celle, huskKode, kort, hvemKan, TG, erRed, lanKontakt, genKontakt, PACK, daysTo, TEKSTER, RULES, rules, sortKey, renderTexts, dateTile, lastScript, at, api, S, $, esc, toast, ask, copy, renderAdmin, parseAgenda, AG_STD, SERVER, DEMO, apply, render, loadAdmin, phase, today, span, range, fd };
+window.AFK = { tx, std, FYLL, lesMine, lagreMine, mine, loadPublic, klar: () => klar, celle, huskKode, kort, hvemKan, TG, erRed, lanKontakt, genKontakt, PACK, daysTo, TEKSTER, RULES, rules, sortKey, renderTexts, dateTile, lastScript, at, api, S, $, esc, toast, ask, copy, renderAdmin, parseAgenda, AG_STD, SERVER, DEMO, apply, render, loadAdmin, phase, today, span, range, fd };
 
 /* ---------- Oppstart ---------- */
 if (DEMO && !TEST) $("demo").classList.remove("hide");

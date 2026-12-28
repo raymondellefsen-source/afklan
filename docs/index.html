@@ -34,7 +34,8 @@
   <div class="actions"><select id="test-fase" aria-label="Vis siden som om"><option value="" selected disabled>Hopp til …</option><option value="for">Før påmeldingen åpner</option><option value="apen">Påmeldingen er åpen</option><option value="siste">Siste dag for påmelding</option><option value="stengt">Fristen er ute</option><option value="pagar">LANet pågår</option><option value="etter">Etter LANet</option></select><button type="button" class="sm" id="test-ny">Start på nytt</button><a class="btn sm" href="./admin">Til den ekte siden</a></div></div>
 <div class="demo hide" id="demo">Demomodus: påmeldinger lagres ikke, og deltakerne er eksempler.</div>
 <!-- Bare for den som er logget inn i admin (visning() i app.js) -->
-<div class="adm-bar hide" id="adm-bar" role="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span><b id="bar-b">Slik ser deltakerne siden.</b> <span id="bar-t"></span></span><a class="btn sm" href="#admin" id="bar-a">Til admin</a></div>
+<div class="adm-bar hide" id="adm-bar" role="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="bar-se"><b id="bar-b">Slik ser deltakerne siden.</b> <span id="bar-t"></span></span><button type="button" class="btn sm bar-se red-only" id="rt-start">Rediger tekster</button><a class="btn sm bar-se" href="#admin" id="bar-a">Til admin</a>
+  <span class="bar-red"><b>Trykk på en tekst for å endre den.</b> Stiplet ramme kan endres.</span><select class="bar-red" id="rt-side" aria-label="Gå til side"></select><button type="button" class="btn sm bar-red" id="rt-ferdig">Ferdig</button></div>
 <a class="siste hide" id="siste" href="#pamelding"><span id="siste-t"></span><b>Meld deg på</b></a>
 <header id="top" class="hide">
   <div class="wrap">
@@ -84,7 +85,7 @@
           <div class="comp-date" id="h-tile"></div>
           <div><h2 id="h-navn"></h2><p><span class="e-dato"></span></p><p><span class="e-sted"></span> · <span class="e-pris"></span> kr</p></div>
         </div>
-        <p class="comp-text hide" id="h-info"></p>
+        <p class="comp-text hide" id="h-info" data-rt="ev:info"></p>
         <div id="h-now" class="hide"></div>
         <div class="betal hide"></div>
         <div id="h-status-wrap">
@@ -96,7 +97,7 @@
           <a class="btn red block" href="#pamelding" id="h-cta">Meld deg på</a>
           <p class="muted small" id="n-text"></p>
         </div>
-        <div class="sporsmal hide"><b>Spørsmål om LANet?</b><div class="kontakt"></div></div>
+        <div class="sporsmal hide"><b data-text="sporsmal">Spørsmål om LANet?</b><div class="kontakt"></div></div>
         <div class="tg hide"><a class="btn" target="_blank" rel="noopener">Åpne Telegram-gruppa</a></div>
       </article>
       <div class="laste" id="h-wait" role="status"><p class="muted laste-t">Laster …</p><button type="button" class="hide" data-igjen>Prøv igjen</button></div>
@@ -113,19 +114,19 @@
   </section>
 
   <nav class="tiles" aria-label="Mer om LANet">
-    <a href="#lan"><b>Program og pakkeliste</b><span class="muted">Hva skjer, og hva du skal ha med</span></a>
-    <a href="#deltakere"><b>Deltakerliste</b><span class="muted"><span id="h-antall">…</span> påmeldte</span></a>
-    <a href="#info"><b>Regler</b><span class="muted">Gjelder alle på LAN</span></a>
-    <a href="#turneringer" id="tile-tur" class="hide"><b>Turneringer</b><span class="muted">Følg kampene</span></a>
-    <a href="#tilbakemelding" id="tile-tilbake" class="hide"><b>Hvordan var LANet?</b><span class="muted" id="tile-tilbake-t"></span></a>
-    <a href="#min" id="tile-min" class="hide"><b>Min side</b><span class="muted" id="tile-min-t"></span></a>
-    <a href="#foreldre" id="tile-foreldre" class="hide"><b>For foreldre og nye</b><span class="muted">Oppmøte, mat, soving og henting</span></a>
-    <a href="#hall" id="tile-hall" class="hide"><b>Hall of fame</b><span class="muted">Vinnere fra tidligere LAN</span></a>
+    <a href="#lan"><b data-text="kLant">Program og pakkeliste</b><span class="muted" data-text="kLan">Hva skjer, og hva du skal ha med</span></a>
+    <a href="#deltakere"><b data-text="kDelt">Deltakerliste</b><span class="muted"><span id="h-antall">…</span> påmeldte</span></a>
+    <a href="#info"><b data-text="kRegt">Regler</b><span class="muted" data-text="kReg">Gjelder alle på LAN</span></a>
+    <a href="#turneringer" id="tile-tur" class="hide"><b data-text="kTurt">Turneringer</b><span class="muted" data-text="kTur">Følg kampene</span></a>
+    <a href="#tilbakemelding" id="tile-tilbake" class="hide"><b data-text="kTilt">Hvordan var LANet?</b><span class="muted" id="tile-tilbake-t"></span></a>
+    <a href="#min" id="tile-min" class="hide"><b data-text="kMint">Min side</b><span class="muted" id="tile-min-t"></span></a>
+    <a href="#foreldre" id="tile-foreldre" class="hide"><b data-text="kFot">For foreldre og nye</b><span class="muted" data-text="kFo">Oppmøte, mat, soving og henting</span></a>
+    <a href="#hall" id="tile-hall" class="hide"><b data-text="kHallt">Hall of fame</b><span class="muted" data-text="kHall">Vinnere fra tidligere LAN</span></a>
   </nav>
 
   <section class="box overview">
-    <div id="kommende-boks" class="hide"><h2>Kommende LAN</h2><div id="lan-kommende"></div></div>
-    <details class="past"><summary><h2>Tidligere LAN</h2></summary><ul class="past-list" id="lan-tidligere"></ul></details>
+    <div id="kommende-boks" class="hide"><h2 data-text="hKom">Kommende LAN</h2><div id="lan-kommende"></div></div>
+    <details class="past"><summary><h2 data-text="hTid">Tidligere LAN</h2></summary><ul class="past-list" id="lan-tidligere"></ul></details>
   </section>
 </div></div>
 
@@ -135,21 +136,21 @@
     <h2 class="e-navn" style="margin-bottom:6px"></h2>
     <p class="muted" style="margin:0 0 20px"><span class="e-dato"></span> · <span class="e-sted"></span></p>
     <div class="grid">
-      <div class="card"><h3>Pris</h3><p class="muted"><span class="e-pris"></span> kr, betales med Vipps når du melder deg på. Frist <span class="e-frist"></span>.</p></div>
-      <div class="card"><h3>Hvem kan bli med?</h3><p class="muted" data-text="hvem">De i BUK-alder. På høst-LANet må du fylle minst 13 år det året. På vår-LANet må du fylle minst 14 år det året.</p></div>
-      <div class="card hide" id="n-info-wrap"><h3>Mer informasjon</h3><p class="muted comp-text" id="n-info"></p></div>
-      <div class="card sporsmal hide"><h3>Spørsmål om LANet?</h3><div class="kontakt"></div></div>
-      <div class="card tg hide"><h3>Telegram-gruppe</h3><p class="muted">Gruppa for dette LANet. Her kommer beskjeder før og under LANet.</p><a class="btn" target="_blank" rel="noopener">Åpne Telegram-gruppa</a></div>
-      <div class="card"><h3>Vask søndag</h3><p class="muted" data-text="vask">Alle rydder og vasker sammen før vi drar. Foreldrene får beskjed når det er klart for henting.</p></div>
+      <div class="card"><h3 data-text="lPrist">Pris</h3><p class="muted" data-text="lPris">{pris}, betales med Vipps når du melder deg på. Frist {frist}.</p></div>
+      <div class="card"><h3 data-text="lHvemt">Hvem kan bli med?</h3><p class="muted" data-text="hvem">De i BUK-alder. På høst-LANet må du fylle minst 13 år det året. På vår-LANet må du fylle minst 14 år det året.</p></div>
+      <div class="card hide" id="n-info-wrap"><h3 data-text="lInfot">Mer informasjon</h3><p class="muted comp-text" id="n-info" data-rt="ev:info"></p></div>
+      <div class="card sporsmal hide"><h3 data-text="sporsmal">Spørsmål om LANet?</h3><div class="kontakt"></div></div>
+      <div class="card tg hide"><h3 data-text="lTgt">Telegram-gruppe</h3><p class="muted" data-text="lTg">Gruppa for dette LANet. Her kommer beskjeder før og under LANet.</p><a class="btn" target="_blank" rel="noopener">Åpne Telegram-gruppa</a></div>
+      <div class="card"><h3 data-text="lVaskt">Vask søndag</h3><p class="muted" data-text="vask">Alle rydder og vasker sammen før vi drar. Foreldrene får beskjed når det er klart for henting.</p></div>
     </div>
     <div id="n-agenda-wrap" class="hide" style="margin-top:28px">
-      <h3 style="font-size:22px">Program</h3>
-      <div class="agenda" id="agenda"></div>
-      <p class="muted small">Programmet kan endre seg.</p>
+      <h3 style="font-size:22px" data-text="lProgt">Program</h3>
+      <div class="agenda" id="agenda" data-rt="ev:agenda"></div>
+      <p class="muted small" data-text="lProg">Programmet kan endre seg.</p>
     </div>
     <div class="card" style="margin-top:28px">
-      <h3 style="font-size:22px">Pakkeliste</h3>
-      <ul id="pack" style="columns:3 180px;margin:0;padding-left:1.2em"></ul>
+      <h3 style="font-size:22px" data-text="lPakkt">Pakkeliste</h3>
+      <ul id="pack" data-rt="ev:pakkeliste" style="columns:3 180px;margin:0;padding-left:1.2em"></ul>
     </div>
     <div class="row"><a class="btn red" href="#pamelding" id="n-cta">Meld deg på</a></div>
   </div></section>
@@ -200,7 +201,7 @@
 </div>
 
 <div id="v-turneringer" class="view hide"><section class="band"><div class="wrap">
-  <h2>Turneringer</h2>
+  <h2 data-text="tTur">Turneringer</h2>
   <div id="pub-tur"></div>
 </div></section></div>
 
@@ -212,15 +213,15 @@
       <h3 style="margin-top:14px" class="e-navn"></h3>
       <p class="muted" style="margin:0"><span class="e-dato"></span> på <span class="e-sted"></span></p>
       <p class="muted" style="margin:6px 0 0">Frist <span class="e-frist"></span> · <span class="e-pris"></span> kr</p>
-      <div class="sporsmal hide"><b>Spørsmål om LANet?</b><div class="kontakt"></div></div>
+      <div class="sporsmal hide"><b data-text="sporsmal">Spørsmål om LANet?</b><div class="kontakt"></div></div>
     </div>
     <div class="card">
-      <h3>Slik fungerer det</h3>
+      <h3 data-text="pSlikt">Slik fungerer det</h3>
       <ol class="how">
-        <li><span>Fyll ut skjemaet. Det tar under ett minutt.</span></li>
-        <li><span>Betal <b><span class="e-pris"></span> kr</b> i Vipps med navnet ditt i meldingen.</span></li>
-        <li><span>Vi bekrefter betalingen og legger deg til i Telegram-gruppa.</span></li>
-        <li><span>Bli med på rydding og vask søndag før du drar.</span></li>
+        <li><span data-text="pSlik1">Fyll ut skjemaet. Det tar under ett minutt.</span></li>
+        <li><span data-text="pSlik2">Betal {pris} i Vipps med navnet ditt i meldingen.</span></li>
+        <li><span data-text="pSlik3">Vi bekrefter betalingen og legger deg til i Telegram-gruppa.</span></li>
+        <li><span data-text="pSlik4">Bli med på rydding og vask søndag før du drar.</span></li>
       </ol>
     </div>
   </aside>
@@ -235,8 +236,8 @@
       <div class="actions" style="margin-top:18px;justify-content:center"><a class="btn" href="#lan">Se alle LAN</a></div>
     </div>
     <div id="reg-form-wrap" class="card">
-      <h2 style="font-size:30px;margin-bottom:6px">Meld deg på</h2>
-      <p class="lead" style="margin:0 0 18px">Det tar under ett minutt.</p>
+      <h2 style="font-size:30px;margin-bottom:6px" data-text="pSkjt">Meld deg på</h2>
+      <p class="lead" style="margin:0 0 18px" data-text="pSkj">Det tar under ett minutt.</p>
       <form id="reg" novalidate>
         <div class="f2">
           <label>Fullt navn<input id="r-navn" autocomplete="name" maxlength="80" placeholder="F.eks. Ola Nordmann" required></label>
@@ -247,7 +248,7 @@
           <label>Hva tar du med?<select id="r-utstyr"><option>PC</option><option>Konsoll</option><option>Begge deler</option></select></label>
         </div>
         <div id="r-foresatt" class="hide">
-          <p class="note">Under 18 år: skriv inn en foresatt vi kan kontakte under LANet.</p>
+          <p class="note" data-text="pU18">Under 18 år: skriv inn en foresatt vi kan kontakte under LANet.</p>
           <div class="f2">
             <label>Navn på foresatt<input id="r-fnavn" maxlength="80"></label>
             <label>Mobil til foresatt<input id="r-ftlf" type="tel" maxlength="20"></label>
@@ -255,24 +256,24 @@
         </div>
         <input id="r-nettside" name="nettside" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
         <label>Allergier eller annet vi bør vite<textarea id="r-info" maxlength="500" placeholder="La stå tomt hvis ingen"></textarea></label>
-        <details class="decl"><summary>Regler for LANet – les før du godtar</summary><ol class="rules" id="rules-decl" style="margin-top:10px"></ol></details>
+        <details class="decl"><summary><span data-text="pRegt">Regler for LANet – les før du godtar</span></summary><ol class="rules" id="rules-decl" data-rt="regler" style="margin-top:10px"></ol></details>
         <label class="chk"><input type="checkbox" id="r-camp"><span id="r-camp-t">Jeg er i BUK-alder</span></label>
-        <label class="chk"><input type="checkbox" id="r-regler"><span>Jeg har lest og godtar reglene</span></label>
-        <label class="chk"><input type="checkbox" id="r-vask"><span>Jeg blir med å rydde og vaske søndag før jeg drar</span></label>
+        <label class="chk"><input type="checkbox" id="r-regler"><span data-text="pOkReg">Jeg har lest og godtar reglene</span></label>
+        <label class="chk"><input type="checkbox" id="r-vask"><span data-text="pOkVask">Jeg blir med å rydde og vaske søndag før jeg drar</span></label>
         <p class="err" id="r-err" role="alert"></p>
         <button class="red block" type="submit" id="r-btn">Gå videre til betaling</button>
-        <p class="privacy"><b>Personvern:</b> Vi lagrer navn, om du er under eller over 18, mobilnummer, foresatt (for under 18) og det du skriver om allergier. Det brukes bare til å gjennomføre LANet, og bare LAN-Masters ser det. På deltakerlista vises bare fornavn og forbokstaven i etternavnet. Telefonnumre, foresatte og allergier slettes når LANet avsluttes. <span id="pv-kopi"></span> Navnet huskes også på denne enheten, så du finner Vipps-lenken igjen.</p>
+        <p class="privacy"><b>Personvern:</b> <span data-text="pv">Vi lagrer navn, om du er under eller over 18, mobilnummer, foresatt (for under 18) og det du skriver om allergier. Det brukes bare til å gjennomføre LANet, og bare LAN-Masters ser det. På deltakerlista vises bare fornavn og forbokstaven i etternavnet. Telefonnumre, foresatte og allergier slettes når LANet avsluttes.</span> <span id="pv-kopi"></span> <span data-text="pv2">Navnet huskes også på denne enheten, så du finner Vipps-lenken igjen.</span></p>
       </form>
     </div>
     <div id="reg-done" class="card done hide">
-      <h2>Nesten ferdig!</h2>
-      <p>Takk, <b id="d-navn"></b>. Betal nå for å sikre plassen.</p>
+      <h2 data-text="dt">Nesten ferdig!</h2>
+      <p>Takk, <b id="d-navn"></b>. <span data-text="d1">Betal nå for å sikre plassen.</span></p>
       <div class="amount"><span class="e-pris"></span> kr</div>
-      <p class="muted">Skriv navnet ditt i meldingsfeltet i Vipps, så vi ser hvem som har betalt.</p>
+      <p class="muted" data-text="d2">Skriv navnet ditt i meldingsfeltet i Vipps, så vi ser hvem som har betalt.</p>
       <div class="row"><a class="btn vipps" id="vipps-link" target="_blank" rel="noopener">Betal med Vipps</a></div>
-      <p class="muted small">Lukker du siden, finner du Vipps-lenken igjen på forsiden på denne enheten.</p>
-      <p class="muted small" style="margin-top:24px">Får du ikke opp lenken? Søk etter «AFK-LAN Kassa» i Vipps.</p>
-      <div class="tg hide"><p>Bli med i Telegram-gruppa for LANet, så får du beskjedene.</p><a class="btn" target="_blank" rel="noopener">Åpne Telegram-gruppa</a></div>
+      <p class="muted small" data-text="d3">Lukker du siden, finner du Vipps-lenken igjen på forsiden på denne enheten.</p>
+      <p class="muted small" style="margin-top:24px" data-text="d4">Får du ikke opp lenken? Søk etter «AFK-LAN Kassa» i Vipps.</p>
+      <div class="tg hide"><p data-text="d5">Bli med i Telegram-gruppa for LANet, så får du beskjedene.</p><a class="btn" target="_blank" rel="noopener">Åpne Telegram-gruppa</a></div>
       <div class="row"><a class="btn" href="#deltakere">Se deltakerlista</a><a class="btn hide" href="#min" id="d-min">Stem på spill og turneringer</a></div>
     </div>
   </div>
@@ -281,23 +282,23 @@
 <!-- INFO -->
 <div id="v-info" class="view hide">
   <section class="band"><div class="wrap grid">
-    <div class="card"><h2 style="font-size:28px">Regler for alle</h2><ol class="rules" id="rules"></ol></div>
+    <div class="card"><h2 style="font-size:28px" data-text="rt">Regler for alle</h2><ol class="rules" id="rules" data-rt="regler"></ol></div>
   </div></section>
 </div>
 
 <!-- DELTAKERE -->
 <div id="v-deltakere" class="view hide"><section class="band"><div class="wrap">
-  <h2>Deltakere</h2>
+  <h2 data-text="delt">Deltakere</h2>
   <p style="margin:0 0 18px"><b id="dl-count">0</b> påmeldte</p>
   <ul class="plist" id="dl-list"></ul>
 </div></section></div>
 
 <!-- MIN SIDE, FORELDRE, HALL OF FAME OG TILBAKEMELDING (docs/mer.js) -->
 <div id="v-min" class="view hide"><section class="band"><div class="wrap narrow">
-  <h2>Min side</h2>
-  <p id="mi-ingen" class="empty hide">Neste LAN har ikke fått dato ennå. Kom tilbake når påmeldingen har åpnet.</p>
+  <h2 data-text="mt">Min side</h2>
+  <p id="mi-ingen" class="empty hide" data-text="mIngen">Neste LAN har ikke fått dato ennå. Kom tilbake når påmeldingen har åpnet.</p>
   <form id="mi-finn" class="card hide">
-    <p style="margin:0">Skriv det du brukte da du meldte deg på, så finner vi deg.</p>
+    <p style="margin:0" data-text="mFinn">Skriv det du brukte da du meldte deg på, så finner vi deg.</p>
     <div class="f2"><label>Fornavn<input id="mi-fornavn" autocomplete="given-name" maxlength="80"></label><label>Mobilnummer<input id="mi-tlf" type="tel" autocomplete="tel" maxlength="20"></label></div>
     <p class="err" id="mi-err" role="alert"></p>
     <div class="actions"><button type="submit" class="red" id="mi-knapp">Finn meg</button><a href="#pamelding">Ikke meldt på ennå?</a></div>
@@ -305,39 +306,39 @@
   <div id="mi-jeg" class="hide mi-jeg"><p>Hei, <b id="mi-navn"></b>!</p><div class="actions"><span id="mi-velg" class="actions"></span><button type="button" class="sm" id="mi-bytt">Ikke deg?</button></div></div>
   <div id="mi-rom" class="panel hide"></div>
   <form id="mi-stem" class="panel hide">
-    <div><h3>Stem på spill</h3><p class="muted" style="margin:0">Kryss av for det du vil spille på LANet, og for turneringene du vil være med på.</p></div>
+    <div><h3 data-text="mStemt">Stem på spill</h3><p class="muted" style="margin:0" data-text="mStem">Kryss av for det du vil spille på LANet, og for turneringene du vil være med på.</p></div>
     <table class="stem"><thead><tr><th>Spill</th><th>Vil spille</th><th>Turnering</th></tr></thead><tbody id="st-rader"></tbody></table>
-    <p class="muted hide" id="st-logg" style="margin:0">Finn deg selv øverst for å stemme.</p>
+    <p class="muted hide" id="st-logg" style="margin:0" data-text="mLogg">Finn deg selv øverst for å stemme.</p>
     <div id="st-bunn" class="hide"><label>Mangler det et spill? (valgfritt)<input id="st-f" maxlength="60" autocomplete="off"></label><div class="actions" style="margin-top:14px"><button type="submit" class="red" id="st-lagre">Lagre stemmene</button><span class="muted small" id="st-msg" role="status"></span></div></div>
   </form>
-  <div id="mi-tur" class="hide"><h3 class="sub">Meld deg på turnering</h3><div id="tp-liste"></div></div>
+  <div id="mi-tur" class="hide"><h3 class="sub" data-text="mTurt">Meld deg på turnering</h3><div id="tp-liste"></div></div>
 </div></section></div>
 
 <div id="v-foreldre" class="view hide"><section class="band"><div class="wrap">
-  <h2>For foreldre og nye</h2>
+  <h2 data-text="fot">For foreldre og nye</h2>
   <p class="lead"><span class="e-navn"></span> · <span class="e-dato"></span> · <span class="e-sted"></span></p>
   <div class="grid">
-    <div class="card"><h3>Hva er LAN?</h3><p class="muted" data-text="foNy">Vi møtes med hver vår PC eller konsoll og spiller sammen en hel helg, med turneringer, mat og premier.</p><p><a href="#lan">Se program og pakkeliste</a></p></div>
-    <div class="card"><h3>Oppmøte</h3><p>Vi er på <b class="e-sted"></b>.</p><ul class="tider" id="fo-start"></ul><p class="muted" data-text="foStart">Kom når programmet starter, ikke før.</p></div>
-    <div class="card"><h3>Soving</h3><ul class="tider" id="fo-natt"></ul><p class="muted" data-text="foSov">Det er alltid voksne mentorer til stede hele natta. Alle sover i rommet de har fått, på grunn av brannsikkerheten. Ta med eget liggeunderlag eller madrass, og dyne eller sovepose.</p></div>
-    <div class="card"><h3>Mat</h3><ul class="tider" id="fo-mat"></ul><p class="hide" id="fo-spis"></p><p class="muted" data-text="foMat">Skriv allergier i påmeldingen, så tar vi hensyn til det.</p></div>
-    <div class="card"><h3>Vask og henting</h3><ul class="tider" id="fo-slutt"></ul><p class="muted" data-text="foSlutt">Alle er med på vasken før de drar. Vent med å hente til vi sier fra at vasken er ferdig. Må noen dra tidligere, så gi beskjed på forhånd.</p></div>
-    <div class="card sporsmal hide"><h3>Hvem kan jeg ringe?</h3><div class="kontakt"></div></div>
-    <div class="card"><h3>Regler</h3><p class="muted">Er deltakeren under 18, skal navn og mobil til en foresatt være med i påmeldingen.</p><p><a href="#info">Les reglene</a></p></div>
+    <div class="card"><h3 data-text="foNyt">Hva er LAN?</h3><p class="muted" data-text="foNy">Vi møtes med hver vår PC eller konsoll og spiller sammen en hel helg, med turneringer, mat og premier.</p><p><a href="#lan">Se program og pakkeliste</a></p></div>
+    <div class="card"><h3 data-text="foStartt">Oppmøte</h3><p>Vi er på <b class="e-sted"></b>.</p><ul class="tider" id="fo-start"></ul><p class="muted" data-text="foStart">Kom når programmet starter, ikke før.</p></div>
+    <div class="card"><h3 data-text="foSovt">Soving</h3><ul class="tider" id="fo-natt"></ul><p class="muted" data-text="foSov">Det er alltid voksne mentorer til stede hele natta. Alle sover i rommet de har fått, på grunn av brannsikkerheten. Ta med eget liggeunderlag eller madrass, og dyne eller sovepose.</p></div>
+    <div class="card"><h3 data-text="foMatt">Mat</h3><ul class="tider" id="fo-mat"></ul><p class="hide" id="fo-spis"></p><p class="muted" data-text="foMat">Skriv allergier i påmeldingen, så tar vi hensyn til det.</p></div>
+    <div class="card"><h3 data-text="foSluttt">Vask og henting</h3><ul class="tider" id="fo-slutt"></ul><p class="muted" data-text="foSlutt">Alle er med på vasken før de drar. Vent med å hente til vi sier fra at vasken er ferdig. Må noen dra tidligere, så gi beskjed på forhånd.</p></div>
+    <div class="card sporsmal hide"><h3 data-text="foRingt">Hvem kan jeg ringe?</h3><div class="kontakt"></div></div>
+    <div class="card"><h3 data-text="foRegt">Regler</h3><p class="muted" data-text="foReg">Er deltakeren under 18, skal navn og mobil til en foresatt være med i påmeldingen.</p><p><a href="#info">Les reglene</a></p></div>
   </div>
 </div></section></div>
 
 <div id="v-hall" class="view hide"><section class="band"><div class="wrap">
-  <h2>Hall of fame</h2>
+  <h2 data-text="hallt">Hall of fame</h2>
   <div class="grid" id="hall-liste"></div>
 </div></section></div>
 
 <div id="v-tilbakemelding" class="view hide"><section class="band"><div class="wrap narrow">
-  <h2>Hvordan var LANet?</h2>
-  <p id="ti-stengt" class="empty hide">Du kan svare her når et LAN er ferdig.</p>
-  <div id="ti-takk" class="card hide"><h3>Takk for svaret!</h3><p class="muted">Det hjelper oss å gjøre neste LAN bedre.</p></div>
+  <h2 data-text="tit">Hvordan var LANet?</h2>
+  <p id="ti-stengt" class="empty hide" data-text="tiStengt">Du kan svare her når et LAN er ferdig.</p>
+  <div id="ti-takk" class="card hide"><h3 data-text="tiTakkt">Takk for svaret!</h3><p class="muted" data-text="tiTakk">Det hjelper oss å gjøre neste LAN bedre.</p></div>
   <form id="ti-form" class="card hide">
-    <p style="margin:0">Om <b id="ti-navn"></b>. Svaret er anonymt, så ikke skriv navn.</p>
+    <p style="margin:0">Om <b id="ti-navn"></b>. <span data-text="tiAnon">Svaret er anonymt, så ikke skriv navn.</span></p>
     <fieldset class="karakter"><legend>Hva synes du om LANet?</legend><label><input type="radio" name="ti-k" value="1"><span>1</span></label><label><input type="radio" name="ti-k" value="2"><span>2</span></label><label><input type="radio" name="ti-k" value="3"><span>3</span></label><label><input type="radio" name="ti-k" value="4"><span>4</span></label><label><input type="radio" name="ti-k" value="5"><span>5</span></label><small class="muted">1 er dårlig, 5 er kjempebra</small></fieldset>
     <label>Hva var bra? (valgfritt)<textarea id="ti-bra" maxlength="500"></textarea></label>
     <label>Hva kan bli bedre? (valgfritt)<textarea id="ti-bedre" maxlength="500"></textarea></label>
@@ -622,7 +623,8 @@
       </form>
       <form id="texts" class="panel" data-seen="alle" data-where="på forsiden og LAN-siden">
         <h3>Tekster på siden</h3>
-        <p class="muted">Et tomt felt gir standardteksten, som står i grått.</p>
+        <div class="actions" style="margin-bottom:14px"><button type="button" class="red" id="rt-admin">Rediger rett på siden</button></div>
+        <p class="muted">Der kan du trykke på en tekst og endre den der den står. Du kan også endre de vanligste tekstene her. Et tomt felt gir standardteksten, som står i grått.</p>
         <div id="tx-fields"></div>
         <label>Regler, én per linje<textarea id="tx-regler" rows="12" maxlength="4000"></textarea><span class="hint">Vises under Regler og i påmeldingen.</span></label>
         <div class="actions"><button class="red" type="submit">Lagre tekstene</button><button type="button" id="tx-std">Fyll inn standardreglene for å endre dem</button></div>
@@ -830,12 +832,19 @@
 </div></section></div>
 </main>
 <footer id="foot"><div class="wrap">
-  <b>Generell kontakt</b>
+  <b data-text="fotKont">Generell kontakt</b>
   <div class="kontakt" id="kontakt"></div>
   <span class="foot-end">© <span id="year">2026</span> AFK LAN</span>
 </div></footer>
 <div id="print-area" aria-hidden="true"></div>
 <div class="toast hide" id="toast" role="status" aria-live="polite"></div>
+<!-- Endre én tekst (docs/rediger.js). Bare for redaktøren -->
+<div class="modal hide" id="rt" role="dialog" aria-modal="true" aria-labelledby="rt-tittel"><form class="card" id="rt-form">
+  <h3 id="rt-tittel">Endre teksten</h3>
+  <textarea id="rt-felt" aria-labelledby="rt-tittel" aria-describedby="rt-hint"></textarea>
+  <p class="hint" id="rt-hint"></p><p class="err" id="rt-err" role="alert"></p>
+  <div class="actions"><button type="button" class="sm" id="rt-std">Bruk standardteksten</button><span class="rt-luft"></span><button type="button" id="rt-avbryt">Avbryt</button><button type="submit" class="red" id="rt-lagre">Lagre</button></div>
+</form></div>
 <div class="modal hide" id="modal" role="dialog" aria-modal="true" aria-labelledby="mo-title"><div class="card">
   <h3 id="mo-title">Er du sikker?</h3><p class="muted" id="mo-text"></p>
   <div class="actions" style="justify-content:flex-end"><button id="mo-no">Avbryt</button><button class="red" id="mo-yes">Fortsett</button></div>
@@ -846,5 +855,6 @@
 <script src="admin.js"></script>
 <script src="mer.js"></script>
 <script src="meldinger.js"></script>
+<script src="rediger.js"></script>
 </body>
 </html>

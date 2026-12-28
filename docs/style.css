@@ -668,3 +668,15 @@ body.laster :is(#v-lan,#v-pamelding,#v-deltakere,#v-turneringer){display:none}
 .rom-folk select{width:auto;max-width:52%;flex:none}
 #ansvar{margin:24px 0}#an-liste .panel{margin-bottom:10px}#an-liste summary h3{min-width:max-content}#an-liste .checklist label{font-weight:500}#an-ny{margin-top:14px}
 #t-rom .chips button.on{background:var(--ink);color:var(--bg)}
+
+/* Redaktøren endrer tekster rett på siden (docs/rediger.js) */
+[data-text]{white-space:pre-line}.how .fylt{font-weight:700}
+body:not(.rediger) .bar-red,body.rediger .bar-se{display:none!important}
+.adm-bar select{width:auto;max-width:240px;min-height:38px;padding:6px 10px;margin:0;font-size:14px}
+body.rediger :is([data-text],[data-rt]:not([data-rt=""])){outline:2px dashed oklch(80% .15 80);outline-offset:1px;border-radius:4px;cursor:pointer}
+body.rediger :is([data-text],[data-rt]:not([data-rt=""])):is(:hover,:focus-visible){background:oklch(80% .15 80/.18);outline-style:solid}
+/* Det som bare vises av og til, vises her så teksten kan endres */
+body.rediger :is(#reg-form-wrap,#reg-done,#h-steps,#ti-stengt,#ti-form,#ti-takk,#mi-ingen,#mi-finn,#mi-stem,#mi-tur,#st-logg,#r-foresatt).hide{display:block!important}
+body.rediger :is(#reg-form-wrap,#reg-done,#h-steps,#ti-stengt,#ti-form,#ti-takk,#mi-ingen,#mi-finn,#mi-stem,#mi-tur).hide::before{content:"Vises ikke for deltakerne akkurat nå";display:block;width:fit-content;margin:0 0 14px;padding:2px 10px;border-radius:99px;background:oklch(80% .15 80);color:#140d0e;font:700 13px/1.6 Inter,sans-serif}
+#rt .card{max-width:560px;max-height:100%;overflow:auto}#rt textarea{margin:0;min-height:0}#rt .rt-luft{flex:1}#rt-err:empty,#rt-hint:empty{display:none}
+@media(max-width:600px){.adm-bar{flex-wrap:wrap;justify-content:flex-start}.adm-bar>span{flex:1 1 100%}.adm-bar select{max-width:none;flex:1}#rt-std{flex:1 1 100%}.adm-bar>svg{display:none}}
