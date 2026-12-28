@@ -16,7 +16,7 @@ function sett(v) {
 }
 $("rt-start").addEventListener("click", () => sett(true));
 $("rt-ferdig").addEventListener("click", () => sett(false));
-$("rt-admin").addEventListener("click", () => { location.hash = "#hjem"; sett(true); });
+for (const id of ["rt-admin", "rt-topp"]) $(id).addEventListener("click", () => { location.hash = "#hjem"; sett(true); });
 $("rt-side").addEventListener("change", e => { location.hash = "#" + e.target.value; });
 addEventListener("hashchange", () => sett(paa && !["admin", "skjerm"].includes(AFK_RUTE.side())));
 
