@@ -288,6 +288,7 @@ document.querySelectorAll("[data-seen]").forEach(n => {
   if (n.tagName === "P") n.innerHTML = seenTag(k, n.innerHTML);
   else n.insertAdjacentHTML("afterbegin", seenTag(k, "<b>" + SEEN[k][0] + "</b> " + n.dataset.where));
 });
+$("seen-key").insertAdjacentHTML("beforeend", Object.keys(SEEN).map(k => seenTag(k, "<b>" + SEEN[k][0] + "</b>")).join("") + "<span>Uten merke: bare admin</span>");
 $("s-pakkeliste").placeholder = "Tomt = standardlista:\n" + PACK.join("\n");
 
 /* ---------- Påmeldinger som er gjort på denne enheten ----------
