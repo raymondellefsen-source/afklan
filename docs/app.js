@@ -291,7 +291,8 @@ document.querySelectorAll("[data-seen]").forEach(n => {
     if (o) o.insertAdjacentHTML("afterend", t); else n.insertAdjacentHTML("afterbegin", t);
   }
 });
-$("seen-key").insertAdjacentHTML("beforeend", Object.keys(SEEN).map(k => seenTag(k, "<b>" + SEEN[k][0] + "</b>")).join("") + "<span>Uten merke: bare admin</span>");
+$("seen-key").insertAdjacentHTML("beforeend", Object.keys(SEEN).map(k => seenTag(k, "<b>" + SEEN[k][0] + "</b>")).join("") +
+  '<span class="seen-tag seen-uten"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3z"/></svg><span><b>Uten merke: bare admin</b></span></span>');
 $("s-pakkeliste").placeholder = "Tomt = standardlista:\n" + PACK.join("\n");
 
 /* ---------- Påmeldinger som er gjort på denne enheten ----------

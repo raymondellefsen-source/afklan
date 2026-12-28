@@ -530,6 +530,8 @@ body.tvmode .adm-bar,body.tvmode .siste{display:none!important}
 /* Admin: ryddigere oppsett. PC har menyen til venstre, mobil har grupper øverst og fanene i valgt gruppe under */
 .panel.seen-alle{background:color-mix(in oklab,var(--card),#15803d 9%);border-top-color:#15803d80;border-right-color:#15803d80;border-bottom-color:#15803d80}
 .seen-key{align-items:center;color:var(--mut);font-size:14px}.seen-key .seen-tag{align-items:center}
+/* Samme lyse farge og hengelås som linjen «Bare for admin». Ingen strek, for det som er uten merke, har ingen */
+.seen-uten{--seen:#f3eeee}.seen-key .seen-uten{border-left-color:transparent}
 @media(min-width:1000px) and (max-width:1099px){.seen-key>span:first-child{display:none}}
 .admin-top{margin-bottom:16px}
 .admin-nav{position:static;margin:0;padding:0;border:0;overflow:visible}
