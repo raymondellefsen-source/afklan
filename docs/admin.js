@@ -226,6 +226,8 @@ function renderHusk() {
       if (n <= 14 && P.some(p => p.info)) add("Sjekk allergiene før dere handler mat.", "del");
       if (n <= 14 && igjen) add(igjen + " punkter gjenstår på sjekklisten.", "");
     }
+    const an = window.AFK_N?.mangler() || 0;
+    if (an && ph === "kommer" && n <= 30) add(an + (an === 1 ? " ansvarsområde" : " ansvarsområder") + " mangler navn.", "");
     if (ubet && (ph === "pagar" || f !== null && f <= 0)) add(ubet + " har ikke betalt.", "del");
   }
   const mangler = P.filter(p => p.alder === "Under 18" && !(p.fnavn && p.ftlf)).length;
@@ -255,15 +257,17 @@ $("avslutt").addEventListener("click", async e => {
   if (!S.ev.fra && !P.length) { $("avslutt-msg").textContent = "Det er ikke noe LAN å avslutte. Det kan være avsluttet allerede."; return; }
   const tidlig = S.ev.til && today() < S.ev.til ? "LANet er ikke over ennå. " : "";
   if (!await ask("Avslutte " + S.ev.navn + "?", tidlig + (ubet ? ubet + " har ikke betalt. " : "") + "Det tas en sikkerhetskopi først. Så flyttes deltakerne til arkivet uten telefonnumre, foresatte og allergier, og påmeldingen stenges.")) return;
+  let vinnere;
+  try { vinnere = await window.AFK_N.vinnere(); } catch (err) { $("avslutt-msg").textContent = err.message; return; }
   b.disabled = true; $("avslutt-msg").textContent = "Avslutter …";
   const ferdig = async n => {
     for (const k of ["settings", "signup", "budget"]) G[k].saved = null;
-    lastet = false; window.AFK_T?.glem(); if (S.ev.fra || S.adm.deltakere.length) await loadAdmin(); else render();
+    lastet = false; window.AFK_T?.glem(); window.AFK_N?.glem(); if (S.ev.fra || S.adm.deltakere.length) await loadAdmin(); else render(); await window.AFK.loadPublic(); // vinnerne i Hall of fame
     $("avslutt-msg").textContent = "LANet er avsluttet, og " + n + " deltakere er arkivert. Legg inn neste LAN i fanen «Neste LAN».";
   };
   try {
     if (S.ev.kontaktnavn && !S.adm.ev.ansvarlige) await api("settings", { kode: S.kode, ev: { ansvarlige: S.ev.kontaktnavn } }); // følger med til Erfaringer
-    const j = await api("avslutt", { kode: S.kode });
+    const j = await api("avslutt", { kode: S.kode, vinnere });
     await ferdig(j.arkivert);
   } catch (err) {
     $("avslutt-msg").textContent = err.message;
@@ -293,7 +297,7 @@ function renderErf() {
     return '<details class="panel lesson" data-id="' + esc(l.id) + '"' + ((open ? open === l.id : !i) ? " open" : "") + "><summary><b>" + esc(l.navn) + '</b><span class="muted">' + esc(span(l.fra, l.til, l.periode)) + (l.deltakere ? " · " + esc(l.deltakere) + " deltakere" : "") + (x.bra || x.endre ? " · Har notater" : "") + "</span></summary>" +
       '<form id="ef-' + i + '">' + NOTAT.map(([k, t]) => "<label>" + t + '<textarea rows="4" maxlength="1500" id="e-' + k + "-" + i + '"></textarea></label>').join("") + '<div class="actions"><button type="submit" class="red">Lagre notater</button></div></form>' +
       "<h4>Slik var LANet</h4><dl>" + d.filter(v => v[1] || v[1] === 0).map(v => "<dt>" + v[0] + "</dt><dd>" + esc(v[1]) + "</dd>").join("") + "</dl>" +
-      (f ? li("Program", linjer(f.agenda)) + li("Turneringer", f.turneringer) + li("Premier", f.premier) + li("Sjekkliste", f.sjekkliste) + '<div class="actions" style="margin-top:14px"><button type="button" data-mal="' + esc(l.id) + '">Bruk som mal for neste LAN</button></div>' : "") + "</details>";
+      (f ? li("Program", linjer(f.agenda)) + li("Turneringer", f.turneringer) + li("Premier", f.premier) + li("Sjekkliste", f.sjekkliste) + li("Ansvar", f.ansvar) + '<div class="actions" style="margin-top:14px"><button type="button" data-mal="' + esc(l.id) + '">Bruk som mal for neste LAN</button></div>' : "") + "</details>";
   }).join("") : '<p class="empty">Ingen LAN er avsluttet ennå.</p>';
   L.forEach((l, i) => {
     const ids = NOTAT.map(([k]) => "e-" + k + "-" + i);
@@ -461,6 +465,7 @@ async function load() {
 }
 let lanSist = "";
 window.AFK_A = {
+  printHtml, husk: () => renderHusk(),
   render() {
     const e = S.ev;
     for (const k of Object.keys(FELT)) fill(k, k === "site" ? [...FELT.site.map(f => e[f]), ...GEN.map(f => S.tx[f] || "")] : FELT[k].map(f => f === "open" ? bryterPa(e) : e[f]));

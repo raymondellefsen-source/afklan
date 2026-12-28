@@ -652,3 +652,19 @@ body.laster :is(#v-lan,#v-pamelding,#v-deltakere,#v-turneringer){display:none}
 }
 .rydd-kabler{margin-top:8px}
 @media print{.los-kabel,.rydd-kabler{display:none!important}}
+
+/* Min side, foreldre, Hall of fame, tilbakemelding, romlister og ansvar (mer.js) */
+.mer-skjul{display:none!important}
+.mi-jeg{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-bottom:16px}.mi-jeg p{margin:0;font-size:18px}
+#mi-finn{margin-bottom:16px}#mi-rom .stats{margin:0}#mi-rom .stats b{font-size:22px;overflow-wrap:anywhere}#mi-rom .stats div{background:var(--soft)}
+.stem th:not(:first-child),.stem td:not(:first-child){width:76px;text-align:center}.stem td{vertical-align:middle}.stem .meter{height:8px;margin:6px 0 4px}
+.stem .kryss{display:grid;place-items:center;min-height:44px;cursor:pointer}
+.nytt-lag{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.nytt-lag label{flex:1 1 200px}.nytt-lag button{min-height:48px}
+.tider{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:4px}.tider b{color:var(--red2)}
+.hall{list-style:none;margin:0;padding:0;display:grid;gap:8px}.hall li{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;border-radius:12px;background:var(--soft)}.hall b{text-align:right;overflow-wrap:anywhere}
+.karakter{display:flex;flex-wrap:wrap;gap:8px;border:0;margin:0;padding:0}.karakter legend{padding:0;margin-bottom:8px;font-weight:600;font-size:14px}.karakter small{flex:1 1 100%}
+.karakter label{position:relative;flex:1 1 0;max-width:90px}.karakter input{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;cursor:pointer}
+.karakter span{display:grid;place-items:center;min-height:52px;border:1px solid var(--line);border-radius:12px;background:var(--soft);font-size:18px}.karakter input:checked+span{background:var(--red);border-color:var(--red);color:#fff}.karakter input:focus-visible+span{outline:2px solid var(--red2);outline-offset:2px}
+.rom-folk select{width:auto;max-width:52%;flex:none}
+#ansvar{margin:24px 0}#an-liste .panel{margin-bottom:10px}#an-liste summary h3{min-width:max-content}#an-liste .checklist label{font-weight:500}#an-ny{margin-top:14px}
+#t-rom .chips button.on{background:var(--ink);color:var(--bg)}
