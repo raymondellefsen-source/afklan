@@ -76,7 +76,7 @@ function renderMin() {
     vis("mi-bytt", true); $("mi-velg").innerHTML = andre.filter(x => x.id !== jeg.id).map(x => '<button type="button" class="sm" data-hvem="' + esc(x.id) + '">' + esc(x.navn) + "</button>").join("");
     const rom = [["Du sover i", jeg.sov], ["Du vasker", jeg.vask]].filter(x => x[1]);
     vis("mi-rom", rom.length);
-    $("mi-rom").innerHTML = "<h3>Rommet ditt</h3>" + '<div class="stats">' + rom.map(([l, r]) => "<div><b>" + esc(r.navn) + "</b><small>" + l + (r.ansv ? " · Ansvarlig: " + esc(r.ansv) : "") + "</small></div>").join("") + "</div>";
+    $("mi-rom").innerHTML = "<h3>Rommet ditt</h3>" + '<div class="stats">' + rom.map(([l, r]) => "<div><small>" + l + "</small><b>" + esc(r.navn) + "</b>" + (r.ansv ? "<small>Ansvarlig: " + esc(r.ansv) + "</small>" : "") + "</div>").join("") + "</div>";
   } else vis("mi-rom", false);
   renderStem(ingen, jeg); renderTurpam(ingen, jeg);
 }
@@ -290,7 +290,7 @@ const A = lagre("ansvar", "ansvar", stdOmr, d => Array.isArray(d) ? d.map(x => (
 A.etter = () => { $("an-t").textContent = anStatus(); window.AFK_A.husk(); };
 let mal = null;
 const anStatus = () => { const m = A.d.filter(x => !x.hvem).length; return m ? m + " av " + A.d.length + " områder mangler navn." : "Alle områdene har navn."; };
-const omrStatus = o => (o.hvem || "Mangler navn") + " · " + o.opp.filter(x => x.ok).length + " av " + o.opp.length;
+const omrStatus = o => (o.hvem || "Mangler navn") + " · " + o.opp.filter(x => x.ok).length + "/" + o.opp.length;
 function renderA() {
   if (!A.d) return;
   const apne = new Set([...document.querySelectorAll("#an-liste details[open]")].map(d => d.dataset.o));
