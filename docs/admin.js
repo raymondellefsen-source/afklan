@@ -1,6 +1,6 @@
 // Admin: skjemaer med «Ikke lagret ennå», forberedelser, pengeoversikt, utskrift, avslutning og erfaringer.
 (() => {
-const { sierBetalt, std: stdTekst, egen, PRAKTISK, huskKode, TG, erRed, TEKSTER, RULES, rules, dateTile, lastScript, api, S, $, esc, toast, ask, copy, SERVER, apply, render, loadAdmin, phase, today, span, range, fd, sortKey } = window.AFK;
+const { sierBetalt, std: stdTekst, egen, PRAKTISK, huskKode, TG, tgPerson, samleInfo, erRed, TEKSTER, RULES, rules, dateTile, lastScript, api, S, $, esc, toast, ask, copy, SERVER, apply, render, loadAdmin, phase, today, span, range, fd, sortKey } = window.AFK;
 const kr = n => (n < 0 ? "− " : "") + Math.abs(n).toLocaleString("no-NO") + " kr";
 const linjer = t => String(t || "").split(/\r?\n/).map(x => x.trim()).filter(Boolean);
 const get = async key => (await api("dataGet", { kode: S.kode, key })).verdi;
@@ -49,12 +49,15 @@ function check() {
 addEventListener("beforeunload", e => { if (Object.values(G).some(changed)) { e.preventDefault(); e.returnValue = ""; } });
 
 /* ---------- Innstillinger: neste LAN, påmelding og kontakt ---------- */
-const SAMMEN = [["info", "telegram"], ["open", "apner"]]; // lagres i samme celle, eller henger sammen (tilArk)
+const SAMMEN = [["info", "telegram", "kontakttg", "kontaktring"], ["open", "apner"]]; // lagres i samme celle, eller henger sammen (tilArk)
 const FELT = {
-  settings: ["navn", "sted", "fra", "til", "kontaktnavn", "kontakttlf", "info", "telegram", "agenda", "ansvarlige", "pakkeliste"],
+  settings: ["navn", "sted", "fra", "til", "kontaktnavn", "kontakttlf", "kontakttg", "kontaktring", "info", "telegram", "agenda", "ansvarlige", "pakkeliste"],
   signup: ["open", "apner", "frist", "pris", "vipps"],
   site: ["kontaktepost", "gruppe"]
 };
+// «@navn», «t.me/navn» og «navn» blir til navn
+const tgNavn = v => v.trim().replace(/^(https?:\/\/)?(www\.)?(t|telegram)\.me\//i, "").replace(/^@/, "").replace(/\/$/, "");
+const tgSjekk = v => { const n = tgNavn(v); if (n && !/^[a-z]\w{3,31}$/i.test(n)) throw new Error("Brukernavnet på Telegram kan bare ha bokstavene a–z, tall og understrek."); return n; };
 const saveEv = key => async () => {
   const ev = {}; for (const k of FELT[key]) if (k !== "vipps" || erRed()) ev[k] = val($("s-" + k));
   if ("pris" in ev) ev.pris = ev.pris === "" ? 300 : +ev.pris;
@@ -66,7 +69,8 @@ const saveEv = key => async () => {
     ev.telegram = ev.telegram.replace(/^(https?:\/\/)?/i, "https://");
     if (!TG.test(ev.telegram)) throw new Error("Lenken til Telegram-gruppa må begynne med https://t.me/");
   }
-  if ((ev.info || "").length + (ev.telegram || "").length > 580) throw new Error("«Mer informasjon» er for lang. Kort den ned litt.");
+  if ("kontakttg" in ev) ev.kontakttg = tgSjekk(ev.kontakttg);
+  if (samleInfo(ev).info?.length > 598) throw new Error("«Mer informasjon» er for lang. Kort den ned litt.");
   // Ansvarlig og kontaktperson er samme person. Et annet navn fra før blir stående til admin har valgt i renderAnsv().
   if (key === "settings" && (!ev.ansvarlige || ev.ansvarlige === (S.adm.ev.kontaktnavn || ""))) ev.ansvarlige = ev.kontaktnavn;
   // Bare det som er endret, sendes. Ellers ville skjemaet lagt tilbake gamle verdier over det en annen admin nettopp har lagret.
@@ -79,7 +83,7 @@ const saveEv = key => async () => {
   S.adm.ev = j.ev; apply({ ev: j.ev });
   if (lost.length) throw new Error("Noe ble ikke lagret, fordi Apps Script må oppdateres. Se beskjeden øverst.");
 };
-watch("settings", "Neste LAN", "neste", $("settings"), FELT.settings.map(k => "s-" + k), saveEv("settings")).after = () => { renderAnsv(); renderDeler(); };
+watch("settings", "Neste LAN", "neste", $("settings"), FELT.settings.map(k => "s-" + k), saveEv("settings")).after = () => { renderAnsv(); renderDeler(); renderTg(); };
 // Hva som står i delene som er lagt sammen, så ingen må åpne dem for å se om noe mangler
 function renderDeler() {
   const v = k => $("s-" + k).value.trim(), ant = (n, en, fl) => n + " " + (n === 1 ? en : fl), sett = (k, t, tom) => { const n = $("f-" + k + "-t"); n.textContent = t || tom; n.classList.toggle("tom", !t); };
@@ -117,12 +121,20 @@ function renderBryter() {
 }
 // Ny dato: er den nådd, er påmeldingen åpen, og er den fram i tid, venter den
 $("s-apner").addEventListener("change", e => { if (e.target.value) $("s-open").checked = e.target.value <= today(); renderBryter(); check(); });
-const GEN = ["gnavn", "gtlf"]; // ligger i tekstene på siden, se genKontakt() i app.js
+const GEN = ["gnavn", "gtlf", "gtg", "gring"]; // ligger i tekstene på siden, se genKontakt() i app.js
 const medTekster = v => { const u = { ...S.tx }; for (const k in v) if (v[k]) u[k] = v[k]; else delete u[k]; return u; };
 watch("site", "Generell kontakt", "side", $("site"), [...FELT.site, ...GEN].map(k => "s-" + k), async () => {
-  const v = medTekster(Object.fromEntries(GEN.map(k => [k, $("s-" + k).value.trim()])));
+  const gtg = tgSjekk($("s-gtg").value), v = medTekster({ gnavn: $("s-gnavn").value.trim(), gtlf: $("s-gtlf").value.trim(), gtg, gring: $("s-gring").checked ? "ja" : "" });
   await saveEv("site")(); await put("tekster", v); S.tx = v;
-});
+}).after = renderTg;
+// Viser hva et trykk på nummeret gjør, også før det er lagret, så admin kan prøve lenken selv
+function renderTg() {
+  for (const [ut, tlf, tg, ring] of [["tgp-lan", "kontakttlf", "kontakttg", "kontaktring"], ["tgp-gen", "gtlf", "gtg", "gring"]]) {
+    const k = { tlf: $("s-" + tlf).value.trim(), tg: tgNavn($("s-" + tg).value), ring: $("s-" + ring).checked }, l = tgPerson(k);
+    $(ut).innerHTML = l ? (k.tlf ? "Et trykk på nummeret gir to valg: ring eller skriv på Telegram. " : "") + "Telegram åpner <b>" + esc(l.slice(8)) + '</b>. <a href="' + esc(l) + '" target="_blank" rel="noopener">Prøv lenken</a>' + (k.tg ? "" : "<br>Kommer du ikke til riktig person? Skriv inn brukernavnet, eller be personen la andre finne seg med nummeret i Telegram (Personvern, Telefonnummer).")
+      : k.tlf ? "Et trykk på nummeret ringer." + (k.ring ? "" : " Skriv landkode foran nummeret hvis det skal åpne Telegram.") : "";
+  }
+}
 
 /* ---------- Varsel på Telegram når noen trykker «Jeg har betalt» ----------
    Ligger i skjemaet for neste LAN, men lagres med en gang. Nøkkelen til boten og hvem som er bak hver mottaker, blir på serveren (endreVarsel() i Code.gs) */

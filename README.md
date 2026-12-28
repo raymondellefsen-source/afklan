@@ -57,6 +57,7 @@ Regnearket har disse fanene:
 - Påmeldingen: en åpningsdato fram i tid lagres alltid med `open` = JA, så den åpner av seg selv. «Åpne med en gang» setter datoen til i dag (`tilArk()` i `docs/admin.js`).
 - Testsiden er samme side med `?test=1`. Den kontakter aldri Apps Script, men bruker eksempeldata og husker endringer i nettleseren (`localStorage`, `afk-test-v1`). Hver nettleser har sine egne testdata.
 - Telegram-gruppa for ett LAN lagres som siste linje i `info` («Telegram-gruppe: https://t.me/…») og deles ut i `delInfo()` i `docs/app.js`. Den tømmes når LANet avsluttes.
+- Telegram-navnet til kontaktpersonen for LANet ligger på linjen over («Telegram-kontakt: @navn», eller «ring» når nummeret bare skal ringes). For den generelle kontakten er det `gtg` og `gring` under `tekster`. Uten navn brukes `t.me/+nummer`, som bare virker når personen lar andre finne seg med nummeret.
 - Navnet på den som er meldt på, huskes i nettleseren (`afk-mine`), så forsiden kan vise Vipps-lenken til man trykker «Jeg har betalt».
 - Det åpne svaret fra forrige besøk (`afk-sist`) vises med en gang mens det nyeste hentes.
 - Turneringer kan vises for alle, så påmeldte får korte navn (`forkort()` i `docs/tools.js`).
