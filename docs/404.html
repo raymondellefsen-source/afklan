@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<!-- GitHub Pages viser denne filen når adressen ikke finnes. /Admin og /admin/ sendes til /admin, og /afklan/… (gammel adresse) til samme side uten /afklan -->
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AFK LAN – fant ikke siden</title>
+<style>html{background:#0c0808;color:#f5eeee;font:18px/1.5 system-ui,sans-serif}body{max-width:26em;margin:20vh auto;padding:0 20px;text-align:center}a{color:#ff8a7a}</style>
+<script>
+  (() => {
+    const sti = location.pathname.replace(/^\/afklan(?=\/|$)/i, "").replace(/[\/.]+$/, ""), rest = location.search + location.hash;
+    if (/^\/admin$/i.test(sti)) location.replace("/admin" + rest);
+    else if (!sti) location.replace("/" + rest);
+  })();
+</script>
+</head>
+<body><h1>Fant ikke siden</h1><p><a href="/">Gå til forsiden</a></p></body>
+</html>
