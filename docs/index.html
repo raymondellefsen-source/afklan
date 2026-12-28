@@ -31,7 +31,7 @@
 </head>
 <body class="laster">
 <div class="testbar hide" id="testbar" role="note"><span><b>Testside.</b> Alt her er eksempler. Den ekte siden endres ikke, og påmeldinger her teller ikke.</span>
-  <div class="actions"><select id="test-fase" aria-label="Vis siden som om"><option value="" selected disabled>Hopp til …</option><option value="for">Før påmeldingen åpner</option><option value="apen">Påmeldingen er åpen</option><option value="siste">Siste dag for påmelding</option><option value="stengt">Fristen er ute</option><option value="pagar">LANet pågår</option><option value="etter">Etter LANet</option></select><button type="button" class="sm" id="test-ny">Start på nytt</button><a class="btn sm" href="./#admin">Til den ekte siden</a></div></div>
+  <div class="actions"><select id="test-fase" aria-label="Vis siden som om"><option value="" selected disabled>Hopp til …</option><option value="for">Før påmeldingen åpner</option><option value="apen">Påmeldingen er åpen</option><option value="siste">Siste dag for påmelding</option><option value="stengt">Fristen er ute</option><option value="pagar">LANet pågår</option><option value="etter">Etter LANet</option></select><button type="button" class="sm" id="test-ny">Start på nytt</button><a class="btn sm" href="./admin">Til den ekte siden</a></div></div>
 <div class="demo hide" id="demo">Demomodus: påmeldinger lagres ikke, og deltakerne er eksempler.</div>
 <!-- Bare for den som er logget inn i admin (visning() i app.js) -->
 <div class="adm-bar hide" id="adm-bar" role="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span><b id="bar-b">Slik ser deltakerne siden.</b> <span id="bar-t"></span></span><a class="btn sm" href="#admin" id="bar-a">Til admin</a></div>
@@ -356,7 +356,7 @@
   </div>
   <div id="a-panel" class="hide">
     <div class="admin-top"><h2>Admin <small class="role" id="a-role"></small></h2><div class="actions"><button type="button" class="sm" id="vis-forside">Vis forsiden</button><button class="sm" id="logout">Logg ut</button></div>
-      <a class="til-test" id="test-link" href="?test=1#admin" target="_blank" rel="noopener"><span><b>Vil du prøve noe først?</b> På testsiden er alt eksempler, og den ekte siden endres ikke.</span><span class="btn sm">Åpne testsiden</span></a>
+      <a class="til-test" id="test-link" href="./admin?test=1" target="_blank" rel="noopener"><span><b>Vil du prøve noe først?</b> På testsiden er alt eksempler, og den ekte siden endres ikke.</span><span class="btn sm">Åpne testsiden</span></a>
       <p class="seen-key">Grønt merke: alle ser det. Lilla: vises på storskjermen. Resten ser bare admin.</p></div>
     <div id="old-server" class="note warn hide" role="status">
       <strong>Apps Script må oppdateres</strong>

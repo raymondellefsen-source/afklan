@@ -2,7 +2,7 @@
 (() => {
 const { api, S, $, esc, toast, copy, parseAgenda, today, range, fd, daysTo, rules, PACK, lanKontakt, genKontakt, SERVER, sortKey, hvemKan } = window.AFK;
 const BILDE = "banner.jpg"; // logo og gaming-tilbehør. Overskriften tegnes oppå, så dato og tekst kan endres
-const side = h => location.href.split("#")[0] + (h || "");
+const side = h => AFK_RUTE.url() + (h || "");
 
 /* ---------- Tekstene ---------- */
 const linjer = t => String(t || "").split(/\r?\n/).map(x => x.trim()).filter(Boolean);
