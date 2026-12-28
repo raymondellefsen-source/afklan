@@ -34,8 +34,8 @@
   <div class="actions"><select id="test-fase" aria-label="Vis siden som om"><option value="" selected disabled>Hopp til …</option><option value="for">Før påmeldingen åpner</option><option value="apen">Påmeldingen er åpen</option><option value="siste">Siste dag for påmelding</option><option value="stengt">Fristen er ute</option><option value="pagar">LANet pågår</option><option value="etter">Etter LANet</option></select><button type="button" class="sm" id="test-ny">Start på nytt</button><a class="btn sm" href="./admin">Til den ekte siden</a></div></div>
 <div class="demo hide" id="demo">Demomodus: påmeldinger lagres ikke, og deltakerne er eksempler.</div>
 <!-- Bare for den som er logget inn i admin (visning() i app.js) -->
-<div class="adm-bar hide" id="adm-bar" role="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="bar-se"><b id="bar-b">Slik ser deltakerne siden.</b> <span id="bar-t"></span></span><button type="button" class="btn sm bar-se red-only" id="rt-start">Rediger tekster</button><a class="btn sm bar-se" href="#admin" id="bar-a">Til admin</a>
-  <span class="bar-red"><b>Trykk på en tekst for å endre den.</b> Stiplet ramme kan endres.</span><select class="bar-red" id="rt-side" aria-label="Gå til side"></select><button type="button" class="btn sm bar-red" id="rt-ferdig">Ferdig</button></div>
+<div class="adm-bar hide" id="adm-bar" role="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="bar-se"><b id="bar-b">Slik ser deltakerne siden.</b> <span id="bar-t"></span></span><button type="button" class="btn sm bar-se red-only" id="rt-start">Rediger tekster <span class="bare-red">Bare redaktøren</span></button><a class="btn sm bar-se" href="#admin" id="bar-a">Til admin</a>
+  <span class="bar-red"><span class="bare-red">Bare redaktøren</span> <b>Trykk på en tekst for å endre den.</b> Stiplet ramme kan endres.</span><select class="bar-red" id="rt-side" aria-label="Gå til side"></select><button type="button" class="btn sm bar-red" id="rt-ferdig">Ferdig</button></div>
 <a class="siste hide" id="siste" href="#pamelding"><span id="siste-t"></span><b>Meld deg på</b></a>
 <header id="top" class="hide">
   <div class="wrap">
@@ -623,7 +623,7 @@
       </form>
       <form id="texts" class="panel" data-seen="alle" data-where="på forsiden og LAN-siden">
         <h3>Tekster på siden</h3>
-        <div class="actions" style="margin-bottom:14px"><button type="button" class="red" id="rt-admin">Rediger rett på siden</button></div>
+        <div class="actions" style="margin-bottom:14px"><button type="button" class="red" id="rt-admin">Rediger rett på siden</button><span class="bare-red">Bare redaktøren</span></div>
         <p class="muted">Der kan du trykke på en tekst og endre den der den står. Du kan også endre de vanligste tekstene her. Et tomt felt gir standardteksten, som står i grått.</p>
         <div id="tx-fields"></div>
         <label>Regler, én per linje<textarea id="tx-regler" rows="12" maxlength="4000"></textarea><span class="hint">Vises under Regler og i påmeldingen.</span></label>
