@@ -884,6 +884,11 @@ document.querySelector(".admin-nav").addEventListener("click", e => {
 });
 addEventListener("beforeunload", e => { if (B.dirty || turLager.ulagret() || premLager.ulagret()) { e.preventDefault(); e.returnValue = ""; } });
 addEventListener("afk-ut", () => { B.dirty = false; turLager.glem(); premLager.glem(); });
-window.AFK_T = { timeline, glem() { turLager.glem(); premLager.glem(); }, renderPublic: () => { renderPublic(); renderTv(); } };
+/** Fyller ut skjemaet for ny turnering med dem som har meldt seg på (docs/mer.js). */
+function brukNavn(navn, names) {
+  T.cur = null; renderTur(); $("tu-navn").value = navn; $("tu-names").value = names.join("\n");
+  $("tu-new").scrollIntoView({ behavior: "smooth" }); toast("Skjemaet er fylt ut. Velg type, og trykk «Lag turnering».");
+}
+window.AFK_T = { hentFane, lagrer, slaSammen, forkort, plass, brukNavn, uid, timeline, glem() { turLager.glem(); premLager.glem(); }, renderPublic: () => { renderPublic(); renderTv(); } };
 renderPublic(); tvMode();
 })();

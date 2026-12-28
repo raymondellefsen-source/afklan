@@ -18,11 +18,12 @@ const ARK_LAN = 'LAN';
 const ARK_ARKIV = 'Arkiv';
 const ARK_DATA = 'Data';
 const ARK_SPILL = 'Kabelkaos';
+const ARK_TILBAKE = 'Tilbakemeldinger';
 const KOLONNER = ['ID', 'Registrert', 'Navn', 'Alder', 'Mobil', 'Utstyr', 'Foresatt',
   'Foresatt mobil', 'Info', 'Betalt', 'Vask godkjent', 'Kommentar', 'Møtt'];
 const TZ = 'Europe/Oslo';
 // Nettsiden sier fra i admin når denne er lavere enn den trenger (SERVER i docs/app.js). Øk begge når nettsiden trenger ny kode her.
-const VERSJON = 8;
+const VERSJON = 9;
 
 function doGet(e) {
   const a = (e && e.parameter && e.parameter.a) || 'public';
@@ -45,6 +46,11 @@ function doPost(e) {
     // Uten kode
     if (b.a === 'register') return svar(registrer(b.data || {}));
     if (b.a === 'besok') { ryddKopier(); return svar(tellBesok(b.ny === true)); }
+    if (b.a === 'finnMeg') return svar(finnMeg(b.navn, b.tlf));
+    if (b.a === 'meg') return svar(minSide(b.id));
+    if (b.a === 'stem') return svar(stem(b));
+    if (b.a === 'turMeld') return svar(turMeld(b));
+    if (b.a === 'tilbake') return svar(lagreTilbake(b));
     // Resten krever admin-koden eller redaktørkoden. Redaktøren kan alt en admin kan.
     const rolle = sjekkKode(b.kode, b.enhet);
     if (BARE_REDAKTOR.includes(b.a)) krevRedaktor(rolle);
@@ -57,7 +63,9 @@ function doPost(e) {
       case 'lanSave': return svar(lagreLan(b.lan || {}, rolle));
       case 'lanDelete': return svar(slettLan(b.id, rolle));
       case 'lanStart': return svar(startLan(b.id));
-      case 'avslutt': return svar(avsluttLan());
+      case 'avslutt': return svar(avsluttLan(b.vinnere));
+      case 'turRett': return svar(turRett(b));
+      case 'tilbakeSvar': return svar({ ok: true, svar: lesTilbake() });
       case 'adminRegister': return svar(registrer(b.data || {}, true));
       case 'backup': return svar({ ok: true, navn: sikkerhetskopi().navn });
       case 'dataGet': return svar(hentData(b.key));
@@ -82,7 +90,7 @@ function doPost(e) {
 }
 
 // Alt annet kan endre det alle ser, så da hentes det på nytt
-const ENDRER_IKKE = ['besok', 'admin', 'dataGet', 'spill', 'spillOversikt', 'kopier', 'kopiSlett', 'backup', 'besokTall'];
+const ENDRER_IKKE = ['finnMeg', 'meg', 'tilbake', 'tilbakeSvar', 'besok', 'admin', 'dataGet', 'spill', 'spillOversikt', 'kopier', 'kopiSlett', 'backup', 'besokTall'];
 const BARE_REDAKTOR = ['koder', 'kopier', 'kopiSlett', 'slettPrivat', 'besokTall', 'spillOversikt'];
 // Innstillinger bare redaktøren kan endre
 const REDAKTOR_FELT = ['vipps', 'kontaktepost', 'gruppe'];
@@ -285,6 +293,7 @@ function offentlig() {
     tekster: lesData('tekster') || {},
     turneringer: (lesData('turneringer') || []).filter(t => t && t.publisert),
     premier: offentligePremier(liste),
+    ...merOffentlig(liste),
     naa: Date.now(),
     antall: liste.length,
     deltakere: liste.map(p => ({ navn: kortNavn(p.navn) }))
@@ -530,6 +539,9 @@ function slettLan(id, rolle) {
     if (f.status === 'tidligere') krevRedaktor(rolle);
     lanArk().deleteRow(f.rad);
     lagrePlan(f.id, null);
+    const hall = lesData('hall') || {};
+    if (hall[f.id]) { delete hall[f.id]; skrivData('hall', hall); }
+    flyttTilbake(f.id, null);
     return { ok: true, lan: lanMedPlan() };
   });
 }
@@ -566,7 +578,8 @@ function startLan(id) {
 
 /* ---------- Bordoppsett og turneringer (JSON i fanen «Data») ---------- */
 
-const DATA_NOKLER = ['bordoppsett', 'turneringer', 'premier', 'sjekkliste', 'budsjett', 'erfaringer', 'planer', 'tekster', 'meldinger'];
+const DATA_NOKLER = ['bordoppsett', 'turneringer', 'premier', 'sjekkliste', 'budsjett', 'erfaringer', 'planer', 'tekster', 'meldinger',
+  'avstemning', 'stemmer', 'turpam', 'turSvar', 'hall', 'romliste', 'ansvar', 'ansvarMal'];
 
 function dataArk() {
   const ss = SpreadsheetApp.getActive();
@@ -767,8 +780,9 @@ function tellBesok(ny) {
 /**
  * Avslutter det aktive LANet: legger det i «Tidligere», flytter deltakerne til «Arkiv»
  * uten telefonnumre, foresatte og allergier, tømmer «Deltakere» og stenger påmeldingen.
+ * «vinnere» er det admin har godkjent for Hall of fame: [{ hva, hvem }].
  */
-function avsluttLan() {
+function avsluttLan(vinnere) {
   return medLas(() => {
     const ev = lesInnstillinger();
     const liste = lesDeltakere();
@@ -778,6 +792,8 @@ function avsluttLan() {
     const lanId = nyId();
     lagreErfaring(lanId, ev, liste);
     lanArk().appendRow(lanRad({ status: 'tidligere', navn: ev.navn, fra: ev.fra, til: ev.til, sted: ev.sted, deltakere: liste.length }, lanId));
+    lagreHall(lanId, vinnere, liste);
+    flyttTilbake('naa', lanId);
     const ss = SpreadsheetApp.getActive();
     let a = ss.getSheetByName(ARK_ARKIV);
     if (!a) { a = ss.insertSheet(ARK_ARKIV); a.appendRow(['LAN', 'Navn', 'Alder', 'Betalt', 'Vask godkjent', 'Arkivert']); }
@@ -794,6 +810,7 @@ function avsluttLan() {
     skrivData('turneringer', []);
     skrivData('premier', null);
     skrivData('budsjett', null);
+    tomMer();
     const sjekk = lesData('sjekkliste');
     if (Array.isArray(sjekk)) skrivData('sjekkliste', sjekk.map(x => ({ t: x.t, ok: false })));
     return { ok: true, arkivert: liste.length };
@@ -811,7 +828,8 @@ function lagreErfaring(id, ev, liste) {
     agenda: ev.agenda, pakkeliste: ev.pakkeliste, ansvarlige: ev.ansvarlige,
     premier: ((lesData('premier') || {}).liste || []).map(p => p.navn),
     turneringer: (lesData('turneringer') || []).map(t => t.navn),
-    sjekkliste: (lesData('sjekkliste') || []).map(x => (x.ok ? '✓ ' : '○ ') + x.t)
+    sjekkliste: (lesData('sjekkliste') || []).map(x => (x.ok ? '✓ ' : '○ ') + x.t),
+    ansvar: (lesData('ansvar') || []).filter(x => x.hvem).map(x => x.navn + ': ' + x.hvem)
   } };
   // Fanen «Data» tar maks 45 000 tegn per nøkkel. Notatene beholdes, men detaljene fra de eldste LANene fjernes først.
   for (const gammel of Object.keys(alle)) {
@@ -857,4 +875,226 @@ function slett(id) {
     ark(ARK_DELTAKERE).deleteRow(finnRad(id));
   }, 15000);
   return { ok: true };
+}
+
+/* ---------- Min side: stemmer, turneringspåmelding og eget rom ----------
+   Ingen innlogging. Påmeldings-ID-en er nøkkelen, og den ligger bare i nettleseren til den som meldte seg på.
+   Det admin setter opp (avstemning, turpam, romliste) og det deltakerne svarer (stemmer, turSvar) ligger hver for seg,
+   så en admin som lagrer, aldri skriver over et svar. */
+
+/** Hele fanen «Data» i ett oppslag. */
+function lesAlt() {
+  const ut = {};
+  dataArk().getDataRange().getValues().slice(1).forEach(r => { try { ut[r[0]] = JSON.parse(r[1]); } catch (e) { /* ødelagt JSON leses som tomt */ } });
+  return ut;
+}
+
+function merOffentlig(liste) {
+  const d = lesAlt(), navn = {};
+  liste.forEach(p => { navn[p.id] = kortNavn(p.navn); });
+  const av = d.avstemning || {}, st = Object.keys(d.stemmer || {}).filter(id => navn[id]).map(id => d.stemmer[id]);
+  const antall = (felt, id) => st.filter(x => (x[felt] || []).includes(id)).length;
+  const t = tilbakeLan(lesInnstillinger());
+  return {
+    avstemning: av.apen ? { spill: (av.spill || []).map(x => ({ id: x.id, navn: x.navn, s: antall('s', x.id), t: antall('t', x.id) })) } : null,
+    turpam: (d.turpam || []).map(t => {
+      const s = turLevende((d.turSvar || {})[t.id], navn);
+      return { id: t.id, navn: t.navn, str: Number(t.str) || 1, apen: !!t.apen,
+        lag: s.lag.map(l => ({ id: l.id, navn: l.navn, m: l.m.map(id => navn[id]) })), leter: s.leter.map(id => navn[id]) };
+    }),
+    hall: d.hall || {},
+    romVis: !!(d.romliste && d.romliste.vis),
+    tilbake: t ? { navn: t.navn } : null
+  };
+}
+
+/** Svarene uten dem som er fjernet fra deltakerlista. Tomme lag forsvinner. */
+function turLevende(s, finnes) {
+  return {
+    lag: ((s && s.lag) || []).map(l => ({ id: l.id, navn: l.navn, m: l.m.filter(id => finnes[id]) })).filter(l => l.m.length),
+    leter: ((s && s.leter) || []).filter(id => finnes[id])
+  };
+}
+
+/** Teller forsøk i ti minutter, og stopper når det blir for mange. */
+function brems(nokkel, maks, melding) {
+  const cache = CacheService.getScriptCache(), k = nokkel + Math.floor(Date.now() / 6e5), n = Number(cache.get(k) || 0);
+  if (n >= maks) throw new Error(melding || 'For mange forsøk. Prøv igjen om ti minutter.');
+  cache.put(k, String(n + 1), 700);
+}
+
+/** For den som bytter mobil eller meldte seg på før siden husket ID-en: fornavn og mobilnummer må stemme. */
+function finnMeg(navn, tlf) {
+  const n = String(navn || '').trim().toLowerCase().replace(/\s+/g, ' '), t = tlfNokkel(tlf || '');
+  if (!n || t.length < 8) throw new Error('Skriv navnet og mobilnummeret du meldte deg på med.');
+  const like = lesDeltakere().filter(p => tlfNokkel(p.tlf) === t), lav = p => p.navn.toLowerCase().replace(/\s+/g, ' ');
+  const p = like.find(x => lav(x) === n) || like.find(x => lav(x).split(' ')[0] === n.split(' ')[0]);
+  if (!p) {
+    medLas(() => { brems('finnalle', 150); brems('finn' + t.slice(0, 20), 10); });
+    throw new Error('Fant ingen påmelding med det navnet og nummeret.');
+  }
+  return minSide(p.id);
+}
+
+function finnDeltaker(id) {
+  const liste = lesDeltakere(), p = /^i[0-9a-f]{8}$/.test(String(id || '')) && liste.find(x => x.id === id);
+  if (!p) { medLas(() => brems('ukjentid', 200)); throw new Error('Fant ikke påmeldingen din. Finn den igjen med navn og mobilnummer.'); }
+  return { p: p, liste: liste };
+}
+
+/** Det bare denne deltakeren får se: egne svar, og eget rom når admin har slått det på. */
+function minSide(id) {
+  const p = finnDeltaker(id).p, d = lesAlt(), st = (d.stemmer || {})[p.id] || {}, tur = {};
+  (d.turpam || []).forEach(t => {
+    const s = (d.turSvar || {})[t.id]; if (!s) return;
+    const l = s.lag.find(x => x.m.includes(p.id));
+    if (l) tur[t.id] = l.id; else if (s.leter.includes(p.id)) tur[t.id] = 'leter';
+  });
+  const ut = { ok: true, id: p.id, navn: kortNavn(p.navn), s: st.s || [], t: st.t || [], f: st.f || '', tur: tur };
+  const r = d.romliste;
+  if (r && r.vis) ['sov', 'vask'].forEach(k => {
+    const rom = r[k] && (r[k].rom || []).find(x => x.id === (r[k].hvem || {})[p.id]);
+    if (rom) ut[k] = { navn: rom.navn, ansv: rom.ansv || '' };
+  });
+  return ut;
+}
+
+function stem(b) {
+  return medLas(() => {
+    const p = finnDeltaker(b.id).p, av = lesData('avstemning') || {};
+    if (!av.apen) throw new Error('Avstemningen er stengt.');
+    const gyldig = (av.spill || []).map(x => x.id), velg = l => gyldig.filter(id => Array.isArray(l) && l.includes(id));
+    const alle = lesData('stemmer') || {};
+    alle[p.id] = { s: velg(b.s), t: velg(b.t), f: String(b.f || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 60) };
+    skrivData('stemmer', alle);
+    return minSide(p.id);
+  });
+}
+
+/** gjor: «alene», «leter», «nytt» (lagnavn i navn), «bli» (lag) eller «av». Man er bare med én gang i hver turnering. */
+function turMeld(b) {
+  return medLas(() => {
+    const { p, liste } = finnDeltaker(b.id), t = (lesData('turpam') || []).find(x => x.id === b.tur);
+    if (!t) throw new Error('Fant ikke turneringen.');
+    if (!t.apen) throw new Error('Påmeldingen til turneringen er stengt. Ta kontakt med LAN-Masters.');
+    const finnes = {}; liste.forEach(x => { finnes[x.id] = true; });
+    const alle = lesData('turSvar') || {}, s = turLevende(alle[t.id], finnes), str = Number(t.str) || 1;
+    s.lag.forEach(l => { l.m = l.m.filter(id => id !== p.id); });
+    s.leter = s.leter.filter(id => id !== p.id);
+    if (b.gjor === 'alene' && str === 1 || b.gjor === 'leter' && str > 1) s.leter.push(p.id);
+    else if (b.gjor === 'bli') {
+      const l = s.lag.find(x => x.id === b.lag);
+      if (!l || !l.m.length) throw new Error('Laget finnes ikke lenger.');
+      if (l.m.length >= str) throw new Error('Laget er fullt.');
+      l.m.push(p.id);
+    } else if (b.gjor === 'nytt' && str > 1) {
+      const navn = String(b.navn || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 30);
+      if (!navn) throw new Error('Skriv navnet på laget.');
+      if (s.lag.some(l => l.m.length && l.navn.toLowerCase() === navn.toLowerCase())) throw new Error('Det finnes allerede et lag med det navnet.');
+      s.lag.push({ id: nyId(), navn: navn, m: [p.id] });
+    } else if (b.gjor !== 'av') throw new Error('Ukjent valg.');
+    s.lag = s.lag.filter(l => l.m.length);
+    alle[t.id] = s;
+    skrivData('turSvar', alle);
+    return minSide(p.id);
+  });
+}
+
+/** For admin: fjern et lag (de som var på det, står igjen uten lag), eller fordel dem uten lag. */
+function turRett(b) {
+  return medLas(() => {
+    const t = (lesData('turpam') || []).find(x => x.id === b.tur);
+    if (!t) throw new Error('Fant ikke turneringen. Prøv igjen om litt.');
+    const liste = lesDeltakere(), navn = {}; liste.forEach(x => { navn[x.id] = kortNavn(x.navn); });
+    const alle = lesData('turSvar') || {}, s = turLevende(alle[t.id], navn), str = Number(t.str) || 1;
+    if (b.gjor === 'fjernLag') {
+      const l = s.lag.find(x => x.id === b.lag);
+      if (l) { s.lag = s.lag.filter(x => x !== l); s.leter = s.leter.concat(l.m); }
+    } else if (b.gjor === 'fordel' && str > 1) {
+      s.lag.forEach(l => { while (l.m.length < str && s.leter.length) l.m.push(s.leter.shift()); });
+      while (s.leter.length) {
+        const m = s.leter.splice(0, str); let n = 'Laget til ' + navn[m[0]];
+        for (let i = 2; s.lag.some(l => l.navn === n); i++) n = 'Laget til ' + navn[m[0]] + ' ' + i;
+        s.lag.push({ id: nyId(), navn: n, m: m });
+      }
+    } else throw new Error('Ukjent valg.');
+    alle[t.id] = s;
+    skrivData('turSvar', alle);
+    return { ok: true };
+  });
+}
+
+/* ---------- Hall of fame ---------- */
+
+/** Vinnerne vises for alle også etter LANet, så påmeldte står alltid med fornavn og forbokstav. */
+function lagreHall(lanId, vinnere, liste) {
+  const fulle = liste.map(p => p.navn), v = (Array.isArray(vinnere) ? vinnere : []).slice(0, 40)
+    .map(x => ({ hva: String(x.hva || '').trim().slice(0, 60), hvem: String(x.hvem || '').trim().slice(0, 80) }))
+    .filter(x => x.hvem).map(x => ({ hva: x.hva, hvem: fulle.includes(x.hvem) ? kortNavn(x.hvem) : x.hvem }));
+  if (!v.length) return;
+  const hall = lesData('hall') || {};
+  hall[lanId] = v;
+  skrivData('hall', hall);
+}
+
+/** Tømmer det som hører til LANet som er over. Rommene og spillene beholdes, og ansvarsområdene kan hentes fram igjen. */
+function tomMer() {
+  const av = lesData('avstemning'), r = lesData('romliste'), a = lesData('ansvar');
+  if (av) skrivData('avstemning', Object.assign(av, { apen: false }));
+  skrivData('stemmer', null);
+  skrivData('turpam', []);
+  skrivData('turSvar', null);
+  if (r) {
+    const ren = x => ({ rom: ((x && x.rom) || []).map(y => ({ id: y.id, navn: y.navn, ansv: '' })), hvem: {} });
+    skrivData('romliste', { vis: false, ekstra: [], sov: ren(r.sov), vask: ren(r.vask) });
+  }
+  if (Array.isArray(a)) {
+    const uten = l => (l || []).map(x => ({ id: x.id, t: x.t, ok: false }));
+    skrivData('ansvarMal', a.map(x => ({ id: x.id, navn: x.navn, hvem: '', opp: uten(x.opp), vite: uten(x.vite) })));
+    skrivData('ansvar', null);
+  }
+}
+
+/* ---------- Anonym tilbakemelding: én rad per svar, uten navn og tidspunkt ---------- */
+
+const TILBAKE_DAGER = 21, TILBAKE_KOL = ['LAN', 'LAN-ID', 'Karakter (1–5)', 'Hva var bra?', 'Hva kan bli bedre?'];
+
+/** LANet det kan svares om: fra siste dag og tre uker fram. «naa» er LANet som ikke er avsluttet ennå. */
+function tilbakeLan(ev) {
+  const d = new Date(idag() + 'T12:00:00Z').getTime();
+  const apen = (fra, til) => { const s = new Date((til || fra) + 'T12:00:00Z').getTime(); return !!fra && d >= s && d <= s + TILBAKE_DAGER * 864e5; };
+  if (apen(ev.fra, ev.til)) return { id: 'naa', navn: ev.navn };
+  const l = lesLan().filter(x => x.status === 'tidligere' && apen(x.fra, x.til)).sort((a, b) => (a.fra < b.fra ? 1 : -1))[0];
+  return l ? { id: l.id, navn: l.navn } : null;
+}
+
+function lagreTilbake(b) {
+  if (b.nettside) throw new Error('Svaret ble stoppet av spamfilteret. Last siden på nytt og prøv igjen.');
+  const k = Math.round(Number(b.karakter));
+  if (!(k >= 1 && k <= 5)) throw new Error('Velg en karakter fra 1 til 5.');
+  return medLas(() => {
+    const l = tilbakeLan(lesInnstillinger());
+    if (!l) throw new Error('Det er ikke mulig å svare akkurat nå.');
+    if (lesTilbake().filter(x => x.lan === l.id).length >= 200) throw new Error('Vi har fått nok svar. Takk likevel!');
+    brems('tilbake', 60, 'Mange svarer akkurat nå. Prøv igjen om ti minutter.');
+    const ss = SpreadsheetApp.getActive();
+    let s = ss.getSheetByName(ARK_TILBAKE);
+    if (!s) { s = ss.insertSheet(ARK_TILBAKE); s.appendRow(TILBAKE_KOL); s.setFrozenRows(1); }
+    s.appendRow([rens(l.navn, 80), l.id, k, rens(b.bra, 500), rens(b.bedre, 500)]);
+    return { ok: true };
+  });
+}
+
+function lesTilbake() {
+  const s = SpreadsheetApp.getActive().getSheetByName(ARK_TILBAKE);
+  if (!s) return [];
+  return s.getDataRange().getValues().slice(1).filter(r => r[1]).map(r => ({ navn: tilTekst(r[0]), lan: String(r[1]), karakter: Number(r[2]) || 0, bra: tilTekst(r[3]), bedre: tilTekst(r[4]) }));
+}
+
+/** Gir svarene ny LAN-ID når LANet avsluttes. Uten ny ID slettes de. */
+function flyttTilbake(fra, til) {
+  const s = SpreadsheetApp.getActive().getSheetByName(ARK_TILBAKE);
+  if (!s) return;
+  const rader = s.getDataRange().getValues();
+  for (let i = rader.length - 1; i > 0; i--) if (String(rader[i][1]) === String(fra)) { if (til) s.getRange(i + 1, 2).setValue(til); else s.deleteRow(i + 1); }
 }
