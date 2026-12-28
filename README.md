@@ -10,6 +10,7 @@ Påmelding, deltakerliste og admin for AFK LAN.
 - `docs/meldinger.js` – ferdige meldinger til Telegram. Banneret er `docs/banner.jpg` med overskrift og dato tegnet oppå i nettleseren
 - `docs/admin.js` – skjemaene i admin, sjekkliste, pengeoversikt, utskrift, avslutning og erfaringer
 - `docs/mer.js` – «Min side» (stemmer, turneringspåmelding og eget rom), siden for foreldre og nye, Hall of fame, anonym tilbakemelding, romlister og ansvarsområder. Alt er skjult til `Code.gs` er `VERSJON` 9 eller nyere, så siden virker som før til den nye koden er limt inn
+- `docs/rediger.js` – redaktøren endrer tekster rett på siden. Alt med `data-text` i `docs/index.html` kan endres, og teksten i HTML-en er standardteksten. Nøkkelen skal aldri byttes, for den endrede teksten ligger under den i «tekster». `{pris}`, `{frist}`, `{lan}`, `{dato}` og `{sted}` byttes ut (`FYLL` i `docs/app.js`)
 - `docs/spill.js` – påskeegg for admins. Hentes bare når noen er logget inn, og husker fremgangen i nettleseren (`afk-spill`). Fra `VERSJON` 7 av `Code.gs` lagres også spillernavn, fremgang og rekord i fanen «Kabelkaos» i regnearket. Løsningen står i filen
 - `docs/404.html` – vises når adressen ikke finnes. Sender /Admin og /admin/ til /admin
 - `docs/deling.jpg` – bildet i kortet når lenken deles. Adressen i `og:image` i `docs/index.html` må byttes hvis domenet endres

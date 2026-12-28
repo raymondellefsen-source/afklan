@@ -402,7 +402,8 @@ $("tx-fields").innerHTML = TEKSTER.map(([k, l, d]) => "<label>" + esc(l) + '<tex
 $("tx-regler").placeholder = RULES.join("\n");
 const TXK = [...TEKSTER.map(t => t[0]), "regler"];
 watch("texts", "Tekster på siden", "side", $("texts"), TXK.map(k => "tx-" + k), async () => {
-  const v = medTekster(Object.fromEntries(TXK.map(k => [k, $("tx-" + k).value.trim()])));
+  // Bare det som er endret her, så skjemaet ikke legger tilbake en tekst som er endret rett på siden
+  const v = medTekster(Object.fromEntries(TXK.filter((k, i) => $("tx-" + k).value !== G.texts.saved?.[i]).map(k => [k, $("tx-" + k).value.trim()])));
   await put("tekster", v); S.tx = v;
 });
 $("tx-std").addEventListener("click", () => { $("tx-regler").value = RULES.join("\n"); check(); });
