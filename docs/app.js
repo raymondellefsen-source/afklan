@@ -2,6 +2,7 @@
 // Testsiden (?test=1) snakker aldri med Apps Script. Den bruker eksempeldataene under, og husker endringene i denne nettleseren.
 const TEST = new URLSearchParams(location.search).get("test") === "1";
 const API = TEST ? "" : (window.AFK_API_URL || "").trim();
+const FRA_ADMIN = TEST ? "afk-test-fra-admin" : "afk-fra-admin";
 const KODE = TEST ? "afk-test-kode" : "afk-kode"; // egen nøkkel, så den ekte koden aldri brukes på testsiden
 const DEMO = !API;
 const SERVER = 4; // VERSJON i apps-script/Code.gs som nettsiden trenger
@@ -485,18 +486,23 @@ function renderAdmin() {
 function render() { $("pv-kopi").textContent = (S.versjon >= 8 ? "Da tas det en sikkerhetskopi, som slettes av seg selv innen 60 dager." : "Da tas det en sikkerhetskopi, som ligger til redaktøren sletter den.") + (S.versjon >= 9 ? " Melder du deg på en turnering, vises laget og det korte navnet ditt for alle. Vinnere kan bli stående i Hall of fame." : ""); renderTexts(); renderEv(); renderContact(); renderLan(); renderList(); renderAdmin(); visning(); window.AFK_T?.renderPublic(); window.AFK_N?.renderPublic(); }
 function apply(j) { for (const k of ["avstemning", "turpam", "hall", "romVis", "tilbake"]) if (k in j) S[k] = j[k]; if (j.tekster) S.tx = j.tekster; if (j.turneringer) S.tur = j.turneringer; if (j.premier) S.prem = j.premier; if (!S.adm || j.versjon) S.versjon = j.versjon || 0; if (j.naa) S.skew = j.naa - Date.now(); if (j.ev) S.ev = j.ev; if (j.lan && !(S.adm && j.naa)) S.lan = j.lan; if (S.adm && j.naa && j.ev) S.ev.ansvarlige = S.adm.ev.ansvarlige; if (j.deltakere && !j.ok) S.pub = j.deltakere; if (j.antall != null) S.antall = j.antall; S.status = S.ev ? calcStatus(S.ev, S.antall) : "stengt"; S.loaded = true; }
 
-// Den som er logget inn, ser forsiden øverst på adminsiden, og en linje tilbake til admin på deltakersidene. Andre ser ingen av delene.
-let side = "", forside = false;
+// Den som er logget inn, kan vise forsiden øverst på adminsiden, og får en linje tilbake til admin på deltakersidene. Andre ser ingen av delene.
+// Linjen kommer også når admin har vært åpen i denne fanen, eller koden er husket, så veien tilbake finnes før innloggingen er ferdig, uten nett og etter utlogging.
+let side = "", forside = false, fraAdmin = false;
+try { fraAdmin = sessionStorage.getItem(FRA_ADMIN) === "ja"; } catch {}
 try { forside = localStorage.getItem("afk-forside") === "vis"; } catch {}
 function visning() {
   const inne = !!S.adm, admin = side === "admin";
-  $("adm-bar").classList.toggle("hide", !inne || admin || side === "skjerm");
+  if (admin && !fraAdmin) { fraAdmin = true; try { sessionStorage.setItem(FRA_ADMIN, "ja"); } catch {} }
+  const kode = inne || !!S.kode || !TEST && !!(lagretKode(sessionStorage) || lagretKode(localStorage));
+  $("adm-bar").classList.toggle("hide", !(kode || fraAdmin) || admin || side === "skjerm");
   const liste = side === "deltakere";
-  $("bar-b").textContent = liste ? "Dette er alt deltakerne ser." : "Slik ser deltakerne siden.";
-  $("bar-t").textContent = liste ? "Fullt navn, betaling, mobil, foresatte og allergier ser bare admin." : "Bare admin ser denne linjen.";
-  $("bar-a").textContent = liste ? "Se alt i admin" : "Til admin";
+  $("bar-b").textContent = !kode ? "Du kom fra adminsiden." : liste ? "Dette er alt deltakerne ser." : "Slik ser deltakerne siden.";
+  $("bar-t").textContent = !kode ? "Andre ser ikke denne linjen." : liste ? "Fullt navn, betaling, mobil, foresatte og allergier ser bare admin." : "Bare admin ser denne linjen.";
+  $("bar-a").textContent = kode && liste ? "Se alt i admin" : "Til admin";
   $("siste").classList.toggle("hide", !(+$("siste").dataset.haster >= 2) || S.done || !["hjem", "lan", "info", "deltakere", "foreldre"].includes(side) || phase() !== "kommer");
-  for (const i of ["pub-mark", "adm-mark"]) $(i).classList.toggle("hide", !inne || !admin || !forside);
+  $("pub-mark").classList.toggle("hide", !inne || !admin || !forside);
+  $("adm-mark").classList.toggle("hide", !inne);
   $("vis-forside").classList.toggle("hide", forside);
   $("v-hjem").classList.toggle("hide", !(side === "hjem" || inne && admin && forside));
   $("v-hjem").classList.toggle("i-admin", inne && admin);
