@@ -413,6 +413,7 @@
       <p>Foresatte og allergier ligger fortsatt i regnearket. De slettes når LANet avsluttes, eller du kan slette dem nå. Bare du som redaktør ser denne beskjeden.</p>
       <div class="actions"><button type="button" class="sm" id="private-go">Gå til «Avslutt LANet»</button><button type="button" class="sm danger" id="private-clear">Slett opplysningene nå</button></div>
     </div>
+    <div id="sagt-boks" class="sagt-boks hide" role="status"><b id="sagt-n"></b><span id="sagt-t"></span><button type="button" class="sm" id="sagt-vis">Vis hvem</button></div>
     <div id="nav-start"></div>
     <div class="admin-cols">
     <nav class="admin-nav" aria-label="Admin-faner">
@@ -447,7 +448,7 @@
       <p data-seen="inne"><b>Bare påmeldte</b> og foresatte ser listen over de påmeldte, med fornavn og første bokstav i etternavnet, som «Ola N.». Alle ser hvor mange som er påmeldt. De som venter på betaling, er ikke med. Resten ser bare admin. <a href="#deltakere">Se listen deres</a></p>
       <div class="stats tett" id="stats"></div>
       <div class="actions" style="margin-bottom:10px"><input id="a-sok" placeholder="Søk etter navn" style="flex:1 1 220px;max-width:320px">
-        <div class="chips" role="group" aria-label="Vis"><button class="sm on" data-f="alle">Alle</button><button class="sm" data-f="ikke">Venter på betaling</button><button class="sm" data-f="betalt">Påmeldt</button><button class="sm" data-f="mott">Har møtt</button><button class="sm" data-f="ikkemott">Ikke møtt</button><button class="sm" data-f="u18">Under 18</button></div>
+        <div class="chips" role="group" aria-label="Vis"><button class="sm on" data-f="alle">Alle</button><button class="sm" data-f="ikke">Venter på betaling</button><button class="sm hide" data-f="sagt">Sier de har betalt</button><button class="sm" data-f="betalt">Påmeldt</button><button class="sm" data-f="mott">Har møtt</button><button class="sm" data-f="ikkemott">Ikke møtt</button><button class="sm" data-f="u18">Under 18</button></div>
       </div>
       <div class="panel delt-panel"><table class="delt"><thead><tr><th>Navn</th><th class="bred">Alder</th><th class="bred">Mobil</th><th>Møtt</th><th>Betalt</th><th>Vasket</th></tr></thead><tbody id="a-rows"></tbody></table></div>
       <p class="hint" style="margin:0 0 8px">Trykk på et navn for mobil, foresatt, info, ferdig melding til foresatt og for å endre eller fjerne. Rød strek = venter på betaling.</p>
@@ -507,6 +508,11 @@
           <p class="hint" style="margin:6px 0 0">Spør personen først.</p>
           <input type="hidden" id="s-ansvarlige">
           <div class="note hide" id="ansv-for" style="margin:14px 0 0"><p>Fra før står «<b id="ansv-navn"></b>» som ansvarlig. Det vises ikke for deltakerne.</p><div class="actions"><button type="button" class="sm" id="ansv-bruk">Bruk dette navnet</button><button type="button" class="sm" id="ansv-fjern">Fjern det</button></div></div>
+        </details>
+        <details class="panel del-boks hide" id="f-varsel">
+          <summary><h3>Varsel om betaling</h3><span id="f-varsel-t"></span></summary>
+          <p class="muted">Når noen trykker «Jeg har betalt», kommer det en melding på Telegram til dem du velger her. Den har bare fornavn og forbokstav. Du bekrefter fortsatt selv med «Betalt» under Deltakere.</p>
+          <div id="va-innhold"></div>
         </details>
         <details class="panel del-boks" id="f-tg" data-seen="inne" data-where="på forsiden, LAN-siden og i «Se ditt barn»">
           <summary><h3>Telegram-gruppe for dette LANet</h3><span id="f-tg-t"></span></summary>
@@ -705,7 +711,7 @@
         <h3>Hvem kan hva</h3>
         <div class="cols">
           <div><h4>Admin og redaktør</h4><ul class="mini"><li>Neste LAN, program, kontakt for LANet og påmelding</li><li>Forberedelser, penger, bordoppsett og utskrift</li><li>Deltakere, turneringer, premier og storskjerm</li><li>Planlegge kommende LAN og velge om de vises</li><li>Avslutte LANet og skrive erfaringer</li><li>Ta sikkerhetskopi</li></ul></div>
-          <div><h4>Bare redaktør</h4><ul class="mini"><li>Vipps-lenken</li><li>Generell kontakt, info-gruppe, faste tekster og regler</li><li>Besøkstall</li><li>Se, dele og bytte admin-koden</li><li>Åpne og slette sikkerhetskopier</li><li>Slette LAN som har vært</li><li>Slette private opplysninger uten å avslutte LANet</li></ul></div>
+          <div><h4>Bare redaktør</h4><ul class="mini"><li>Vipps-lenken</li><li>Legge inn Telegram-boten som sender varsler</li><li>Generell kontakt, info-gruppe, faste tekster og regler</li><li>Besøkstall</li><li>Se, dele og bytte admin-koden</li><li>Åpne og slette sikkerhetskopier</li><li>Slette LAN som har vært</li><li>Slette private opplysninger uten å avslutte LANet</li></ul></div>
         </div>
       </div>
     </div>

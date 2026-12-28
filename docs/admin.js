@@ -1,6 +1,6 @@
 // Admin: skjemaer med «Ikke lagret ennå», forberedelser, pengeoversikt, utskrift, avslutning og erfaringer.
 (() => {
-const { std: stdTekst, egen, PRAKTISK, huskKode, TG, erRed, TEKSTER, RULES, rules, dateTile, lastScript, api, S, $, esc, toast, ask, copy, SERVER, apply, render, loadAdmin, phase, today, span, range, fd, sortKey } = window.AFK;
+const { sierBetalt, std: stdTekst, egen, PRAKTISK, huskKode, TG, erRed, TEKSTER, RULES, rules, dateTile, lastScript, api, S, $, esc, toast, ask, copy, SERVER, apply, render, loadAdmin, phase, today, span, range, fd, sortKey } = window.AFK;
 const kr = n => (n < 0 ? "− " : "") + Math.abs(n).toLocaleString("no-NO") + " kr";
 const linjer = t => String(t || "").split(/\r?\n/).map(x => x.trim()).filter(Boolean);
 const get = async key => (await api("dataGet", { kode: S.kode, key })).verdi;
@@ -124,6 +124,53 @@ watch("site", "Generell kontakt", "side", $("site"), [...FELT.site, ...GEN].map(
   await saveEv("site")(); await put("tekster", v); S.tx = v;
 });
 
+/* ---------- Varsel på Telegram når noen trykker «Jeg har betalt» ----------
+   Ligger i skjemaet for neste LAN, men lagres med en gang. Nøkkelen til boten og hvem som er bak hver mottaker, blir på serveren (endreVarsel() i Code.gs) */
+const ROLLER = [
+  ["hoved", "Hovedansvarlig", () => window.AFK_N?.ansvarlig("hoved")],
+  ["pamelding", "Ansvarlig for påmelding", () => window.AFK_N?.ansvarlig("pamelding")],
+  ["kontakt", "Kontaktperson for LANet", () => S.ev.kontaktnavn],
+  ["gruppe", "Gruppa LAN-Masters", () => ""]
+];
+let kobling = null, vaSist = ""; // { hvem, lenke } mens en mottaker kobles til
+function renderVarsel() {
+  const v = S.adm.varsel, boks = $("f-varsel"); boks.classList.toggle("hide", !v); if (!v) return;
+  const pa = ROLLER.filter(([k]) => v[k]?.pa), feil = pa.some(([k]) => v[k].feil), t = $("f-varsel-t");
+  t.textContent = !v.bot ? "Ikke satt opp" : feil ? "Kom ikke fram" : pa.length ? pa.length + (pa.length === 1 ? " mottaker" : " mottakere") : "Ingen får varsel"; t.classList.toggle("tom", !pa.length || feil);
+  const knapp = (g, k, txt, kl) => '<button type="button" class="sm' + (kl || "") + '" data-va="' + g + '" data-hvem="' + k + '">' + txt + "</button>";
+  const rad = ([k, tittel, navn]) => {
+    const m = v[k], hvem = navn() || "", lik = !m && hvem && ROLLER.find(([x, , n]) => x !== k && v[x] && (n() || "").toLowerCase() === hvem.toLowerCase());
+    const under = m ? (m.feil ? "Siste varsel kom ikke fram til " + m.navn + ". Koble til på nytt." : (m.pa ? "Går til " : "Slått av for ") + m.navn + " på Telegram") : lik ? hvem + " får det allerede som " + lik[1].toLowerCase() + "." : hvem ? hvem + " har ikke trykket Start ennå" : k === "gruppe" ? "Boten er ikke med i gruppa ennå" : "Ikke noe navn lagt inn ennå";
+    return '<div class="va-rad' + (m?.feil ? " feil" : "") + '"><div><strong>' + tittel + ' <span class="va-merke' + (m ? " ok" : "") + '">' + (m ? "Koblet til" : lik ? "Trengs ikke" : "Mangler") + "</span></strong><small>" + esc(under) + '</small></div><div class="actions">' + (m ? (m.feil ? knapp("kobling", k, "Koble til") : "") + knapp("fjern", k, "Fjern") + '<input type="checkbox" class="switch" data-va-pa="' + k + '" aria-label="Varsel til ' + tittel + '"' + (m.pa ? " checked" : "") + ">" : lik ? "" : knapp("kobling", k, "Koble til")) + "</div>" +
+      (kobling?.hvem === k ? '<div class="va-steg"><ol class="how"><li><span>' + (k === "gruppe" ? "Åpne lenken på en mobil eller PC som er med i gruppa. Velg gruppa LAN-Masters, og legg til boten." : "Er det deg, trykker du «Åpne i Telegram». Er det en annen, kopierer du meldingen og sender den til personen.") + "</span></li><li><span>" + (k === "gruppe" ? "Du må ha lov til å legge til medlemmer i gruppa." : "Personen åpner lenken og trykker <b>Start</b> i Telegram. Det må gjøres selv, ellers får ikke boten lov til å skrive.") + '</span></li><li><span>Kom tilbake hit og trykk «Sjekk koblingen».</span></li></ol><div class="actions"><a class="btn sm" href="' + esc(kobling.lenke) + '" target="_blank" rel="noopener">Åpne i Telegram</a>' + (k === "gruppe" ? "" : knapp("kopier", k, "Kopier melding med lenken")) + knapp("sjekk", k, "Sjekk koblingen", " red") + knapp("avbryt", k, "Avbryt") + "</div></div>" : "") + "</div>";
+  };
+  const h = !v.bot ? (erRed() ? '<ol class="how"><li><span>Åpne <a href="https://t.me/BotFather" target="_blank" rel="noopener">BotFather</a> i Telegram, trykk Start og send <b>/newbot</b>.</span></li><li><span>Skriv et navn, for eksempel «AFK LAN varsel». Skriv så et brukernavn som slutter på «bot».</span></li><li><span>Du får en lang nøkkel. Kopier den, lim den inn her og trykk Lagre. Ikke send den til noen.</span></li></ol><label>Nøkkelen fra BotFather<input id="va-nokkel" type="password" maxlength="100" autocomplete="new-password"><span class="hint">Lagres på serveren og vises aldri igjen.</span></label><div class="actions">' + knapp("bot", "", "Lagre", " red") + "</div>" : '<p class="note">Redaktøren må legge inn Telegram-boten først.</p>')
+    : ROLLER.map(rad).join("") + '<p class="hint">Du kan velge flere. Har samme person flere roller, kommer det bare én melding.</p><details class="fold" id="va-bytte"><summary>Når dere bytter personer til neste LAN</summary><ol class="how"><li><span>Når LANet avsluttes, fjernes personene av seg selv. Gruppa blir stående.</span></li><li><span>Legg inn navnene for det nye LANet: kontaktpersonen her under «Ansvarlig for LANet», og de andre under Forberedelser.</span></li><li><span>Trykk «Koble til» ved rollen, og send meldingen til personen.</span></li><li><span>Personen åpner lenken og trykker <b>Start</b> i Telegram.</span></li><li><span>Trykk «Sjekk koblingen». Da får personen en bekreftelse på Telegram, og det står «Koblet til» her.</span></li></ol><p class="muted">Bytter dere midt i et LAN, trykker du «Fjern» ved den gamle først.</p></details><div class="actions">' + (pa.length ? knapp("prove", "", "Send en prøve") : "") + (erRed() ? knapp("botbort", "", "Fjern boten") : "") + "</div>";
+  if (h !== vaSist) { const apen = $("va-bytte")?.open; vaSist = h; $("va-innhold").innerHTML = h; if (apen && $("va-bytte")) $("va-bytte").open = true; }
+}
+async function varsel(gjor, data, knapp) {
+  if (knapp) knapp.disabled = true;
+  try { const j = await api("varsel", { kode: S.kode, gjor, ...data }); S.adm.varsel = j.varsel; return j; }
+  catch (err) { toast(err.message); }
+  finally { if (knapp) knapp.disabled = false; }
+}
+$("va-innhold").addEventListener("click", async e => {
+  const b = e.target.closest("[data-va]"); if (!b) return;
+  const g = b.dataset.va, hvem = b.dataset.hvem;
+  if (g === "kopier") { copy("Hei! Åpne lenken og trykk Start, så får du en melding på Telegram når noen sier at de har betalt for " + S.ev.navn + ". Lenken virker i ett døgn.\n\n" + kobling.lenke, "Meldingen er kopiert."); return; }
+  if (g === "avbryt") kobling = null;
+  if (g === "kobling") { const j = await varsel(g, { hvem }, b); if (j) kobling = { hvem, lenke: j.lenke }; }
+  if (g === "sjekk") { const j = await varsel(g, { hvem }, b); if (j) { if (j.funnet) kobling = null; toast(j.funnet ? "Koblet til: " + j.varsel[hvem].navn : hvem === "gruppe" ? "Boten er ikke lagt til i gruppa ennå." : "Ingen har trykket Start ennå."); } }
+  if (g === "fjern") { if (!await ask("Fjerne mottakeren?", S.adm.varsel[hvem].navn + " får ikke flere varsler. Dere kan koble til på nytt når som helst.")) return; await varsel(g, { hvem }, b); }
+  if (g === "prove") { const j = await varsel(g, {}, b); if (j) toast(j.sendt ? "Prøven er sendt." : "Prøven kom ikke fram."); }
+  if (g === "bot") { const n = $("va-nokkel").value.trim(); if (!n) { toast("Lim inn nøkkelen først."); return; } if (await varsel("bot", { nokkel: n }, b)) toast("Boten er lagt inn. Velg hvem som skal få varsel."); }
+  if (g === "botbort") { if (!await ask("Fjerne boten?", "Alle varsler stopper, og mottakerne må kobles til på nytt med en ny bot.")) return; await varsel("bot", { nokkel: "" }, b); kobling = null; }
+  renderVarsel();
+});
+$("va-innhold").addEventListener("change", async e => { const k = e.target.dataset.vaPa; if (!k) return; await varsel("slaa", { hvem: k, pa: e.target.checked }, e.target); vaSist = ""; renderVarsel(); });
+// Enter i nøkkelfeltet skal lagre nøkkelen, ikke skjemaet for neste LAN
+$("va-innhold").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "va-nokkel") { e.preventDefault(); $("va-innhold").querySelector('[data-va="bot"]').click(); } });
+
 /* ---------- Forsinket program ---------- */
 // Linjene i programmet som er i dag og ikke har startet. Før kl. 06 regnes natten med til dagen før.
 function senere() {
@@ -211,7 +258,8 @@ $("cl-std").addEventListener("click", () => { $("cl-text").value = SJEKK.join("\
 // Det som bør gjøres nå, regnet ut fra datoene og det som mangler
 function renderHusk() {
   const e = S.ev, P = S.adm.deltakere, ph = phase(), l = [], dager = d => Math.round((new Date(d + "T12:00") - new Date(today() + "T12:00")) / 864e5);
-  const om = n => n <= 0 ? "i dag" : n === 1 ? "i morgen" : "om " + n + " dager", add = (t, tab) => l.push([t, tab]), ubet = P.filter(p => !pa(p)).length;
+  const om = n => n <= 0 ? "i dag" : n === 1 ? "i morgen" : "om " + n + " dager", add = (t, tab) => l.push([t, tab]), ubet = P.filter(p => !pa(p)).length, sier = sierBetalt().length;
+  if (sier) add(sier + " sier at de har betalt. Sjekk Vipps-kassa, og kryss av «Betalt».", "del");
   if (ph === "ingen") {
     if (P.length) add("LANet er over. Avslutt det når alle har betalt og vasket.", "slutt");
     else add("Neste LAN har ingen dato. Legg den inn, eller velg et LAN dere har planlagt.", S.lan.some(x => x.status === "kommende") ? "lan" : "neste");
@@ -228,9 +276,10 @@ function renderHusk() {
       if (n <= 14 && P.some(p => p.info)) add("Sjekk allergiene før dere handler mat.", "del");
       if (n <= 14 && igjen) add(igjen + " punkter gjenstår på sjekklisten.", "");
     }
+    const va = S.adm.varsel; if (va?.bot && !ROLLER.some(([k]) => va[k]?.pa)) add("Ingen får varsel på Telegram når noen sier at de har betalt.", "neste");
     const an = window.AFK_N?.mangler() || 0;
     if (an && ph === "kommer" && n <= 30) add(an + (an === 1 ? " ansvarsområde" : " ansvarsområder") + " mangler navn.", "");
-    if (ubet) add(ubet + " venter på betaling. " + (ph === "pagar" || f !== null && f < 0 ? "Fristen er ute, så ta kontakt med " + (ubet === 1 ? "deltakeren." : "dem.") : "Sjekk Vipps-kassa, og kryss av «Betalt»."), "del");
+    if (ubet - sier > 0) add((ubet - sier) + " venter på betaling. " + (ph === "pagar" || f !== null && f < 0 ? "Fristen er ute, så ta kontakt med " + (ubet - sier === 1 ? "deltakeren." : "dem.") : "Sjekk Vipps-kassa, og kryss av «Betalt»."), "del");
   }
   const mangler = P.filter(p => p.alder === "Under 18" && !(p.fnavn && p.ftlf)).length;
   if (mangler && ph !== "ingen") add(mangler + " under 18 mangler navn eller mobil til foresatt.", "del");
@@ -475,7 +524,7 @@ async function load() {
 }
 let lanSist = "";
 window.AFK_A = {
-  printHtml, husk: () => renderHusk(),
+  printHtml, husk: () => { renderHusk(); renderVarsel(); },
   render() {
     const e = S.ev;
     for (const k of Object.keys(FELT)) fill(k, k === "site" ? [...FELT.site.map(f => e[f]), ...GEN.map(f => S.tx[f] || "")] : FELT[k].map(f => f === "open" ? bryterPa(e) : e[f]));
@@ -493,7 +542,7 @@ window.AFK_A = {
     $("old-server").classList.toggle("hide", !old);
     $("old-what").textContent = (S.versjon ? "" : "bordoppsett, turneringer, premier, program, pakkeliste, «Har møtt», sjekkliste, pengeoversikt, erfaringer, kontaktinformasjon, ") + "planer for kommende LAN, ansvarlige, endring av deltakere, tekster på siden og besøkstall. Skillet mellom redaktør og admin virker heller ikke ennå, så alle med admin-koden ser alt";
     $("private-left").classList.toggle("hide", !(e.til && today() > e.til && S.adm.deltakere.length));
-    hentSpill(); renderPrep(); renderSlutt(); renderPenger(); renderBryter(); renderAnsv(); renderDeler(); check();
+    hentSpill(); renderPrep(); renderSlutt(); renderPenger(); renderBryter(); renderAnsv(); renderDeler(); renderVarsel(); check();
     if (!senere.vist && senere().ut.length) { senere.vist = true; $("f-prog").open = true; } // pågår LANet, skal «Forsinket?» være framme
     if (!lastet) load();
     else if (erf && lanSist !== JSON.stringify(S.lan)) renderErf();

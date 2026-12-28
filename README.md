@@ -37,10 +37,19 @@ Feil koder telles (`sjekkKode` i `Code.gs`). Nettlesere som har vært logget inn
 Et sendt skjema gir «Venter på betaling». Deltakeren er påmeldt når en admin krysser av «Betalt» (`erPameldt()` i `Code.gs` og `docs/app.js`). Er prisen 0, er alle påmeldt med en gang.
 - Det åpne svaret har bare de påmeldte i `deltakere` og `antall`. `fullt` regner med dem som venter, så de holder av plassen.
 - Ingen slettes av seg selv når fristen går ut.
-- «Jeg har betalt» lagres bare i nettleseren og endrer ingenting i arket. Siden spør `meg` om betalingen er bekreftet (`sjekkMine()`).
+- «Jeg har betalt» bekrefter ingenting. Fra `VERSJON` 12 lagres tidspunktet i kolonnen «Sier betalt» (`sagtBetalt()`), og admin ser hvor mange som venter på bekreftelse. Finner ikke admin pengene, tar «Fant ikke betalingen» bort trykket, og deltakeren kan trykke på nytt. Et trykk som ikke kom fram, sendes neste gang siden åpnes (`sendBetalt()`). Siden spør `meg` om betalingen er bekreftet (`sjekkMine()`).
 - Stemming og turneringspåmelding krever at man er påmeldt.
 - Meldingen til foresatte (`foresattMelding()`) kopieres av admin. Ingenting sendes automatisk.
 - Dette krever `VERSJON` 10. Med eldre kode viser den åpne listen alle, og admin får beskjed om det under Deltakere.
+
+## Varsel på Telegram
+Når noen trykker «Jeg har betalt», sender `Code.gs` en melding med en Telegram-bot (`VERSJON` 12).
+- Mottakerne velges under Neste LAN, «Varsel om betaling»: hovedansvarlig, ansvarlig for påmelding, kontaktperson og gruppa LAN-Masters. En mottaker kobles til med en engangslenke, og `Code.gs` finner chat-ID-en med `getUpdates`.
+- Nøkkelen til boten og chat-ID-ene ligger i skriptegenskapene i Apps Script. De skal aldri i repoet, regnearket eller et svar til nettsiden. Bare redaktøren kan legge inn boten.
+- Meldingen har bare fornavn og forbokstav. Ett varsel per påmelding, og høyst ti på ti minutter (`MAKS_VARSLER`).
+- Feiler Telegram, lagres trykket likevel, og admin ser at varselet ikke kom fram.
+- Når LANet avsluttes, fjernes personene, men ikke gruppa.
+- Første gang må `godkjennTelegram` kjøres i Apps Script før den nye versjonen distribueres, så Google gir lov til å kontakte Telegram.
 
 ## Data
 Regnearket har disse fanene:
