@@ -63,6 +63,8 @@ Regnearket har disse fanene:
 - «Min side» har ingen innlogging. ID-en fra påmeldingen er nøkkelen, og den ligger bare i nettleseren til den påmeldte (`afk-mine`). På en ny enhet må fornavn og mobilnummer stemme (`finnMeg()`). ID-ene skal aldri være med i det åpne svaret.
 - Det admin setter opp (`avstemning`, `turpam`, `romliste`) og det deltakerne svarer (`stemmer`, `turSvar`) ligger under hver sin nøkkel i «Data», så en admin som lagrer, aldri skriver over et svar.
 - Ansvarsområdene (`ansvar`) gjelder ett LAN. Når det avsluttes, starter neste med de åtte standardområdene, og de forrige kan hentes fram igjen (`ansvarMal`).
+- «Se ditt barn» på foreldresiden slår opp med barnets fornavn og mobilnummeret til den foresatte (`seBarn()`, `VERSJON` 11). Svaret er bare til å se på og har aldri ID, telefonnumre eller allergier. Feil forsøk telles sammen med `finnMeg()`, og bremsen sjekkes før oppslaget.
+- Oppmøte, soving, mat og henting vises bare for påmeldte («Min side») og foresatte til påmeldte. Standardtekstene ligger i `PRAKTISK` i `Code.gs`, ikke i HTML-en, og det redaktøren endrer, ligger under `praktisk` i «Data». Testsiden har egne eksempeltekster. Rommet vises heller ikke før deltakeren er påmeldt.
 - **Tilbakemeldinger** – anonyme svar etter LANet, uten navn og tidspunkt.
 - **Arkiv** – deltakere fra avsluttede LAN, uten telefonnumre, foresatte og allergier.
 

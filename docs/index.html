@@ -120,7 +120,7 @@
     <a href="#turneringer" id="tile-tur" class="hide"><b data-text="kTurt">Turneringer</b><span class="muted" data-text="kTur">Følg kampene</span></a>
     <a href="#tilbakemelding" id="tile-tilbake" class="hide"><b data-text="kTilt">Hvordan var LANet?</b><span class="muted" id="tile-tilbake-t"></span></a>
     <a href="#min" id="tile-min" class="hide"><b data-text="kMint">Min side</b><span class="muted" id="tile-min-t"></span></a>
-    <a href="#foreldre" id="tile-foreldre" class="hide"><b data-text="kFot">For foreldre og nye</b><span class="muted" data-text="kFo">Oppmøte, mat, soving og henting</span></a>
+    <a href="#foreldre" id="tile-foreldre" class="hide"><b data-text="kFot">For foreldre og nye</b><span class="muted" data-text="kFo">Hva LAN er, og oversikt over ditt barn</span></a>
     <a href="#hall" id="tile-hall" class="hide"><b data-text="kHallt">Hall of fame</b><span class="muted" data-text="kHall">Vinnere fra tidligere LAN</span></a>
   </nav>
 
@@ -310,8 +310,9 @@
     <div class="actions"><button type="submit" class="red" id="mi-knapp">Finn meg</button><a href="#pamelding">Ikke meldt på ennå?</a></div>
   </form>
   <div id="mi-jeg" class="hide mi-jeg"><p>Hei, <b id="mi-navn"></b>! <span id="mi-status"></span></p><div class="actions"><span id="mi-velg" class="actions"></span><button type="button" class="sm" id="mi-bytt">Ikke deg?</button></div></div>
-  <p id="mi-venter" class="note warn hide" style="margin:0 0 16px" data-text="mVenter">Du er ikke påmeldt før vi har bekreftet betalingen. Da kan du stemme på spill og melde deg på turneringer her.</p>
+  <p id="mi-venter" class="note warn hide" style="margin:0 0 16px" data-text="mVenter">Du er ikke påmeldt før vi har bekreftet betalingen. Da finner du oppmøte, mat, soving og henting her, og kan stemme på spill og melde deg på turneringer.</p>
   <div id="mi-rom" class="panel hide"></div>
+  <div id="mi-praktisk"></div>
   <form id="mi-stem" class="panel hide">
     <div><h3 data-text="mStemt">Stem på spill</h3><p class="muted" style="margin:0" data-text="mStem">Kryss av for det du vil spille på LANet, og for turneringene du vil være med på.</p></div>
     <table class="stem"><thead><tr><th>Spill</th><th>Vil spille</th><th>Turnering</th></tr></thead><tbody id="st-rader"></tbody></table>
@@ -324,16 +325,36 @@
 <div id="v-foreldre" class="view hide"><section class="band"><div class="wrap">
   <h2 data-text="fot">For foreldre og nye</h2>
   <p class="lead"><span class="e-navn"></span> · <span class="e-dato"></span> · <span class="e-sted"></span></p>
+  <!-- Foresatte ser status, rom og turneringer for barnet sitt (seBarn() i Code.gs). Vises fra VERSJON 11 -->
+  <section id="fo-barn" class="hide">
+    <form id="fb-finn" class="card">
+      <div><h3 data-text="fbt">Se ditt barn</h3><p class="muted" data-text="fb">Se om barnet er påmeldt. Når det er påmeldt, ser du også rommet, turneringene, oppmøte, mat, soving og henting.</p></div>
+      <div class="f2"><label>Fornavnet til barnet<input id="fb-navn" autocomplete="off" maxlength="80"></label><label>Ditt mobilnummer<input id="fb-tlf" type="tel" autocomplete="tel" maxlength="20" aria-describedby="fb-hint"></label></div>
+      <p class="muted small" id="fb-hint" data-text="fbHint">Bruk nummeret som står som foresatt i påmeldingen.</p>
+      <p class="err" id="fb-err" role="alert"></p>
+      <div class="actions"><button type="submit" class="red" id="fb-knapp">Se ditt barn</button></div>
+    </form>
+    <div id="fb-svar" class="card hide" tabindex="-1">
+      <div id="fb-info"></div>
+      <div class="sporsmal hide"><b data-text="foRingt">Hvem kan jeg ringe?</b><div class="kontakt"></div></div>
+      <button type="button" class="sm" id="fb-ny">Se et annet barn</button>
+    </div>
+    <div id="fo-praktisk"></div>
+  </section>
   <div class="grid">
     <div class="card"><h3 data-text="foNyt">Hva er LAN?</h3><p class="muted" data-text="foNy">Vi møtes med hver vår PC eller konsoll og spiller sammen en hel helg, med turneringer, mat og premier.</p><p><a href="#lan">Se program og pakkeliste</a></p></div>
-    <div class="card"><h3 data-text="foBett">Påmelding og betaling</h3><p class="muted" data-text="foBet">Det koster {pris}, og betales med Vipps med navnet til deltakeren i meldingen. Deltakeren er ikke påmeldt før vi har bekreftet betalingen.</p></div>
-    <div class="card"><h3 data-text="foStartt">Oppmøte</h3><p>Vi er på <b class="e-sted"></b>.</p><ul class="tider" id="fo-start"></ul><p class="muted" data-text="foStart">Kom når programmet starter, ikke før.</p></div>
-    <div class="card"><h3 data-text="foSovt">Soving</h3><ul class="tider" id="fo-natt"></ul><p class="muted" data-text="foSov">Det er alltid voksne mentorer til stede hele natta. Alle sover i rommet de har fått, på grunn av brannsikkerheten. Ta med eget liggeunderlag eller madrass, og dyne eller sovepose.</p></div>
-    <div class="card"><h3 data-text="foMatt">Mat</h3><ul class="tider" id="fo-mat"></ul><p class="hide" id="fo-spis"></p><p class="muted" data-text="foMat">Skriv allergier i påmeldingen, så tar vi hensyn til det.</p></div>
-    <div class="card"><h3 data-text="foSluttt">Vask og henting</h3><ul class="tider" id="fo-slutt"></ul><p class="muted" data-text="foSlutt">Alle er med på vasken før de drar. Vent med å hente til vi sier fra at vasken er ferdig. Må noen dra tidligere, så gi beskjed på forhånd.</p></div>
+    <div class="card"><h3 data-text="foBett">Påmelding og betaling</h3><p class="muted" data-text="foBet">Det koster {pris}, og betales med Vipps med navnet til deltakeren i meldingen. Deltakeren er ikke påmeldt før vi har bekreftet betalingen. Skriv allergier i påmeldingen.</p></div>
+    <div class="card"><h3 data-text="foTryggt">Voksne til stede</h3><p class="muted" data-text="foTrygg">Det er alltid voksne mentorer til stede, også hele natta.</p></div>
     <div class="card sporsmal hide"><h3 data-text="foRingt">Hvem kan jeg ringe?</h3><div class="kontakt"></div></div>
     <div class="card"><h3 data-text="foRegt">Regler</h3><p class="muted" data-text="foReg">Er deltakeren under 18, skal navn og mobil til en foresatt være med i påmeldingen.</p><p><a href="#info">Les reglene</a></p></div>
   </div>
+  <!-- Bare for påmeldte og foresatte til påmeldte. mer.js flytter den til «Se ditt barn» eller «Min side». Tekstene er tomme her og kommer fra Code.gs (PRAKTISK) -->
+  <div id="praktisk" class="hide"><div class="grid">
+    <div class="card"><h3 data-text="foStartt">Oppmøte</h3><p>Vi er på <b class="e-sted"></b>.</p><ul class="tider" id="fo-start"></ul><p class="muted" data-text="foStart"></p></div>
+    <div class="card"><h3 data-text="foSovt">Soving</h3><ul class="tider" id="fo-natt"></ul><p class="muted" data-text="foSov"></p></div>
+    <div class="card"><h3 data-text="foMatt">Mat</h3><ul class="tider" id="fo-mat"></ul><p class="hide" id="fo-spis"></p><p class="muted" data-text="foMat"></p></div>
+    <div class="card"><h3 data-text="foSluttt">Vask og henting</h3><ul class="tider" id="fo-slutt"></ul><p class="muted" data-text="foSlutt"></p></div>
+  </div></div>
 </div></section></div>
 
 <div id="v-hall" class="view hide"><section class="band"><div class="wrap">

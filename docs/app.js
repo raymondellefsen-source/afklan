@@ -6,7 +6,7 @@ const FRA_ADMIN = TEST ? "afk-test-fra-admin" : "afk-fra-admin";
 const KODE = TEST ? "afk-test-kode" : "afk-kode"; // egen nøkkel, så den ekte koden aldri brukes på testsiden
 const DEMO = !API;
 const SERVER = 4; // VERSJON i apps-script/Code.gs som nettsiden trenger
-const NYESTE = 10; // VERSJON i Code.gs med alt nettsiden kan bruke. Testsiden og demomodus later som de har den
+const NYESTE = 11; // VERSJON i Code.gs med alt nettsiden kan bruke. Testsiden og demomodus later som de har den
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const S = { tur: [], ev: null, status: "stengt", lan: [], pub: [], antall: 0, fullt: false, adm: null, kode: "", tab: "neste", filter: "alle", done: false, loaded: false, versjon: 0, tx: {}, rolle: "" };
@@ -112,10 +112,21 @@ const demoTilbake = () => { const apen = l => l.fra && (l.til || l.fra) <= today
 const demoInne = p => p.betalt || !(+demoEv.pris > 0), demoFullt = () => +demoEv.maks > 0 && demoP.length >= +demoEv.maks;
 function demoMeg(id) {
   const p = demoP.find(x => x.id === id); if (!p) throw new Error("Fant ikke påmeldingen din. Finn den igjen med navn og mobilnummer.");
-  const st = demoData.stemmer?.[id] || {}, tur = {}, ut = { ok: true, id, navn: kort(p.navn), pameldt: demoInne(p), s: st.s || [], t: st.t || [], f: st.f || "", tur }, r = demoData.romliste;
+  const st = demoData.stemmer?.[id] || {}, tur = {}, ut = { ok: true, id, navn: kort(p.navn), pameldt: demoInne(p), s: st.s || [], t: st.t || [], f: st.f || "", tur };
   for (const t of demoData.turpam || []) { const s = demoLever(t.id), l = s.lag.find(x => x.m.includes(id)); if (l) tur[t.id] = l.id; else if (s.leter.includes(id)) tur[t.id] = "leter"; }
-  if (r?.vis) for (const k of ["sov", "vask"]) { const x = r[k].rom.find(y => y.id === r[k].hvem[id]); if (x) ut[k] = { navn: x.navn, ansv: x.ansv }; }
+  if (ut.pameldt) Object.assign(ut, { praktisk: demoPraktisk() }, demoRom(id));
   return ut;
+}
+const demoRom = id => { const r = demoData.romliste, ut = {}; if (r?.vis) for (const k of ["sov", "vask"]) { const x = r[k].rom.find(y => y.id === r[k].hvem[id]); if (x) ut[k] = { navn: x.navn, ansv: x.ansv }; } return ut; };
+// Eksempeltekster. De ekte ligger i Code.gs (PRAKTISK), så de ikke kan leses her
+const DEMO_PRAKTISK = { foStart: "Eksempel: når dere kan komme.", foSov: "Eksempel: hvor alle sover, og hva de må ha med.", foMat: "Eksempel: om mat og allergier.", foSlutt: "Eksempel: om vasken, og når dere kan hente." };
+const demoPraktisk = () => ({ ...DEMO_PRAKTISK, ...demoData.praktisk });
+function demoBarn(b) {
+  const s = v => String(v).replace(/\D/g, ""), f = v => v.trim().toLowerCase().split(/\s+/)[0], p = demoP.find(x => x.ftlf && s(x.ftlf) === s(b.tlf) && f(x.navn) === f(b.navn));
+  if (!p) throw new Error("Fant ingen påmelding med det navnet og nummeret." + (TEST ? " Prøv «Ola» og 911 00 000, eller «Emil» og 911 00 003." : ""));
+  if (!demoInne(p)) return { ok: true, navn: kort(p.navn), pameldt: false };
+  const tur = (demoData.turpam || []).flatMap(t => { const s = demoLever(t.id), l = s.lag.find(x => x.m.includes(p.id)); return l || s.leter.includes(p.id) ? [{ navn: t.navn, str: t.str, lag: l?.navn || "" }] : []; });
+  return { ok: true, navn: kort(p.navn), pameldt: true, tur, praktisk: demoPraktisk(), ...demoRom(p.id) };
 }
 function demoMer(a, b) {
   const navn = id => kort(demoP.find(p => p.id === id).navn);
@@ -125,6 +136,7 @@ function demoMer(a, b) {
       turpam: (demoData.turpam || []).map(t => { const s = demoLever(t.id); return { ...t, lag: s.lag.map(l => ({ ...l, m: l.m.map(navn) })), leter: s.leter.map(navn) }; }) };
   }
   if (a === "meg") return demoMeg(b.id);
+  if (a === "barn") return demoBarn(b);
   if (a === "finnMeg") {
     const s = v => String(v).replace(/\D/g, ""), f = v => v.trim().toLowerCase().split(/\s+/)[0], p = demoP.find(x => s(x.tlf) === s(b.tlf) && f(x.navn) === f(b.navn));
     if (!p) throw new Error("Fant ingen påmelding med det navnet og nummeret." + (TEST ? " Prøv «Ola» og 900 00 000." : "")); return demoMeg(p.id);
@@ -197,7 +209,7 @@ async function demo(a, b) {
   }
   if (a === "adminRegister") { demoP.push({ id:"d"+Date.now(), ...b.data, vask:false, mott:false }); return { ok:true }; }
   if (a === "backup") { const k = { id:"k"+Date.now(), navn:"AFK LAN – Påmeldinger (kopi)", url:"#admin", tid:Date.now() }; demoKopier.unshift(k); return { ok:true, navn:k.navn }; }
-  if (a === "admin") return { ok:true, rolle, ...(rolle === "redaktor" ? { adminKode: demoKode.admin } : {}), ...base(), lan: lanPlan(), deltakere: demoP };
+  if (a === "admin") return { ok:true, rolle, ...(rolle === "redaktor" ? { adminKode: demoKode.admin } : {}), ...base(), lan: lanPlan(), deltakere: demoP, praktisk: demoPraktisk(), praktiskStd: DEMO_PRAKTISK };
   if (a === "update") { demoP.find(p => p.id === b.id)[b.felt] = b.verdi; return { ok:true }; }
   if (a === "delete") { demoP = demoP.filter(p => p.id !== b.id); return { ok:true }; }
   if (a === "settings") { Object.assign(demoEv, b.ev); return { ok:true, ev: demoEv }; }
@@ -270,8 +282,12 @@ const TEKSTER = [
 ];
 // Standardteksten til alt som har data-text i index.html. Redaktøren endrer dem der de står (docs/rediger.js), og alt lagres under «tekster».
 const STD = { ...Object.fromEntries([...document.querySelectorAll("[data-text]")].map(n => [n.dataset.text, n.textContent])), ...Object.fromEntries(TEKSTER.map(t => [t[0], t[2]])) };
-const std = k => k === "regler" ? RULES.join("\n") : k === "hvem" ? hvemKan() : STD[k];
-const tx = k => S.tx[k] || std(k);
+// Det praktiske bare påmeldte får se (PRAKTISK i Code.gs). S.praktisk kommer fra serveren når deltakeren er påmeldt, og alltid til admin
+const PRAKTISK = ["foStart", "foSov", "foMat", "foSlutt"];
+const std = k => PRAKTISK.includes(k) ? S.praktiskStd?.[k] || "" : k === "regler" ? RULES.join("\n") : k === "hvem" ? hvemKan() : STD[k];
+const tx = k => (PRAKTISK.includes(k) ? S.praktisk?.[k] : S.tx[k]) || std(k);
+// Det redaktøren har skrevet selv. Tomt når standardteksten brukes
+const egen = k => PRAKTISK.includes(k) ? tx(k) === std(k) ? "" : tx(k) : S.tx[k] || "";
 // Det som kan stå i klammer i en tekst, og byttes ut med det som gjelder for neste LAN
 const FYLL = { pris: () => (S.ev?.pris ?? 300) + " kr", frist: () => fd(S.ev?.frist), lan: () => S.ev?.navn || "neste LAN", dato: () => range(), sted: () => S.ev?.sted || "Dal Gård" };
 const fyll = t => esc(t).replace(/\{(\w+)\}/g, (h, k) => Object.hasOwn(FYLL, k) ? '<span class="fylt">' + esc(FYLL[k]()) + "</span>" : h);
@@ -467,9 +483,10 @@ function renderList() {
 }
 
 function foresattMelding(p) {
-  const e = S.ev, lan = e.navn + " (" + range() + ", " + (e.sted || "Dal Gård") + ")", info = "\n\nInfo til foreldre om oppmøte, mat, soving og henting:\n" + AFK_RUTE.url("foreldre");
+  const e = S.ev, lan = e.navn + " (" + range() + ", " + (e.sted || "Dal Gård") + ")", fornavn = p.navn.split(/\s+/)[0],
+    info = "\n\n" + (erPameldt(p) ? "Her finner du rommet, turneringene, oppmøte, mat, soving og henting" : "Her ser du når " + fornavn + " er påmeldt") + ". Skriv «" + fornavn + "» og mobilnummeret ditt under «Se ditt barn»:\n" + AFK_RUTE.url("foreldre");
   return erPameldt(p) ? "Hei! " + (+e.pris > 0 ? "Vi har fått betalingen, og " + p.navn + " er nå påmeldt til " : p.navn + " er påmeldt til ") + lan + "." + info + "\n\nTa kontakt hvis du lurer på noe."
-    : "Hei! Vi har fått skjemaet for " + p.navn + " til " + lan + ", men " + p.navn.split(/\s+/)[0] + " er ikke påmeldt før vi har fått betalingen.\n\nBetal " + e.pris + " kr med Vipps, og skriv «" + p.navn + "» i meldingen:\n" + (e.vipps || "[Vipps-lenke]") + "\n\nHar du nettopp betalt, trenger du ikke gjøre noe mer. Vi bekrefter så snart vi har sett betalingen." + info;
+    : "Hei! Vi har fått skjemaet for " + p.navn + " til " + lan + ", men " + fornavn + " er ikke påmeldt før vi har fått betalingen.\n\nBetal " + e.pris + " kr med Vipps, og skriv «" + p.navn + "» i meldingen:\n" + (e.vipps || "[Vipps-lenke]") + "\n\nHar du nettopp betalt, trenger du ikke gjøre noe mer. Vi bekrefter så snart vi har sett betalingen." + info;
 }
 const FANER = ["neste","prep","pam","meld","rom","bord","print","del","turn","prem","slutt","erf","lan","side","tilg","kopi"];
 const erRed = () => S.rolle === "redaktor";
@@ -588,7 +605,7 @@ function visSist() {
     apply(j); ferdigLastet(); render();
   } catch {}
 }
-async function loadAdmin() { const j = await api("admin", { kode: S.kode }); S.adm = j; S.rolle = j.rolle || "redaktor"; apply({ versjon: j.versjon, ev: j.ev, lan: j.lan, antall: j.deltakere.filter(p => p.betalt || !(+j.ev.pris > 0)).length, fullt: !!j.ev.maks && j.deltakere.length >= j.ev.maks }); ferdigLastet(); render(); }
+async function loadAdmin() { const j = await api("admin", { kode: S.kode }); S.adm = j; S.praktisk = j.praktisk; S.praktiskStd = j.praktiskStd; S.rolle = j.rolle || "redaktor"; apply({ versjon: j.versjon, ev: j.ev, lan: j.lan, antall: j.deltakere.filter(p => p.betalt || !(+j.ev.pris > 0)).length, fullt: !!j.ev.maks && j.deltakere.length >= j.ev.maks }); ferdigLastet(); render(); }
 
 /* ---------- Påmelding ---------- */
 const tlfOk = v => { const t = v.replace(/[\s().-]/g, "").replace(/^00/, "+"); return /^(\+47)?\d{8}$/.test(t) || /^\+(?!47)\d{8,15}$/.test(t); };
@@ -746,7 +763,7 @@ $("backup").addEventListener("click", async x => {
 
 window.AFK_apply = j => { apply(j); render(); };
 const lastScript = src => new Promise((ok, feil) => { if (window.qrcode) return ok(); const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => feil(new Error("Fikk ikke hentet QR-koden. Prøv igjen.")); document.head.append(s); });
-window.AFK = { erPameldt, tx, std, FYLL, lesMine, lagreMine, mine, loadPublic, klar: () => klar, celle, huskKode, kort, hvemKan, TG, erRed, lanKontakt, genKontakt, PACK, daysTo, TEKSTER, RULES, rules, sortKey, renderTexts, dateTile, lastScript, at, api, S, $, esc, toast, ask, copy, renderAdmin, parseAgenda, AG_STD, SERVER, DEMO, apply, render, loadAdmin, phase, today, span, range, fd };
+window.AFK = { erPameldt, tx, std, egen, PRAKTISK, FYLL, lesMine, lagreMine, mine, loadPublic, klar: () => klar, celle, huskKode, kort, hvemKan, TG, erRed, lanKontakt, genKontakt, PACK, daysTo, TEKSTER, RULES, rules, sortKey, renderTexts, dateTile, lastScript, at, api, S, $, esc, toast, ask, copy, renderAdmin, parseAgenda, AG_STD, SERVER, DEMO, apply, render, loadAdmin, phase, today, span, range, fd };
 
 /* ---------- Oppstart ---------- */
 if (DEMO && !TEST) $("demo").classList.remove("hide");

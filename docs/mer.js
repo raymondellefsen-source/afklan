@@ -11,15 +11,17 @@ const obj = x => x && typeof x === "object" && !Array.isArray(x) ? x : {};
 const vis = (id, ja) => $(id).classList.toggle("hide", !ja);
 
 /* =================== DELTAKERSIDENE =================== */
-const D = { meg: null, bytt: false, ferdig: "" };
+const D = { barn: null, meg: null, bytt: false, ferdig: "" };
 const mineMedId = () => mine().filter(x => x.id);
-const harMinSide = () => paa() && phase() !== "ingen" && (S.avstemning?.spill.length || S.turpam?.length || S.romVis);
+const harValg = () => paa() && phase() !== "ingen" && (S.avstemning?.spill.length || S.turpam?.length || S.romVis);
+// Fra Code.gs VERSJON 11 finner de påmeldte oppmøte, mat, soving og henting på «Min side», og foresatte har «Se ditt barn»
+const harBarn = () => S.versjon >= 11 && phase() !== "ingen", harMinSide = () => harValg() || harBarn();
 const TIL = new URLSearchParams(location.search).get("test") === "1" ? "afk-test-svart" : "afk-svart";
 const svart = () => { try { return localStorage.getItem(TIL) || ""; } catch { return ""; } };
 
 function renderPublic() {
-  vis("tile-min", harMinSide()); vis("d-min", harMinSide() && !(+S.ev?.pris > 0 && S.versjon >= 10));
-  $("tile-min-t").textContent = [S.avstemning?.spill.length && "Stem på spill", S.turpam?.some(t => t.apen) && "Meld deg på turnering", S.romVis && "Se rommet ditt"].filter(Boolean).join(" · ");
+  vis("tile-min", harMinSide()); vis("d-min", harValg() && !(+S.ev?.pris > 0 && S.versjon >= 10));
+  $("tile-min-t").textContent = [S.avstemning?.spill.length && "Stem på spill", S.turpam?.some(t => t.apen) && "Meld deg på turnering", S.romVis && "Se rommet ditt", harBarn() && "Oppmøte, mat og soving"].filter(Boolean).join(" · ");
   vis("tile-foreldre", paa() && phase() !== "ingen");
   const h = hallLan(); vis("tile-hall", paa() && h.length);
   vis("tile-tilbake", paa() && S.tilbake && svart() !== S.tilbake.navn);
@@ -41,7 +43,41 @@ function renderForeldre() {
   const tom = dager.length > 1 && !dager[0][1].some(([, x]) => MAT.test(x));
   $("fo-spis").textContent = tom ? "Det står ikke noe mat i programmet for " + dag(dager[0]).toLowerCase() + ", så spis før du kommer." : ""; vis("fo-spis", tom);
   sett("fo-natt", finn(/leggetid|ro i/i));
+  renderBarn();
 }
+
+/* ---------- Det praktiske, bare for påmeldte ---------- */
+// Boksen flyttes til siden som er åpen. Tekstene i den kommer fra serveren først når deltakeren er påmeldt
+function renderPraktisk() {
+  const min = location.hash === "#min", hvem = min ? D.meg : D.barn;
+  const sted = $(min ? "mi-praktisk" : "fo-praktisk"); if ($("praktisk").parentNode !== sted) sted.append($("praktisk"));
+  vis("praktisk", harBarn() && hvem?.pameldt && hvem.praktisk);
+  if (hvem?.praktisk && !S.adm) { S.praktisk = hvem.praktisk; window.AFK.renderTexts(); }
+}
+
+/* ---------- Se ditt barn ---------- */
+function renderBarn() {
+  const b = D.barn, e = S.ev; vis("fo-barn", harBarn()); vis("fb-finn", !b); vis("fb-svar", b);
+  if (b) {
+    const navn = esc(b.navn), dag = parseAgenda(e.agenda).filter(d => d[1].length).at(-1), hent = dag?.[1].findLast(([, x]) => /hent|slutt/i.test(x));
+    const vipps = /^https:/i.test(e.vipps || "") ? '<p><a class="btn vipps" data-vipps href="' + esc(e.vipps) + '" target="_blank" rel="noopener">Betal med Vipps</a></p>' : "";
+    const rute = (l, v, u) => "<div><small>" + l + "</small><b>" + esc(v) + "</b>" + (u ? "<small>" + esc(u) + "</small>" : "") + "</div>", rom = (l, r) => r ? rute(l, r.navn, r.ansv && "Ansvarlig: " + r.ansv) : "";
+    $("fb-info").innerHTML = '<div class="fb-topp"><h3>' + navn + '</h3><span class="pill p-' + (b.pameldt ? "apen" : "snart") + '"><span class="dot"></span>' + (b.pameldt ? "Påmeldt" : "Venter på betaling") + "</span></div>" + (b.pameldt
+      ? '<div class="stats">' + rom("Sover i", b.sov) + rom("Vasker", b.vask) + (hent ? rute("Kan hentes", [dag[0].trim(), hent[0]].filter(Boolean).join(" "), "Vent til vi sier fra") : "") + "</div>" + (b.sov ? "" : '<p class="muted">Rommet vises her når romlista er klar.</p>') +
+        "<h4>Turneringer</h4>" + (b.tur.length ? '<ul class="tider">' + b.tur.map(t => "<li><b>" + esc(t.navn) + "</b> " + (t.lag ? "på laget «" + esc(t.lag) + "»" : t.str > 1 ? "mangler lag" : "påmeldt") + "</li>").join("") + "</ul>" : '<p class="muted">Ikke meldt på noen turnering.</p>')
+      : "<p>" + navn + " er ikke påmeldt før vi har bekreftet betalingen. Betal " + esc(e.pris) + " kr, og skriv navnet til barnet i meldingen.</p>" + vipps + '<p class="muted">Har dere nettopp betalt, trenger dere ikke gjøre noe mer. Når barnet er påmeldt, ser du rommet, turneringene, oppmøte, mat, soving og henting her.</p>');
+  }
+  renderPraktisk();
+}
+$("fb-finn").addEventListener("submit", async e => {
+  e.preventDefault(); $("fb-err").textContent = ""; $("fb-knapp").disabled = true;
+  try { D.barn = await api("barn", { navn: $("fb-navn").value.trim(), tlf: $("fb-tlf").value.trim() }); renderBarn(); $("fb-svar").focus({ preventScroll: true }); }
+  catch (err) { $("fb-err").textContent = err.message; }
+  finally { $("fb-knapp").disabled = false; }
+});
+$("fb-ny").addEventListener("click", () => { D.barn = null; $("fb-navn").value = ""; renderBarn(); $("fb-navn").focus(); });
+// Svaret hører til den som slo opp. Det blir borte når man går til en annen side
+addEventListener("hashchange", () => { if (location.hash !== "#foreldre" && D.barn) { D.barn = null; $("fb-finn").reset(); if (!S.adm) S.praktisk = null; } renderPraktisk(); });
 
 /* ---------- Hall of fame ---------- */
 const hallLan = () => S.lan.filter(l => l.status === "tidligere" && S.hall?.[l.id]?.length).sort((a, b) => sortKey(a) > sortKey(b) ? -1 : 1);
@@ -84,7 +120,7 @@ function renderMin() {
     vis("mi-rom", rom.length);
     $("mi-rom").innerHTML = "<h3>Rommet ditt</h3>" + '<div class="stats">' + rom.map(([l, r]) => "<div><small>" + l + "</small><b>" + esc(r.navn) + "</b>" + (r.ansv ? "<small>Ansvarlig: " + esc(r.ansv) + "</small>" : "") + "</div>").join("") + "</div>";
   } else vis("mi-rom", false);
-  renderStem(ingen, jeg); renderTurpam(ingen, jeg);
+  renderStem(ingen, jeg); renderTurpam(ingen, jeg); renderPraktisk();
 }
 // Fra Code.gs VERSJON 10 sier serveren om betalingen er bekreftet
 const venter = jeg => jeg?.pameldt === false;
