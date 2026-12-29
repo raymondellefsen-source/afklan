@@ -5,7 +5,7 @@ Påmelding, deltakerliste og admin for AFK LAN.
 - `docs/` – selve nettsiden (vanlig HTML/CSS/JS, publiseres med GitHub Pages)
 - `docs/CNAME` – domenet siden ligger på, https://afklan.no. Slettes filen, flytter siden tilbake til github.io-adressen. DNS ligger hos Domeneshop
 - `docs/app.js` – sidene for deltakere, og felles kode
-- `docs/start.js` – det som må kjøres før siden tegnes. `docs/index.html` har en Content-Security-Policy som ikke tillater skript inni siden, så all kode må ligge i egne filer
+- `docs/start.js` – det som må kjøres før siden tegnes. Vises siden inni en annen nettside, stopper den her. `docs/index.html` har en Content-Security-Policy som ikke tillater skript inni siden, så all kode må ligge i egne filer
 - `docs/tools.js` – bordoppsett, turneringer, premier og storskjerm
 - `docs/meldinger.js` – ferdige meldinger til Telegram. Banneret er `docs/banner.jpg` med overskrift og dato tegnet oppå i nettleseren
 - `docs/admin.js` – skjemaene i admin, sjekkliste, pengeoversikt, utskrift, avslutning og erfaringer
@@ -15,6 +15,7 @@ Påmelding, deltakerliste og admin for AFK LAN.
 - `docs/404.html` – vises når adressen ikke finnes. Sender /Admin og /admin/ til /admin
 - `docs/deling.jpg` – bildet i kortet når lenken deles. Adressen i `og:image` i `docs/index.html` må byttes hvis domenet endres
 - `docs/app.webmanifest`, `docs/admin.webmanifest` og `docs/ikoner/` – siden som app på hjemskjermen. Legges den til fra `/admin`, åpner den i admin. Alle adresser er relative, så de følger domenet. Det er med vilje ingen service worker, så nye utgaver når fram (`sjekkUtgave()` i `docs/app.js`)
+- `docs/robots.txt` – lar søkemotorer lese siden. Hovedadressen (`canonical`) står i `docs/index.html` og må byttes hvis domenet endres
 - `docs/config.js` – URL til Apps Script-nettappen. Tom = demomodus.
 - `apps-script/Code.gs` – API som lagrer i Google-regnearket «AFK LAN – Påmeldinger (nettside)»
 
@@ -77,10 +78,10 @@ Regnearket har disse fanene:
 - Ansvarsområdene (`ansvar`) gjelder ett LAN. Når det avsluttes, starter neste med de åtte standardområdene, og de forrige kan hentes fram igjen (`ansvarMal`).
 - «Se ditt barn» på foreldresiden slår opp med barnets fornavn og mobilnummeret til den foresatte (`seBarn()`, `VERSJON` 11). Svaret er bare til å se på og har aldri ID, telefonnumre eller allergier. Feil forsøk telles sammen med `finnMeg()`, og bremsen sjekkes før oppslaget.
 - **Skjult til man er påmeldt** (`VERSJON` 11): program, turneringer, premier, deltakerliste, Telegram-gruppa for LANet, oppmøte, soving, mat og henting. `?a=public` har det ikke med (`filtrer()`). `alt` gir hele svaret til den som har admin-koden, en ID som er påmeldt, eller navn og foresattes mobilnummer (`medTilgang()`, `nokkel()` i `docs/app.js`). Nye felt i `offentlig()` som bare påmeldte skal se, må tas bort i `filtrer()`.
-- Storskjermen henter `?a=skjerm` uten innlogging. Det svaret har program, turneringer og premier, men ikke deltakerlisten eller Telegram-lenken.
+- Storskjermen henter `?a=skjerm` uten innlogging, men fra `VERSJON` 13 med en kode som ligger i lenken fra admin (`skjermKode()`). Koden huskes i nettleseren (`afk-skjerm`), tas bort fra adressefeltet og byttes når LANet avsluttes. Uten riktig kode er svaret som `?a=public`. Det svaret har program, turneringer og premier, men ikke deltakerlisten eller Telegram-lenken.
 - «Finn meg» og «Se ditt barn»: nummeret må stemme helt, men én skrivefeil i fornavnet godtas, og to når det har minst seks bokstaver (`navnAvstand()`).
 - Oppmøte, soving, mat og henting vises bare for påmeldte («Min side») og foresatte til påmeldte. Standardtekstene ligger i `PRAKTISK` i `Code.gs`, ikke i HTML-en, og det redaktøren endrer, ligger under `praktisk` i «Data». Testsiden har egne eksempeltekster. Rommet vises heller ikke før deltakeren er påmeldt.
-- **Tilbakemeldinger** – anonyme svar etter LANet, uten navn og tidspunkt.
+- **Tilbakemeldinger** – anonyme svar etter LANet, uten navn og tidspunkt. Fra `VERSJON` 13 trengs en kode for å svare. Den er lik for alle, så svarene er fortsatt anonyme. De påmeldte får den av serveren, og den ligger i lenken i meldingen «Takk for denne gangen» (`tilbakeKode()`).
 - **Arkiv** – deltakere fra avsluttede LAN, uten telefonnumre, foresatte og allergier.
 
 ## Når Code.gs endres

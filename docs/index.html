@@ -7,7 +7,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AFK LAN – påmelding</title>
 <meta name="description" content="Påmelding til AFK LAN: gaming, turneringer og god stemning hele helgen.">
-<!-- Kortet som vises når lenken deles i Telegram. Bildet må ha full adresse, så bytt den hvis domenet endres -->
+<!-- Kortet som vises når lenken deles i Telegram. Adressene må være fulle, så bytt dem hvis domenet endres -->
+<link rel="canonical" href="https://afklan.no/">
+<meta property="og:url" content="https://afklan.no/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AFK LAN">
 <meta property="og:title" content="AFK LAN">
@@ -380,6 +382,7 @@
 <div id="v-tilbakemelding" class="view hide"><section class="band"><div class="wrap narrow">
   <h2 data-text="tit">Hvordan var LANet?</h2>
   <p id="ti-stengt" class="empty hide" data-text="tiStengt">Du kan svare her når et LAN er ferdig.</p>
+  <p id="ti-lenke" class="empty hide" data-text="tiLenke">Bare de som var med, kan svare. Åpne siden på mobilen du meldte deg på med, eller bruk lenken i meldingen fra LAN-Masters.</p>
   <div id="ti-takk" class="card hide"><h3 data-text="tiTakkt">Takk for svaret!</h3><p class="muted" data-text="tiTakk">Det hjelper oss å gjøre neste LAN bedre.</p></div>
   <form id="ti-form" class="card hide">
     <p style="margin:0">Om <b id="ti-navn"></b>. <span data-text="tiAnon">Svaret er anonymt, så ikke skriv navn.</span></p>
@@ -848,8 +851,8 @@
 
       <div class="panel" data-seen="skjerm" data-where="og alle som åpner lenken til den">
         <h3>Storskjerm</h3>
-        <p class="hint" style="margin-top:0">Åpne lenken på PC-en som står koblet til skjermen eller prosjektoren. Den trenger ingen innlogging og oppdaterer seg selv. Trykk på skjermen for fullskjerm.</p>
-        <div class="actions"><input id="p-link" readonly style="flex:1;min-width:200px"><button class="sm" id="p-copy">Kopier lenke</button><a class="btn sm" id="p-open" target="_blank" rel="noopener">Åpne</a></div>
+        <p class="hint" style="margin-top:0">Åpne lenken på PC-en som står koblet til skjermen eller prosjektoren. Den trenger ingen innlogging og oppdaterer seg selv. Trykk på skjermen for fullskjerm. Lenken er hemmelig, for den viser programmet. Er den kommet på avveie, lager du en ny. Det skjer av seg selv når LANet avsluttes.</p>
+        <div class="actions"><input id="p-link" readonly style="flex:1;min-width:200px"><button class="sm" id="p-copy">Kopier lenke</button><a class="btn sm" id="p-open" target="_blank" rel="noopener">Åpne</a><button type="button" class="sm hide" id="p-nylenke">Lag ny lenke</button></div>
         <label style="margin-top:12px">Beskjed på storskjermen (valgfritt)<textarea id="p-melding" rows="2" maxlength="300" placeholder="F.eks. Pizzaen er klar i kjøkkenet!"></textarea></label>
         <div class="actions"><button class="sm" id="p-msave">Vis beskjeden</button><button class="sm" id="p-mclear">Fjern beskjeden</button></div>
       </div>

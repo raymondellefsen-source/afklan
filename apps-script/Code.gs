@@ -23,13 +23,16 @@ const KOLONNER = ['ID', 'Registrert', 'Navn', 'Alder', 'Mobil', 'Utstyr', 'Fores
   'Foresatt mobil', 'Info', 'Betalt', 'Vask godkjent', 'Kommentar', 'Møtt', 'Sier betalt'];
 const TZ = 'Europe/Oslo';
 // Nettsiden sier fra i admin når denne er lavere enn den trenger (SERVER i docs/app.js). Øk begge når nettsiden trenger ny kode her.
-const VERSJON = 12;
+const VERSJON = 13;
 
 function doGet(e) {
   const a = (e && e.parameter && e.parameter.a) || 'public';
   try {
     if (a === 'public') return svar(filtrer(offentligMedLager()));
-    if (a === 'skjerm') return svar(filtrer(offentligMedLager(), true));
+    if (a === 'skjerm') {
+      const riktig = String(e.parameter.k || '') === skjermKode();
+      return svar(Object.assign(filtrer(offentligMedLager(), riktig), riktig ? {} : { sperret: true }));
+    }
     return svar({ feil: 'Ukjent handling' });
   } catch (err) {
     return svar({ feil: String(err.message || err) });
@@ -74,6 +77,7 @@ function doPost(e) {
       case 'varsel':
         if (b.gjor === 'bot') krevRedaktor(rolle);
         return svar(endreVarsel(b));
+      case 'skjermNy': return svar({ ok: true, skjermKode: skjermKode(true) });
       case 'turRett': return svar(turRett(b));
       case 'tilbakeSvar': return svar({ ok: true, svar: lesTilbake() });
       case 'adminRegister': return svar(registrer(b.data || {}, true));
@@ -100,7 +104,7 @@ function doPost(e) {
 }
 
 // Alt annet kan endre det alle ser, så da hentes det på nytt
-const ENDRER_IKKE = ['alt', 'finnMeg', 'barn', 'meg', 'sagtBetalt', 'varsel', 'tilbake', 'tilbakeSvar', 'besok', 'admin', 'dataGet', 'spill', 'spillOversikt', 'kopier', 'kopiSlett', 'backup', 'besokTall'];
+const ENDRER_IKKE = ['skjermNy', 'alt', 'finnMeg', 'barn', 'meg', 'sagtBetalt', 'varsel', 'tilbake', 'tilbakeSvar', 'besok', 'admin', 'dataGet', 'spill', 'spillOversikt', 'kopier', 'kopiSlett', 'backup', 'besokTall'];
 const BARE_REDAKTOR = ['koder', 'kopier', 'kopiSlett', 'slettPrivat', 'besokTall', 'spillOversikt'];
 // Innstillinger bare redaktøren kan endre
 const REDAKTOR_FELT = ['vipps', 'kontaktepost', 'gruppe'];
@@ -294,11 +298,12 @@ function offentligMedLager() {
 
 /**
  * Tar bort det bare påmeldte skal se: program, turneringer, premier, deltakerliste, det praktiske og Telegram-gruppa for LANet.
- * Storskjermen er åpen uten innlogging, og trenger program, turneringer og premier.
+ * Storskjermen har ingen innlogging, men en kode i lenken (skjermKode), og trenger program, turneringer og premier.
  */
 function filtrer(d, skjerm) {
   const ut = Object.assign({}, d, { inne: false, harProgram: !!d.ev.agenda, harTur: !!(d.turneringer.length || d.turpam.length), deltakere: [], turpam: [] });
   delete ut.praktisk;
+  if (ut.tilbake) ut.tilbake = { navn: ut.tilbake.navn }; // koden til tilbakemeldingen er bare for dem som var med
   ut.ev = Object.assign({}, d.ev, { info: d.ev.info.split(/\r?\n/).filter(l => !/^\s*Telegram-gruppe:/i.test(l)).join('\n').trim() });
   if (!skjerm) { ut.ev.agenda = ''; ut.turneringer = []; ut.premier = { liste: [], trekning: null, melding: '' }; }
   return ut;
@@ -316,7 +321,13 @@ function medTilgang(b) {
   if (b.navn && b.tlf) {
     try { if (erPameldt(finnMedNavn('ftlf', b.navn, b.tlf, 'Mangler'), alt.ev)) return full; } catch (e) { /* ikke funnet, eller for mange forsøk */ }
   }
-  return filtrer(alt);
+  const ut = filtrer(alt);
+  // Etter at LANet er avsluttet, er deltakerlista tom. De som var med, får fortsatt koden til tilbakemeldingen
+  if (alt.tilbake && ider.length) {
+    const t = tilbakeLan(lesInnstillinger()), r = t && (lesEgenskap('tilbake') || {})[t.id];
+    if (r && (r.ider || []).some(id => ider.includes(id))) ut.tilbake = alt.tilbake;
+  }
+  return ut;
 }
 
 function tomLager() {
@@ -491,11 +502,22 @@ function byttKoder(admin, redaktor) {
   });
 }
 
+/** Koden i lenken til storskjermen. Lages første gang den trengs, og byttes med «Lag ny lenke» og når LANet avsluttes. */
+function skjermKode(ny) {
+  return !ny && lesEgenskap('skjerm') || medLas(() => {
+    const naa = lesEgenskap('skjerm');
+    if (naa && !ny) return naa;
+    const kode = Utilities.getUuid().replace(/-/g, '').slice(0, 16);
+    skrivEgenskap('skjerm', kode);
+    return kode;
+  });
+}
+
 function adminData(rolle) {
   const liste = lesDeltakere();
   const ev = adminInnstillinger();
   const ut = { ok: true, versjon: VERSJON, rolle: rolle, ev: ev, status: status(ev, liste.length), idag: idag(), lan: lanMedPlan(), deltakere: liste,
-    praktisk: praktisk(lesData('praktisk')), praktiskStd: PRAKTISK, varsel: varselStatus() };
+    praktisk: praktisk(lesData('praktisk')), praktiskStd: PRAKTISK, varsel: varselStatus(), skjermKode: skjermKode() };
   // Bare redaktøren får se admin-koden, så den kan deles med LAN-Masters fra fanen Tilgang.
   if (rolle === 'redaktor') ut.adminKode = String(lesInnstillinger()._kode);
   return ut;
@@ -646,7 +668,7 @@ function lesRad(key) {
 function lesData(key) {
   const t = lesRad(key);
   if (!t) return null;
-  try { return JSON.parse(t); } catch (e) { return null; }
+  try { return pakkUt(key, JSON.parse(t)); } catch (e) { return null; }
 }
 
 /** Fingeravtrykk av det som er lagret, så skrivData() ser om noen andre har lagret i mellomtiden. */
@@ -659,7 +681,7 @@ function revAv(tekst) {
 function hentData(key) {
   const t = lesRad(key);
   let verdi = null;
-  try { verdi = t ? JSON.parse(t) : null; } catch (e) { /* ødelagt JSON leses som tomt */ }
+  try { verdi = t ? pakkUt(key, JSON.parse(t)) : null; } catch (e) { /* ødelagt JSON leses som tomt */ }
   return { ok: true, verdi: verdi, rev: revAv(t) };
 }
 
@@ -844,6 +866,8 @@ function avsluttLan(vinnere) {
       deltakere: liste.filter(p => erPameldt(p, ev) || p.mott).length }, lanId));
     lagreHall(lanId, vinnere, liste);
     flyttTilbake('naa', lanId);
+    // Koden følger LANet, så lenken som er delt, virker fortsatt. ID-ene gir de som var med, koden når deltakerlista er tømt
+    skrivEgenskap('tilbake', { [lanId]: { kode: tilbakeKode('naa'), ider: liste.filter(p => erPameldt(p, ev) || p.mott).map(p => p.id) } });
     const ss = SpreadsheetApp.getActive();
     let a = ss.getSheetByName(ARK_ARKIV);
     if (!a) { a = ss.insertSheet(ARK_ARKIV); a.appendRow(['LAN', 'Navn', 'Alder', 'Betalt', 'Vask godkjent', 'Arkivert']); }
@@ -861,6 +885,7 @@ function avsluttLan(vinnere) {
     skrivData('premier', null);
     skrivData('budsjett', null);
     tomMer();
+    skjermKode(true);
     MOTTAKERE.filter(k => k !== 'gruppe').forEach(fjernMottaker); // neste LAN kan ha andre ansvarlige. Gruppa blir stående
     const sjekk = lesData('sjekkliste');
     if (Array.isArray(sjekk)) skrivData('sjekkliste', sjekk.map(x => ({ t: x.t, ok: false })));
@@ -939,7 +964,7 @@ function slett(id) {
 /** Hele fanen «Data» i ett oppslag. */
 function lesAlt() {
   const ut = {};
-  dataArk().getDataRange().getValues().slice(1).forEach(r => { try { ut[r[0]] = JSON.parse(r[1]); } catch (e) { /* ødelagt JSON leses som tomt */ } });
+  dataArk().getDataRange().getValues().slice(1).forEach(r => { try { ut[r[0]] = pakkUt(r[0], JSON.parse(r[1])); } catch (e) { /* ødelagt JSON leses som tomt */ } });
   return ut;
 }
 
@@ -958,7 +983,7 @@ function merOffentlig(liste) {
     }),
     hall: d.hall || {},
     romVis: !!(d.romliste && d.romliste.vis),
-    tilbake: t ? { navn: t.navn } : null
+    tilbake: t ? { navn: t.navn, kode: tilbakeKode(t.id) } : null
   };
 }
 
@@ -1099,6 +1124,23 @@ function krevPameldt(p) {
   if (!erPameldt(p, lesInnstillinger())) throw new Error('Du kan være med på dette når betalingen er bekreftet.');
 }
 
+/**
+ * Stemmene lagres kort, så det er plass til alle i én celle: spill = ID-ene til spillene, og hvert spill er ett tegn i stemmen.
+ * Stemmer på spill som er fjernet, faller bort. Det eldre formatet leses som før.
+ */
+function pakkStemmer(alle, gyldig) {
+  const kort = l => (l || []).map(id => gyldig.indexOf(id)).filter(i => i >= 0).map(i => String.fromCharCode(256 + i)).join(''), hvem = {};
+  Object.keys(alle).forEach(id => { hvem[id] = [kort(alle[id].s), kort(alle[id].t), alle[id].f || '']; });
+  return { kort: 1, spill: gyldig, hvem: hvem };
+}
+
+function pakkUt(key, v) {
+  if (key !== 'stemmer' || !v || v.kort !== 1) return v;
+  const lang = t => t.split('').map(c => v.spill[c.charCodeAt(0) - 256]), ut = {};
+  Object.keys(v.hvem).forEach(id => { const x = v.hvem[id]; ut[id] = { s: lang(x[0]), t: lang(x[1]), f: x[2] }; });
+  return ut;
+}
+
 function stem(b) {
   return medLas(() => {
     const p = finnDeltaker(b.id).p, av = lesData('avstemning') || {};
@@ -1107,7 +1149,7 @@ function stem(b) {
     const gyldig = (av.spill || []).map(x => x.id), velg = l => gyldig.filter(id => Array.isArray(l) && l.includes(id));
     const alle = lesData('stemmer') || {};
     alle[p.id] = { s: velg(b.s), t: velg(b.t), f: String(b.f || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 60) };
-    skrivData('stemmer', alle);
+    skrivData('stemmer', pakkStemmer(alle, gyldig));
     return minSide(p.id);
   });
 }
@@ -1384,6 +1426,21 @@ function tilbakeLan(ev) {
   return l ? { id: l.id, navn: l.navn } : null;
 }
 
+/**
+ * Koden som trengs for å svare, så bare de som var med, kan gjøre det. Den er lik for alle, og svaret har aldri med hvem som sendte det.
+ * Ligger i skriptegenskapene: { LAN-ID: { kode, ider } }.
+ */
+function tilbakeKode(lanId) {
+  const finn = () => ((lesEgenskap('tilbake') || {})[lanId] || {}).kode;
+  return finn() || medLas(() => {
+    if (finn()) return finn();
+    const alle = lesEgenskap('tilbake') || {}, kode = Utilities.getUuid().replace(/-/g, '').slice(0, 16);
+    alle[lanId] = { kode: kode, ider: [] };
+    skrivEgenskap('tilbake', alle);
+    return kode;
+  });
+}
+
 function lagreTilbake(b) {
   if (b.nettside) throw new Error('Svaret ble stoppet av spamfilteret. Last siden på nytt og prøv igjen.');
   const k = Math.round(Number(b.karakter));
@@ -1391,6 +1448,7 @@ function lagreTilbake(b) {
   return medLas(() => {
     const l = tilbakeLan(lesInnstillinger());
     if (!l) throw new Error('Det er ikke mulig å svare akkurat nå.');
+    if (String(b.kode || '') !== tilbakeKode(l.id)) throw new Error('Bare de som var med, kan svare. Bruk lenken i meldingen fra LAN-Masters.');
     if (lesTilbake().filter(x => x.lan === l.id).length >= 200) throw new Error('Vi har fått nok svar. Takk likevel!');
     brems('tilbake', 60, 'Mange svarer akkurat nå. Prøv igjen om ti minutter.');
     const ss = SpreadsheetApp.getActive();

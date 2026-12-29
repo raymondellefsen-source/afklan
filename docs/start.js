@@ -1,5 +1,11 @@
 // Kjøres før siden tegnes. Ligger i egen fil fordi Content-Security-Policy i index.html ikke tillater skript inni siden.
 // Adressene: deltakersidene er /#lan, /#pamelding og så videre, og admin er /admin (docs/admin.html sender dit). Lenker til #admin virker fortsatt
+// Vises siden inni en annen nettside, stopper den og viser bare en lenke. Ellers kunne noen lurt en innlogget admin til å trykke på noe
+if (window.top !== window.self) {
+  window.stop();
+  document.documentElement.innerHTML = '<body style="font:18px system-ui,sans-serif;padding:24px"><a href="/" target="_blank" rel="noopener">Åpne AFK LAN</a></body>';
+  throw new Error("Siden kan ikke vises inni en annen side.");
+}
 window.AFK_RUTE = (() => {
   const paAdmin = () => /\/admin$/.test(location.pathname);
   const side = () => location.hash.slice(1) || (paAdmin() ? "admin" : "");

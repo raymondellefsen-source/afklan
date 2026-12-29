@@ -2,6 +2,12 @@
 (() => {
 const { api, S, $, esc, toast, copy, parseAgenda, today, range, fd, daysTo, rules, PACK, lanKontakt, genKontakt, SERVER, sortKey, hvemKan } = window.AFK;
 const BILDE = "banner.jpg"; // logo og gaming-tilbehør. Overskriften tegnes oppå, så dato og tekst kan endres
+// Lenken har med koden som trengs for å svare (Code.gs VERSJON 13)
+const svarLenke = () => {
+  if (S.versjon < 9 || S.versjon >= 13 && !S.tilbake?.kode) return "";
+  const u = new URL(side("#tilbakemelding")); if (S.versjon >= 13) u.searchParams.set("svar", S.tilbake.kode);
+  return "📝 Hva synes du om LANet? Svar anonymt her: " + u.href;
+};
 const side = h => AFK_RUTE.url() + (h || "");
 
 /* ---------- Tekstene ---------- */
@@ -52,7 +58,7 @@ const M = [
     ["vask", DEL, "Nå vasker vi", "Når vasken starter", "Nå vasker vi!", () => "Alle er med til vi er ferdige.", () => T("🧹 Nå rydder og vasker vi!", LUFT, "1. Pakk sammen utstyret ditt.", "2. Gå til sonen du har fått.", "3. Få vasken godkjent av en i LAN-Masters før du drar.", LUFT, "Jo flere som hjelper til, jo fortere er vi ferdige."), () => slutt() === 0],
     ["henting", FOR, "Klart for henting", "Når vasken er godkjent", "Klart for henting!", () => "Vasken er ferdig.", () => T("🚗 Vasken er ferdig, og dere kan hente nå!", LUFT, S.ev.sted ? "📍 " + S.ev.sted : "", kontakt(), LUFT, "Sjekk at skjerm, kabler, lader og klær blir med hjem. Takk for lånet av ungdommene!"), () => slutt() === 0]],
   ["Etter LANet",
-    ["takk", "Deltakere og foreldre", "Takk for denne gangen", "Dagen etter", "Takk for denne gang!", () => "Vi ses på neste LAN.", () => { const n = S.lan.filter(l => l.status === "kommende" && !l.plan?.skjult && (!l.fra || l.fra > (S.ev.til || ""))).sort((a, b) => sortKey(a) < sortKey(b) ? -1 : 1)[0]; return T("🎉 Takk til alle som var med på " + S.ev.navn + "!", LUFT, "Vi håper dere hadde det gøy. Takk også til alle som hjalp til med mat, rigg og vask.", LUFT, n ? "Neste gang: " + n.navn + "." : "", "Neste LAN og påmelding kommer her: " + side(), LUFT, S.versjon >= 9 ? "📝 Hva synes du om LANet? Svar anonymt her: " + side("#tilbakemelding") : "", LUFT, "Har du glemt igjen noe? Skriv her."); }, () => mellom(slutt(), -4, 0)],
+    ["takk", "Deltakere og foreldre", "Takk for denne gangen", "Dagen etter", "Takk for denne gang!", () => "Vi ses på neste LAN.", () => { const n = S.lan.filter(l => l.status === "kommende" && !l.plan?.skjult && (!l.fra || l.fra > (S.ev.til || ""))).sort((a, b) => sortKey(a) < sortKey(b) ? -1 : 1)[0]; return T("🎉 Takk til alle som var med på " + S.ev.navn + "!", LUFT, "Vi håper dere hadde det gøy. Takk også til alle som hjalp til med mat, rigg og vask.", LUFT, n ? "Neste gang: " + n.navn + "." : "", "Neste LAN og påmelding kommer her: " + side(), LUFT, svarLenke(), LUFT, "Har du glemt igjen noe? Skriv her."); }, () => mellom(slutt(), -4, 0)],
     ["erfaring", MAS, "Hva kan bli bedre?", "Noen dager etter", "Hva kan bli bedre?", () => "Del det du husker nå.", () => T("📝 Takk for innsatsen på " + S.ev.navn + "!", LUFT, "Skriv kort før vi glemmer det:", "1. Hva gikk bra?", "2. Hva må bli bedre?", "3. Hva må kjøpes eller fikses til neste gang?", LUFT, "Svar her, så samler vi det under Erfaringer i admin."), () => mellom(slutt(), -10, 0)]],
   ["Når som helst",
     ["egen", "Alle", "Egen beskjed", "Skriv det du vil", "Viktig beskjed", () => "Les meldingen under.", () => "", null, false],
