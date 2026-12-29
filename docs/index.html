@@ -138,7 +138,7 @@
   <section class="band"><div class="wrap">
     <h2 class="e-navn" style="margin-bottom:6px"></h2>
     <p class="muted" style="margin:0 0 20px"><span class="e-dato"></span> · <span class="e-sted"></span></p>
-    <div class="grid">
+    <div class="fyll">
       <div class="card"><h3 data-text="lPrist">Pris</h3><p class="muted" data-text="lPris">{pris}, betales med Vipps når du melder deg på. Frist {frist}.</p></div>
       <div class="card"><h3 data-text="lHvemt">Hvem kan bli med?</h3><p class="muted" data-text="hvem">De i BUK-alder. På høst-LANet må du fylle minst 13 år det året. På vår-LANet må du fylle minst 14 år det året.</p></div>
       <div class="card hide" id="n-info-wrap"><h3 data-text="lInfot">Mer informasjon</h3><p class="muted comp-text" id="n-info" data-rt="ev:info"></p></div>
@@ -149,7 +149,7 @@
     <div class="card laas hide"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3z"/></svg><div><h3 data-text="laasP">Programmet vises når du er påmeldt</h3><p class="muted" data-text="laas">Er betalingen bekreftet, finner du deg selv under «Jeg er påmeldt». Foresatte bruker «Jeg er foresatt».</p><div class="actions"><a class="btn" href="#min">Jeg er påmeldt</a><a class="btn" href="#foreldre">Jeg er foresatt</a></div></div></div>
     <div id="n-agenda-wrap" class="hide" style="margin-top:28px">
       <h3 style="font-size:22px" data-text="lProgt">Program</h3>
-      <div class="agenda" id="agenda" data-rt="ev:agenda"></div>
+      <div class="agenda fyll" id="agenda" data-rt="ev:agenda"></div>
       <p class="muted small" data-text="lProg">Programmet kan endre seg.</p>
     </div>
     <div class="card" style="margin-top:28px">
@@ -306,7 +306,7 @@
 </div></section></div>
 
 <!-- MIN SIDE, FORELDRE, HALL OF FAME OG TILBAKEMELDING (docs/mer.js) -->
-<div id="v-min" class="view hide"><section class="band"><div class="wrap narrow">
+<div id="v-min" class="view hide"><section class="band"><div class="wrap">
   <h2 data-text="mt">Jeg er påmeldt</h2>
   <p id="mi-ingen" class="empty hide" data-text="mIngen">Neste LAN har ikke fått dato ennå. Kom tilbake når påmeldingen har åpnet.</p>
   <form id="mi-finn" class="card hide">
@@ -358,7 +358,7 @@
     </div>
     <div id="fo-praktisk"></div>
   </section>
-  <div class="grid">
+  <div class="fyll">
     <div class="card"><h3 data-text="foNyt">Hva er LAN?</h3><p class="muted" data-text="foNy">Vi møtes med hver vår PC eller konsoll og spiller sammen en hel helg, med turneringer, mat og premier.</p><p><a href="#lan">Se pakkelisten</a></p></div>
     <div class="card"><h3 data-text="foBett">Påmelding og betaling</h3><p class="muted" data-text="foBet">Det koster {pris}, og betales med Vipps med navnet til deltakeren i meldingen. Deltakeren er ikke påmeldt før vi har bekreftet betalingen. Skriv allergier i påmeldingen.</p></div>
     <div class="card"><h3 data-text="foTryggt">Voksne til stede</h3><p class="muted" data-text="foTrygg">Det er alltid voksne mentorer til stede, også hele natta.</p></div>
@@ -366,7 +366,7 @@
     <div class="card"><h3 data-text="foRegt">Regler</h3><p class="muted" data-text="foReg">Er deltakeren under 18, skal navn og mobil til en foresatt være med i påmeldingen.</p><p><a href="#info">Les reglene</a></p></div>
   </div>
   <!-- Bare for påmeldte og foresatte til påmeldte. mer.js flytter den til «Se ditt barn» eller «Min side». Tekstene er tomme her og kommer fra Code.gs (PRAKTISK) -->
-  <div id="praktisk" class="hide"><div class="grid">
+  <div id="praktisk" class="hide"><div class="fyll">
     <div class="card"><h3 data-text="foStartt">Oppmøte</h3><p>Vi er på <b class="e-sted"></b>.</p><ul class="tider" id="fo-start"></ul><p class="muted" data-text="foStart"></p></div>
     <div class="card"><h3 data-text="foSovt">Soving</h3><ul class="tider" id="fo-natt"></ul><p class="muted" data-text="foSov"></p></div>
     <div class="card"><h3 data-text="foMatt">Mat</h3><ul class="tider" id="fo-mat"></ul><p class="hide" id="fo-spis"></p><p class="muted" data-text="foMat"></p></div>
@@ -376,7 +376,7 @@
 
 <div id="v-hall" class="view hide"><section class="band"><div class="wrap">
   <h2 data-text="hallt">Hall of fame</h2>
-  <div class="grid" id="hall-liste"></div>
+  <div class="fyll" id="hall-liste"></div>
 </div></section></div>
 
 <div id="v-tilbakemelding" class="view hide"><section class="band"><div class="wrap narrow">
