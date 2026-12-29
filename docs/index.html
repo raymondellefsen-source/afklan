@@ -250,7 +250,7 @@
         </div>
         <div class="f2">
           <label>Alder<select id="r-alder" required><option value="">Velg</option><option>Under 18</option><option>18+</option></select></label>
-          <label>Hva tar du med?<select id="r-utstyr"><option>PC</option><option>Konsoll</option><option>Begge deler</option></select></label>
+          <label>Hva tar du med?<select id="r-utstyr" required><option value="">Velg</option><option>PC</option><option>Konsoll</option><option>Begge deler</option></select></label>
         </div>
         <div id="r-foresatt" class="hide">
           <p class="note" data-text="pU18">Under 18 år: skriv inn en foresatt vi kan kontakte under LANet.</p>
@@ -471,7 +471,7 @@
           <p class="muted">For dem som vil melde seg på etter fristen, eller som har gitt beskjed på annen måte. Virker også når påmeldingen er stengt.</p>
           <form id="add">
             <div class="f2"><label>Fullt navn<input id="m-navn" maxlength="80"></label><label>Mobil<input id="m-tlf" type="tel" maxlength="20"></label></div>
-            <div class="f2"><label>Alder<select id="m-alder"><option>Under 18</option><option>18+</option></select></label><label>Utstyr<select id="m-utstyr"><option>PC</option><option>Konsoll</option><option>Begge deler</option></select></label></div>
+            <div class="f2"><label>Alder<select id="m-alder"><option value="">Velg</option><option>Under 18</option><option>18+</option></select></label><label>Utstyr<select id="m-utstyr"><option value="">Velg</option><option>PC</option><option>Konsoll</option><option>Begge deler</option></select></label></div>
             <div class="f2" id="m-foresatt"><label>Navn på foresatt<input id="m-fnavn" maxlength="80"></label><label>Mobil til foresatt<input id="m-ftlf" type="tel" maxlength="20"></label></div>
             <label>Allergier eller annet<input id="m-info" maxlength="500"></label>
             <label class="chk"><input type="checkbox" id="m-betalt"><span>Har allerede betalt<br><small class="muted">Uten kryss blir deltakeren stående som «Venter på betaling».</small></span></label>

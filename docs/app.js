@@ -771,19 +771,34 @@ function seOver(rader) {
 }
 addEventListener("keydown", e => { if (e.key === "Escape" && !$("sjekk").classList.contains("hide")) $("sj-rett").click(); });
 const tlfOk = v => { const t = v.replace(/[\s().-]/g, "").replace(/^00/, "+"); return /^(\+47)?\d{8}$/.test(t) || /^\+(?!47)\d{8,15}$/.test(t); };
+// Sier hva som mangler. Alder og utstyr står på «Velg» til noen har valgt, så ingen blir registrert med noe de ikke har sett
+function mangler(g, utstyr) {
+  const M = ["navn","tlf","alder","utstyr"].concat(g("alder") === "Under 18" ? ["fnavn","ftlf"] : []).filter(k => !g(k)), har = k => M.includes(k);
+  if (!M.length) return null;
+  const valg = [har("alder") && "alder", har("utstyr") && utstyr].filter(Boolean).join(" og ");
+  return { felt: M[0], M, tekst: har("navn") || har("tlf") ? "Fyll ut navn, mobilnummer, alder og " + utstyr + "." : valg ? "Velg " + valg + "." : "Under 18 år: fyll ut navn og mobil til en foresatt." };
+}
+// Beskjeden nederst i skjemaet kan være utenfor skjermen på mobil, så valgene som mangler, får den også rett under seg
+function merkValg(p, M, utstyr) {
+  for (const [k, hva] of [["alder", "alder"], ["utstyr", utstyr]]) {
+    const el = $(p + k); el.parentElement.querySelector(".err")?.remove();
+    if (M.includes(k)) el.insertAdjacentHTML("afterend", '<span class="err">Velg ' + hva + ".</span>");
+  }
+}
+for (const id of ["r-alder", "r-utstyr", "m-alder", "m-utstyr"]) $(id).addEventListener("change", e => e.target.parentElement.querySelector(".err")?.remove());
 $("reg").addEventListener("submit", async x => {
   x.preventDefault();
   const g = k => $("r-" + k).value.trim();
   const u18 = g("alder") === "Under 18";
-  const miss = ["navn","tlf","alder"].concat(u18 ? ["fnavn","ftlf"] : []).filter(k => !g(k));
-  if (miss.length) { $("r-err").textContent = u18 && g("navn") && g("tlf") ? "Under 18 år: fyll ut navn og mobil til en foresatt." : "Fyll ut navn, mobilnummer og alder."; $("r-" + miss[0]).focus(); return; }
+  const miss = mangler(g, "hva du tar med"); merkValg("r-", miss?.M || [], "hva du tar med");
+  if (miss) { $("r-err").textContent = miss.tekst; $("r-" + miss.felt).focus(); return; }
   const feilTlf = ["tlf"].concat(u18 ? ["ftlf"] : []).find(k => !tlfOk(g(k)));
   if (feilTlf) { $("r-err").textContent = (feilTlf === "tlf" ? "Mobilnummeret" : "Mobilnummeret til foresatt") + " må ha 8 siffer. Utenlandske numre må begynne med + og landkoden."; $("r-" + feilTlf).focus(); return; }
   if (!$("r-camp").checked || !$("r-regler").checked || !$("r-vask").checked) { $("r-err").textContent = "Du må krysse av for alle tre punktene."; return; }
   if (!await seOver([["Navn", g("navn")], ["Mobilnummer", g("tlf"), 1], ...(u18 ? [["Foresatt", g("fnavn")], ["Mobil til foresatt", g("ftlf"), 1]] : [])])) return;
   const btn = $("r-btn"); btn.disabled = true; btn.textContent = "Sender …"; $("r-err").textContent = "";
   try {
-    const j = await api("register", { data: { navn:g("navn"), alder:g("alder"), tlf:g("tlf"), utstyr:$("r-utstyr").value, fnavn:u18 ? g("fnavn") : "", ftlf:u18 ? g("ftlf") : "", info:g("info"), camp:true, regler:true, vask:true, nettside:$("r-nettside").value } });
+    const j = await api("register", { data: { navn:g("navn"), alder:g("alder"), tlf:g("tlf"), utstyr:g("utstyr"), fnavn:u18 ? g("fnavn") : "", ftlf:u18 ? g("ftlf") : "", info:g("info"), camp:true, regler:true, vask:true, nettside:$("r-nettside").value } });
     $("d-navn").textContent = j.navn || g("navn"); huskPamelding(j.navn || g("navn"), j.id); nyligId = j.id;
     $("reg").reset(); S.done = true; renderEv(); window.scrollTo(0, 0); loadPublic();
   } catch (err) {
@@ -915,10 +930,10 @@ $("pack-std").addEventListener("click", () => { $("s-pakkeliste").value = PACK.j
 $("agenda-std").addEventListener("click", () => { $("s-agenda").value = AG_STD; $("s-agenda").dispatchEvent(new Event("input", { bubbles: true })); });
 $("add").addEventListener("submit", async x => {
   x.preventDefault(); const g = k => $("m-" + k).value.trim();
-  const u18 = g("alder") === "Under 18";
-  if (!g("navn") || !g("tlf") || (u18 && (!g("fnavn") || !g("ftlf")))) { $("m-msg").textContent = u18 ? "Fyll ut navn, mobil og foresatt." : "Fyll ut navn og mobil."; return; }
+  const miss = mangler(g, "utstyr"); merkValg("m-", miss?.M || [], "utstyr");
+  if (miss) { $("m-msg").textContent = miss.tekst; $("m-" + miss.felt).focus(); return; }
   $("m-msg").textContent = "Lagrer …";
-  try { await api("adminRegister", { kode:S.kode, data: { navn:g("navn"), alder:g("alder"), tlf:g("tlf"), utstyr:$("m-utstyr").value, fnavn:g("fnavn"), ftlf:g("ftlf"), info:g("info"), betalt:$("m-betalt").checked } }); const inne = $("m-betalt").checked; $("add").reset(); $("m-msg").textContent = ""; await loadAdmin(); toast(inne || !(+S.ev.pris > 0) ? "Påmeldt" : "Lagt til. Venter på betaling."); }
+  try { await api("adminRegister", { kode:S.kode, data: { navn:g("navn"), alder:g("alder"), tlf:g("tlf"), utstyr:g("utstyr"), fnavn:g("fnavn"), ftlf:g("ftlf"), info:g("info"), betalt:$("m-betalt").checked } }); const inne = $("m-betalt").checked; $("add").reset(); $("m-msg").textContent = ""; await loadAdmin(); toast(inne || !(+S.ev.pris > 0) ? "Påmeldt" : "Lagt til. Venter på betaling."); }
   catch (err) { $("m-msg").textContent = err.message; }
 });
 $("backup").addEventListener("click", async x => {
