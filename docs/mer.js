@@ -19,7 +19,7 @@ const harBarn = () => S.versjon >= 11 && phase() !== "ingen", harMinSide = () =>
 // Var påmeldt fra denne enheten på LANet som er over. Etter at det er avsluttet, er navnet det eneste som er igjen
 const varMed = () => S.versjon >= 11 && phase() === "ingen" && lesMine().find(x => x.pameldt && (S.ev?.fra ? x.fra === S.ev.fra || x.lan === S.ev.navn : x.lan === S.tilbake?.navn));
 const TIL = new URLSearchParams(location.search).get("test") === "1" ? "afk-test-svart" : "afk-svart";
-// Fra Code.gs VERSJON 13 trengs en kode for å svare. De påmeldte får den av serveren, og andre som var med, har den i lenken fra LAN-Masters (?svar=…)
+// Fra Code.gs VERSJON 13 trengs en kode for å svare. De påmeldte får den av serveren, og andre som var med, har den i lenken fra de ansvarlige (?svar=…)
 const TIK = TIL + "-kode";
 { const u = new URL(location.href), k = u.searchParams.get("svar"); if (k) { try { localStorage.setItem(TIK, k.slice(0, 40)); } catch {} u.searchParams.delete("svar"); history.replaceState(history.state, "", u.href); } }
 const svarKode = () => { try { return S.tilbake?.kode || localStorage.getItem(TIK) || ""; } catch { return S.tilbake?.kode || ""; } };
@@ -174,7 +174,7 @@ document.addEventListener("click", async e => {
 // Fant siden ingen, står det hva man kan sjekke og hvem man kan spørre. Aldri om det var navnet eller nummeret som var feil
 function visFeil(id, err, barn) {
   if (!/^Fant ingen påmelding/.test(err.message)) { $(id).textContent = err.message; return; }
-  $(id).innerHTML = esc(err.message) + " Sjekk at:<ul><li>" + (barn ? "du har skrevet fornavnet til barnet, ikke ditt eget" : "du har skrevet fornavnet ditt") + "</li><li>mobilnummeret er " + (barn ? "det som ble skrevet på foresatt i påmeldingen" : "det du brukte i påmeldingen") + "</li></ul>Kan noe være skrevet feil i påmeldingen? Vi kan rette det:" + (S.kontaktHtml ? '<div class="kontakt">' + S.kontaktHtml + "</div>" : " Ta kontakt med LAN-Masters.");
+  $(id).innerHTML = esc(err.message) + " Sjekk at:<ul><li>" + (barn ? "du har skrevet fornavnet til barnet, ikke ditt eget" : "du har skrevet fornavnet ditt") + "</li><li>mobilnummeret er " + (barn ? "det som ble skrevet på foresatt i påmeldingen" : "det du brukte i påmeldingen") + "</li></ul>Kan noe være skrevet feil i påmeldingen? Vi kan rette det:" + (S.kontaktHtml ? '<div class="kontakt">' + S.kontaktHtml + "</div>" : " Ta kontakt med de ansvarlige for LANet.");
 }
 
 /* ---------- Hall of fame ---------- */

@@ -389,8 +389,8 @@ const MAKS_PER_TI_MIN = 40, MAKS_PER_NUMMER = 6, MAKS_UTEN_GRENSE = 200;
 
 /** Stopper masseutfylling av skjemaet. Kalles med låsen på. */
 function sjekkSpam(ev, liste, tlf) {
-  if (!ev.maks && liste.length >= MAKS_UTEN_GRENSE) throw new Error('Påmeldingen tar ikke imot flere nå. Ta kontakt med LAN-Masters.');
-  if (liste.filter(p => tlfNokkel(p.tlf) === tlfNokkel(tlf)).length >= MAKS_PER_NUMMER) throw new Error('Mange er allerede påmeldt med dette nummeret. Ta kontakt med LAN-Masters.');
+  if (!ev.maks && liste.length >= MAKS_UTEN_GRENSE) throw new Error('Påmeldingen tar ikke imot flere nå. Ta kontakt med de ansvarlige for LANet.');
+  if (liste.filter(p => tlfNokkel(p.tlf) === tlfNokkel(tlf)).length >= MAKS_PER_NUMMER) throw new Error('Mange er allerede påmeldt med dette nummeret. Ta kontakt med de ansvarlige for LANet.');
   const cache = CacheService.getScriptCache(), k = 'pameldt' + Math.floor(Date.now() / 6e5), n = Number(cache.get(k) || 0);
   if (n >= MAKS_PER_TI_MIN) throw new Error('Det er veldig mange som melder seg på akkurat nå. Prøv igjen om ti minutter.');
   cache.put(k, String(n + 1), 700);
@@ -1159,7 +1159,7 @@ function turMeld(b) {
   return medLas(() => {
     const { p, liste } = finnDeltaker(b.id), t = (lesData('turpam') || []).find(x => x.id === b.tur);
     if (!t) throw new Error('Fant ikke turneringen.');
-    if (!t.apen) throw new Error('Påmeldingen til turneringen er stengt. Ta kontakt med LAN-Masters.');
+    if (!t.apen) throw new Error('Påmeldingen til turneringen er stengt. Ta kontakt med de ansvarlige for LANet.');
     if (b.gjor !== 'av') krevPameldt(p);
     const finnes = {}; liste.forEach(x => { finnes[x.id] = true; });
     const alle = lesData('turSvar') || {}, s = turLevende(alle[t.id], finnes), str = Number(t.str) || 1;
@@ -1448,7 +1448,7 @@ function lagreTilbake(b) {
   return medLas(() => {
     const l = tilbakeLan(lesInnstillinger());
     if (!l) throw new Error('Det er ikke mulig å svare akkurat nå.');
-    if (String(b.kode || '') !== tilbakeKode(l.id)) throw new Error('Bare de som var med, kan svare. Bruk lenken i meldingen fra LAN-Masters.');
+    if (String(b.kode || '') !== tilbakeKode(l.id)) throw new Error('Bare de som var med, kan svare. Bruk lenken i meldingen fra de ansvarlige for LANet.');
     if (lesTilbake().filter(x => x.lan === l.id).length >= 200) throw new Error('Vi har fått nok svar. Takk likevel!');
     brems('tilbake', 60, 'Mange svarer akkurat nå. Prøv igjen om ti minutter.');
     const ss = SpreadsheetApp.getActive();
