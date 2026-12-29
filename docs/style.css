@@ -415,11 +415,17 @@ footer b{color:var(--ink);font-weight:600}
 .tg:not(.card){margin-top:14px}.tg.card .btn{margin-top:4px}
 .kontakt{display:flex;flex-wrap:wrap;gap:0 18px}footer .kontakt{justify-content:center}
 .kontakt>*{padding:8px 0;overflow-wrap:anywhere}
-/* Telefonnummer som åpner vinduet «Ring» eller «Skriv på Telegram» */
+/* Knappen som åpner kontaktboksen: lys ramme og pil, så det synes at den kan trykkes på */
+.kknapp{width:100%;max-width:340px;gap:12px;margin:8px auto 0;padding:10px 18px;border:2px solid oklch(80% .02 20);box-shadow:0 2px 8px rgb(0 0 0/.35);overflow-wrap:anywhere}
+.kknapp::after{content:"";flex:none;width:8px;height:8px;border:solid currentColor;border-width:2.5px 2.5px 0 0;transform:rotate(45deg)}
+.kontakt>.kknapp{padding:10px 18px}.sporsmal:not(.card),.sporsmal.card{text-align:center}footer .kknapp{margin-block:4px 10px}
+/* Telefonnummer i admin, som åpner den samme boksen */
 button.ktlf{display:inline;width:auto;min-height:0;padding:8px 0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 #v-admin .ktlf{padding-block:4px}
-#kv{width:min(340px,calc(100vw - 32px));margin:auto;color:var(--ink);text-align:center}#kv::backdrop{background:rgb(0 0 0/.6)}#kv h3{margin:0}#kv p{margin:4px 0 18px;font-size:18px}
-#kv svg{width:22px;height:22px;flex:none;fill:currentColor}#kv .btn{margin-bottom:10px}#kv-lukk{background:none;border-color:transparent;color:var(--mut)}
+#kv{width:min(340px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;margin:auto;color:var(--ink);text-align:center}#kv::backdrop{background:rgb(0 0 0/.6)}#kv h3{margin:0 0 16px;overflow-wrap:anywhere}#kv h3:has(+p:not(.hide)){margin:0}#kv p{margin:4px 0 16px}
+#kv svg{width:22px;height:22px;flex:none}#kv .strek{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#kv .btn{min-height:50px;margin-bottom:10px;padding:8px 14px}#kv .btn span{min-width:0;overflow-wrap:anywhere}#kv-lukk{background:none;border-color:transparent;color:var(--mut)}
+.tg-ord{color:#5cc3f5;font-weight:inherit}
 .foot-end{font-size:13px;margin-top:4px}
 @media(min-width:760px){
   .page{padding-block:24px 8px;gap:16px}

@@ -541,25 +541,35 @@ const tgPerson = k => {
   const t = String(k.tlf || "").replace(/[^\d+]/g, "").replace(/^00/, "+"), n = /^\d{8}$/.test(t) ? "+47" + t : /^47\d{8}$/.test(t) ? "+" + t : t;
   return /^\+(47\d{8}|(?!47)\d{8,15})$/.test(n) ? "https://t.me/" + n : "";
 };
+// Alle knapper som åpner kontaktboksen, har det som skal stå i den i data-k
+const kontaktData = k => {
+  const ring = k.tlf ? "tel:" + String(k.tlf).replace(/[^\d+]/g, "") : "";
+  return { navn: k.navn || "", rolle: k.rolle || "", tlf: k.tlf || "", ring, tg: tgPerson(k), epost: k.epost || "", gruppe: k.gruppe || "" };
+};
+// Nummeret til deltakere og foresatte i admin. Kan det bare ringes, ringer det med en gang
 function kontaktTlf(k) {
-  const tg = tgPerson(k), ring = k.tlf && "tel:" + String(k.tlf).replace(/[^\d+]/g, "");
-  if (!tg) return ring ? '<a href="' + esc(ring) + '">' + esc(k.tlf) + "</a>" : "";
-  // Et trykk på nummeret åpner vinduet med de to valgene. Uten nummer er det bare Telegram igjen
-  return ring ? '<button type="button" class="ktlf" aria-haspopup="dialog" data-navn="' + esc(k.navn) + '" data-tlf="' + esc(k.tlf) + '" data-ring="' + esc(ring) + '" data-tg="' + esc(tg) + '">' + esc(k.tlf) + "</button>"
-    : '<a href="' + esc(tg) + '" target="_blank" rel="noopener">Skriv på Telegram</a>';
+  const d = kontaktData(k);
+  if (!d.tg) return d.ring ? '<a href="' + esc(d.ring) + '">' + esc(k.tlf) + "</a>" : "";
+  return d.ring ? '<button type="button" class="ktlf" aria-haspopup="dialog" data-k="' + esc(JSON.stringify(d)) + '">' + esc(k.tlf) + "</button>"
+    : '<a href="' + esc(d.tg) + '" target="_blank" rel="noopener">Skriv på Telegram</a>';
+}
+// Én tydelig knapp per kontakt. Finnes det ingen måte å nå personen på, står bare navnet
+function kontaktKnapp(k) {
+  const d = kontaktData(k);
+  if (!(d.ring || d.tg || d.epost || d.gruppe)) return d.navn ? "<span>" + esc(d.navn) + "</span>" : "";
+  return '<button type="button" class="kknapp" aria-haspopup="dialog" data-k="' + esc(JSON.stringify(d)) + '">' + esc(d.navn ? "Kontakt " + d.navn : "Ta kontakt") + "</button>";
 }
 document.addEventListener("click", e => {
-  const n = e.target.closest(".ktlf"); if (!n) return;
-  $("kv-navn").textContent = n.dataset.navn || "Ta kontakt"; $("kv-tlf").textContent = n.dataset.tlf;
-  $("kv-ring").href = n.dataset.ring; $("kv-tg").href = n.dataset.tg;
+  const n = e.target.closest("[data-k]"); if (!n) return;
+  const d = JSON.parse(n.dataset.k), vis = (id, href, txt) => { $(id).classList.toggle("hide", !href); if (href) $(id).href = href; if (txt) $(id).querySelector("span").textContent = txt; };
+  $("kv-navn").textContent = d.navn || "Ta kontakt"; $("kv-rolle").textContent = d.rolle; $("kv-rolle").classList.toggle("hide", !d.rolle);
+  vis("kv-ring", d.ring, "Ring " + d.tlf); vis("kv-tg", d.tg); vis("kv-epost", d.epost && "mailto:" + d.epost, d.epost); vis("kv-gruppe", d.gruppe);
   $("kv").showModal();
 });
 // Lukkes av knappen, et valg eller et trykk utenfor. Escape og fokus tar <dialog> seg av
 $("kv").addEventListener("click", e => { if (e.target === $("kv") || e.target.closest("a,button")) $("kv").close(); });
 function renderContact() {
-  const a = (href, txt, extra) => '<a href="' + esc(href) + '"' + (extra || "") + ">" + esc(txt) + "</a>";
-  const linjer = k => [k.navn && "<span>" + esc(k.navn) + "</span>", kontaktTlf(k), k.epost && a("mailto:" + k.epost, k.epost), k.gruppe && a(k.gruppe, "Info-gruppa på Telegram", ' target="_blank" rel="noopener"')].filter(Boolean).join("");
-  const gen = genKontakt(), lan = lanKontakt(), hvem = linjer({ ...lan, navn: lan.navn && lan.navn + " (ansvarlig)" }) || linjer({ ...gen, gruppe: "" });
+  const gen = genKontakt(), lan = lanKontakt(), hvem = kontaktKnapp({ ...lan, rolle: "Ansvarlig for LANet" }) || kontaktKnapp({ ...gen, gruppe: "" });
   // Sammen med infoen om LANet: kontakten for LANet, eller den generelle når LANet ikke har noen
   document.querySelectorAll(".sporsmal").forEach(n => { n.classList.toggle("hide", !hvem); n.querySelector(".kontakt").innerHTML = hvem; });
   S.kontaktHtml = hvem;
@@ -569,7 +579,10 @@ function renderContact() {
   $("rc-kontakt").innerHTML = stengt ? hvem : "";
   const tg = S.ev?.telegram || "";
   document.querySelectorAll(".tg").forEach(n => { n.classList.toggle("hide", !tg); if (tg) n.querySelector("a").href = tg; });
-  $("kontakt").innerHTML = linjer(gen) || "<span>Spørsmål? Ta kontakt med LAN-Masters.</span>";
+  // Nederst på siden: den generelle kontakten hele året
+  const d = kontaktData(gen), har = !!(d.ring || d.tg || d.epost || d.gruppe);
+  $("fot-kontakt").classList.toggle("hide", !har); $("fot-tom").classList.toggle("hide", har);
+  $("fot-kontakt").dataset.k = JSON.stringify({ ...d, navn: d.navn || "Generell kontakt", rolle: d.navn && "Generell kontakt" });
 }
 function comingCard(l) {
   const p = [l.sted, l.fra ? "" : l.periode ? "dato kommer" : ""].filter(Boolean).join(" · ");

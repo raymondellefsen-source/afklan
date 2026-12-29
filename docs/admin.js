@@ -127,12 +127,12 @@ watch("site", "Generell kontakt", "side", $("site"), [...FELT.site, ...GEN].map(
   const gtg = tgSjekk($("s-gtg").value), v = medTekster({ gnavn: $("s-gnavn").value.trim(), gtlf: $("s-gtlf").value.trim(), gtg, gring: $("s-gring").checked ? "ja" : "" });
   await saveEv("site")(); await put("tekster", v); S.tx = v;
 }).after = renderTg;
-// Viser hva et trykk på nummeret gjør, også før det er lagret, så admin kan prøve lenken selv
+// Viser hva kontaktknappen gir, også før det er lagret, så admin kan prøve lenken selv
 function renderTg() {
   for (const [ut, tlf, tg, ring] of [["tgp-lan", "kontakttlf", "kontakttg", "kontaktring"], ["tgp-gen", "gtlf", "gtg", "gring"]]) {
     const k = { tlf: $("s-" + tlf).value.trim(), tg: tgNavn($("s-" + tg).value), ring: $("s-" + ring).checked }, l = tgPerson(k);
-    $(ut).innerHTML = l ? (k.tlf ? "Et trykk på nummeret gir to valg: ring eller skriv på Telegram. " : "") + "Telegram åpner <b>" + esc(l.slice(8)) + '</b>. <a href="' + esc(l) + '" target="_blank" rel="noopener">Prøv lenken</a>' + (k.tg ? "" : "<br>Kommer du ikke til riktig person? Skriv inn brukernavnet, eller be personen la andre finne seg med nummeret i Telegram (Personvern, Telefonnummer).")
-      : k.tlf ? "Et trykk på nummeret ringer." + (k.ring ? "" : " Skriv landkode foran nummeret hvis det skal åpne Telegram.") : "";
+    $(ut).innerHTML = l ? (k.tlf ? "Kontaktknappen åpner en boks med valgene «Ring» og «Skriv på Telegram». " : "") + "Telegram åpner <b>" + esc(l.slice(8)) + '</b>. <a href="' + esc(l) + '" target="_blank" rel="noopener">Prøv lenken</a>' + (k.tg ? "" : "<br>Kommer du ikke til riktig person? Skriv inn brukernavnet, eller be personen la andre finne seg med nummeret i Telegram (Personvern, Telefonnummer).")
+      : k.tlf ? "Kontaktknappen åpner en boks med «Ring»." + (k.ring ? "" : " Skriv landkode foran nummeret hvis det skal åpne Telegram.") : "";
   }
 }
 
