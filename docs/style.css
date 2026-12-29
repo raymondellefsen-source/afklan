@@ -176,7 +176,27 @@ header .wrap{padding-block:14px}
 .tiles a::after{content:"›";position:absolute;right:18px;top:50%;transform:translateY(-50%);font-size:26px;color:var(--mut)}
 .tiles a:hover{border-color:var(--red2)}
 .tiles span{font-size:14px}
-@media(min-width:700px){.tiles{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}}
+.tiles a{align-content:start}
+/* Radene fylles alltid helt ut, uansett hvor mange knapper som vises (3 til 8). «of :not(.hide)» teller bare de synlige */
+@media(min-width:360px){
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tiles a:nth-child(1 of :not(.hide)):nth-last-child(odd of :not(.hide)){grid-column:span 2}
+}
+@media(max-width:600px){.tiles a{padding:14px 32px 14px 14px}.tiles a::after{right:12px}}
+@media(min-width:860px){
+  .tiles{grid-template-columns:repeat(12,minmax(0,1fr))}
+  /* Tre per rad. Blir det én eller to til overs, står de siste to og to */
+  .tiles a,.tiles a:nth-child(1 of :not(.hide)):nth-last-child(odd of :not(.hide)){grid-column:span 4}
+  .tiles a:nth-child(3n+1 of :not(.hide)):nth-last-child(2 of :not(.hide)),.tiles a:nth-child(3n+2 of :not(.hide)):nth-last-child(1 of :not(.hide)),
+  .tiles a:nth-child(3n+1 of :not(.hide)):nth-last-child(4 of :not(.hide)),.tiles a:nth-child(3n+2 of :not(.hide)):nth-last-child(3 of :not(.hide)),
+  .tiles a:nth-child(3n of :not(.hide)):nth-last-child(2 of :not(.hide)),.tiles a:nth-child(3n+1 of :not(.hide)):nth-last-child(1 of :not(.hide)){grid-column:span 6}
+}
+@media(min-width:1100px){
+  /* Plass til fire i bredden: 4, 4 + 3 og 4 + 4 */
+  .tiles a:nth-child(1 of :not(.hide)):is(:nth-last-child(4 of :not(.hide)),:nth-last-child(n+7 of :not(.hide))),
+  .tiles a:nth-child(1 of :not(.hide)):is(:nth-last-child(4 of :not(.hide)),:nth-last-child(n+7 of :not(.hide)))~a{grid-column:span 3}
+  .tiles a:nth-child(1 of :not(.hide)):nth-last-child(7 of :not(.hide))~a:nth-last-child(-n+3 of :not(.hide)){grid-column:span 4}
+}
 
 /* Bordoppsett */
 #b-rooms button.on,#tu-list button.on,.g-game button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
