@@ -583,7 +583,8 @@ function candidates() {
 }
 function renderPrem() {
   if (!P.d) return;
-  const url = AFK_RUTE.url("skjerm");
+  const u = new URL(AFK_RUTE.url("skjerm")), kode = S.adm?.skjermKode; if (kode) u.searchParams.set("skjerm", kode);
+  const url = u.href; $("p-nylenke").classList.toggle("hide", !kode);
   $("p-link").value = url; $("p-open").href = url;
   const src = prizeSources();
   $("p-names").innerHTML = people().map(p => '<option value="' + esc(p.navn) + '">').join("");
@@ -632,6 +633,12 @@ $("p-rows").addEventListener("click", async e => {
   P.d.liste = P.d.liste.filter(x => x !== p); renderPrem(); savePrem(true);
 });
 $("p-copy").addEventListener("click", () => copy($("p-link").value, "Lenken til storskjermen er kopiert."));
+$("p-nylenke").addEventListener("click", async e => {
+  if (!await ask("Lage ny lenke til storskjermen?", "Den gamle lenken slutter å virke. Åpne den nye på PC-en som er koblet til storskjermen.")) return;
+  const b = $("p-nylenke"); b.disabled = true;
+  try { S.adm.skjermKode = (await api("skjermNy", { kode: S.kode })).skjermKode; renderPrem(); toast("Den nye lenken er klar."); } catch (err) { toast(err.message); }
+  b.disabled = false;
+});
 $("p-msave").addEventListener("click", () => { P.d.melding = $("p-melding").value.trim().slice(0, 300); savePrem(true); });
 $("p-mclear").addEventListener("click", () => { $("p-melding").value = ""; P.d.melding = ""; savePrem(true); });
 for (const id of ["w-kilde", "w-uten", "w-premie"]) $(id).addEventListener("change", () => { P.skip.clear(); P.hjul = null; P.noPrize = $("w-premie").value === ""; renderPrem(); });
@@ -736,13 +743,13 @@ async function tvQr(url) {
 }
 function renderTv() {
   if (!TV.on || !S.ev) return;
-  const now = new Date(Date.now() + (S.skew || 0)), e = S.ev, ph = phase(), none = ph === "ingen", pr = S.prem || {};
+  const now = new Date(Date.now() + (S.skew || 0)), e = S.ev, ph = phase(), none = ph === "ingen" || S.sperret, pr = S.sperret ? {} : S.prem || {};
   tvDraw(now);
   const show = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; $(id).classList.toggle("hide", !t); };
   $("tv").classList.toggle("none", none);
-  $("tv-name").textContent = e.navn || "AFK LAN";
+  $("tv-name").textContent = S.sperret ? "Storskjermen" : e.navn || "AFK LAN";
   $("tv-name").classList.toggle("long", (e.navn || "").length > 26);
-  show("tv-msg", pr.melding || (none ? "Ingen LAN akkurat nå. Følg med for neste LAN!" : ""));
+  show("tv-msg", S.sperret ? "Åpne lenken til storskjermen fra admin." : pr.melding || (none ? "Ingen LAN akkurat nå. Følg med for neste LAN!" : ""));
   // Vinneren står ikke her før hjulet har stoppet.
   const t = !none && !TV.busy && pr.trekning, last = t ? "Siste trekning" + (t.premie ? " – " + esc(t.premie) : "") + ": <b>" + esc(t.vinner) + "</b>" : "";
   if ($("tv-last").dataset.h !== last) { $("tv-last").innerHTML = last; $("tv-last").dataset.h = last; }

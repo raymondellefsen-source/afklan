@@ -165,6 +165,7 @@ function demoMer(a, b) {
   }
   if (a === "tilbake") { const t = demoTilbake(); demoData.svar.push({ navn: t.navn, lan: t.id, karakter: b.karakter, bra: b.bra, bedre: b.bedre }); return { ok: true }; }
 }
+demoData.skjerm = "eksempel";
 // Testsiden sender aldri noe til Telegram. Den later som koblingen gikk bra
 demoData.varsel = { bot: "eksempel_bot", hoved: null, pamelding: { navn: "Kari Eksempel", pa: true }, kontakt: null, gruppe: { navn: "LAN-Masters", pa: true } };
 function demoVarsel(b, rolle) {
@@ -220,7 +221,8 @@ async function demo(a, b) {
   if (a === "besok") return { ok: true };
   const base = () => ({ versjon: NYESTE, ev: demoEv, status: calcStatus(demoEv, demoFullt()), lan: demoLan });
   const m = demoMer(a, b); if (m) return m;
-  if (a === "public" || a === "skjerm") return demoFilter(demoAlt(base), a === "skjerm");
+  if (a === "public") return demoFilter(demoAlt(base));
+  if (a === "skjerm") return b.k === demoData.skjerm ? demoFilter(demoAlt(base), true) : { ...demoFilter(demoAlt(base)), sperret: true };
   if (a === "alt") {
     let ok = !!b.kode || (b.ider || []).some(id => demoP.some(p => p.id === id && demoInne(p)));
     if (!ok && b.navn) try { ok = demoBarn(b).pameldt; } catch {}
@@ -250,7 +252,7 @@ async function demo(a, b) {
   }
   if (a === "adminRegister") { demoP.push({ id:"d"+Date.now(), ...b.data, vask:false, mott:false }); return { ok:true }; }
   if (a === "backup") { const k = { id:"k"+Date.now(), navn:"AFK LAN – Påmeldinger (kopi)", url:"#admin", tid:Date.now() }; demoKopier.unshift(k); return { ok:true, navn:k.navn }; }
-  if (a === "admin") return { ok:true, rolle, ...(rolle === "redaktor" ? { adminKode: demoKode.admin } : {}), ...base(), lan: lanPlan(), deltakere: demoP, praktisk: demoPraktisk(), praktiskStd: DEMO_PRAKTISK, varsel: demoData.varsel };
+  if (a === "admin") return { ok:true, rolle, ...(rolle === "redaktor" ? { adminKode: demoKode.admin } : {}), ...base(), lan: lanPlan(), deltakere: demoP, praktisk: demoPraktisk(), praktiskStd: DEMO_PRAKTISK, varsel: demoData.varsel, skjermKode: demoData.skjerm };
   if (a === "update") { demoP.find(p => p.id === b.id)[b.felt] = b.verdi; return { ok:true }; }
   if (a === "delete") { demoP = demoP.filter(p => p.id !== b.id); return { ok:true }; }
   if (a === "settings") { Object.assign(demoEv, b.ev); return { ok:true, ev: demoEv }; }
@@ -261,6 +263,7 @@ async function demo(a, b) {
   if (a === "tilbakeSvar") return { ok:true, svar: demoData.svar };
   if (a === "turRett") return demoTurRett(b);
   if (a === "varsel") return demoVarsel(b, rolle);
+  if (a === "skjermNy") return { ok: true, skjermKode: demoData.skjerm = "eksempel" + Date.now() };
   if (a === "avslutt") { for (const k of ["hoved", "pamelding", "kontakt"]) demoData.varsel[k] = null; const id = "a"+Date.now(), g = demoData.budsjett || {}; demoMerSlutt(id, b.vinnere); demoData.erfaringer = { ...demoData.erfaringer, [id]: { fakta: { pameldt: demoP.filter(demoInne).length, venter: demoP.filter(p => !demoInne(p)).length, mott: demoP.filter(p => p.mott).length, betalt: demoP.filter(p => p.betalt).length, u18: demoP.filter(p => p.alder === "Under 18").length, pris: demoEv.pris, frist: demoEv.frist, mat: g.mat || 0, premieutgift: g.premier || 0, annet: g.annet || 0, agenda: demoEv.agenda, pakkeliste: demoEv.pakkeliste || "", premier: (demoData.premier?.liste || []).map(p => p.navn), turneringer: demoData.turneringer.map(t => t.navn), sjekkliste: (demoData.sjekkliste || []).map(x => (x.ok ? "✓ " : "○ ") + x.t), ansvar: demoData.forrigeAnsvar } } }; demoLan.push({ id, status:"tidligere", navn:demoEv.navn, fra:demoEv.fra, til:demoEv.til, sted:demoEv.sted, deltakere:demoP.filter(p => demoInne(p) || p.mott).length, periode:"", notat:"" }); const n = demoP.length; demoP = []; Object.assign(demoEv, { open:false, fra:"", til:"", apner:"", frist:"", agenda:"", info:"" }); Object.assign(demoData, { turneringer: [], premier: null, budsjett: null, sjekkliste: demoData.sjekkliste && demoData.sjekkliste.map(x => ({ t: x.t, ok: false })) }); return { ok:true, arkivert:n }; }
 }
 
@@ -294,7 +297,7 @@ async function kall(a, body) {
   let j;
   // Uten nett gir nettleseren en feil på engelsk, og Google svarer av og til med en feilside i stedet for data
   try {
-    const r = await (a === "public" || a === "skjerm" ? fetch(API + "?a=" + a) : fetch(API, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, body: JSON.stringify({ a, ...body }) }));
+    const r = await (a === "public" || a === "skjerm" ? fetch(API + "?a=" + a + (body?.k ? "&k=" + encodeURIComponent(body.k) : "")) : fetch(API, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, body: JSON.stringify({ a, ...body }) }));
     if (!r.ok) throw 0;
     j = await r.json();
   } catch { throw new Error("Fikk ikke kontakt med serveren. Sjekk nettet og prøv igjen."); }
@@ -647,7 +650,7 @@ function renderAdmin() {
   window.AFK_A?.render(); window.AFK_M?.render();
 }
 function render() { $("pv-kopi").textContent = (S.versjon >= 8 ? "Da tas det en sikkerhetskopi, som slettes av seg selv innen 60 dager." : "Da tas det en sikkerhetskopi, som ligger til redaktøren sletter den.") + (S.versjon >= 9 ? " Melder du deg på en turnering, vises laget og det korte navnet ditt for alle. Vinnere kan bli stående i Hall of fame." : "") + (S.versjon >= 12 ? " Trykker du «Jeg har betalt», kan de ansvarlige få en melding på Telegram med fornavnet og forbokstaven." : ""); renderTexts(); renderEv(); renderContact(); renderLan(); renderList(); renderAdmin(); visning(); window.AFK_T?.renderPublic(); window.AFK_N?.renderPublic(); }
-function apply(j) { if (j.naa) { S.inne = j.inne ?? true; S.harProgram = j.harProgram; S.harTur = j.harTur; S.praktisk = j.praktisk; } for (const k of ["avstemning", "turpam", "hall", "romVis", "tilbake"]) if (k in j) S[k] = j[k]; if (j.tekster) S.tx = j.tekster; if (j.turneringer) S.tur = j.turneringer; if (j.premier) S.prem = j.premier; if (!S.adm || j.versjon) S.versjon = j.versjon || 0; if (j.naa) S.skew = j.naa - Date.now(); if (j.ev) S.ev = j.ev; if (j.lan && !(S.adm && j.naa)) S.lan = j.lan; if (S.adm && j.naa && j.ev) S.ev.ansvarlige = S.adm.ev.ansvarlige; if (j.deltakere && !j.ok) S.pub = j.deltakere; if (j.antall != null) { S.antall = j.antall; S.fullt = j.fullt ?? (!!S.ev.maks && j.antall >= S.ev.maks); } S.status = S.ev ? calcStatus(S.ev, S.fullt) : "stengt"; S.loaded = true; }
+function apply(j) { if (j.naa) { S.sperret = !!j.sperret; S.inne = j.inne ?? true; S.harProgram = j.harProgram; S.harTur = j.harTur; S.praktisk = j.praktisk; } for (const k of ["avstemning", "turpam", "hall", "romVis", "tilbake"]) if (k in j) S[k] = j[k]; if (j.tekster) S.tx = j.tekster; if (j.turneringer) S.tur = j.turneringer; if (j.premier) S.prem = j.premier; if (!S.adm || j.versjon) S.versjon = j.versjon || 0; if (j.naa) S.skew = j.naa - Date.now(); if (j.ev) S.ev = j.ev; if (j.lan && !(S.adm && j.naa)) S.lan = j.lan; if (S.adm && j.naa && j.ev) S.ev.ansvarlige = S.adm.ev.ansvarlige; if (j.deltakere && !j.ok) S.pub = j.deltakere; if (j.antall != null) { S.antall = j.antall; S.fullt = j.fullt ?? (!!S.ev.maks && j.antall >= S.ev.maks); } S.status = S.ev ? calcStatus(S.ev, S.fullt) : "stengt"; S.loaded = true; }
 
 // Den som er logget inn, kan vise forsiden øverst på adminsiden, og får en linje tilbake til admin på deltakersidene. Andre ser ingen av delene.
 // Linjen kommer også når admin har vært åpen i denne fanen, eller koden er husket, så veien tilbake finnes før innloggingen er ferdig, uten nett og etter utlogging.
@@ -693,6 +696,11 @@ async function tell() {
   const ny = !telt; telt = true; api("besok", { ny }).catch(() => {});
 }
 let klar = null;
+// Lenken til storskjermen har en kode (?skjerm=…, Code.gs VERSJON 13). Den huskes på PC-en og tas bort fra adressefeltet, så ingen kan lese den av skjermen
+const SKJERM = TEST ? "afk-test-skjerm" : "afk-skjerm";
+let skjermK = "";
+{ const u = new URL(location.href), k = u.searchParams.get("skjerm"); if (k) { skjermK = k.slice(0, 40); try { localStorage.setItem(SKJERM, skjermK); } catch {} u.searchParams.delete("skjerm"); history.replaceState(history.state, "", u.href); } }
+const skjermKode = () => { try { return skjermK || localStorage.getItem(SKJERM) || ""; } catch { return skjermK; } };
 // Det nettleseren kan vise fram for å få se programmet og resten: admin-koden, ID-er fra påmeldinger gjort her, eller barnet det er slått opp på
 function nokkel() {
   if (S.versjon && S.versjon < 11) return null;
@@ -704,7 +712,7 @@ function nokkel() {
 // Logger noen inn mens svaret er på vei, er det for gammelt. Uten dette kunne et svar uten program ha tømt skjemaet i admin
 async function hentAapent() {
   for (;;) {
-    const n = nokkel(), j = await (n === "skjerm" ? api("skjerm") : n ? api("alt", n) : api("public"))
+    const n = nokkel(), j = await (n === "skjerm" ? api("skjerm", { k: skjermKode() }) : n ? api("alt", n) : api("public"))
       // Eldre Code.gs kjenner ikke disse, og der er alt åpent
       .catch(err => { if (n && !n.kode && /^(Feil kode|Ukjent handling)/.test(err.message)) return api("public"); throw err; });
     if (JSON.stringify(n) === JSON.stringify(nokkel())) return j;

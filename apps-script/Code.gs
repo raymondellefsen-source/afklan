@@ -29,7 +29,10 @@ function doGet(e) {
   const a = (e && e.parameter && e.parameter.a) || 'public';
   try {
     if (a === 'public') return svar(filtrer(offentligMedLager()));
-    if (a === 'skjerm') return svar(filtrer(offentligMedLager(), true));
+    if (a === 'skjerm') {
+      const riktig = String(e.parameter.k || '') === skjermKode();
+      return svar(Object.assign(filtrer(offentligMedLager(), riktig), riktig ? {} : { sperret: true }));
+    }
     return svar({ feil: 'Ukjent handling' });
   } catch (err) {
     return svar({ feil: String(err.message || err) });
@@ -74,6 +77,7 @@ function doPost(e) {
       case 'varsel':
         if (b.gjor === 'bot') krevRedaktor(rolle);
         return svar(endreVarsel(b));
+      case 'skjermNy': return svar({ ok: true, skjermKode: skjermKode(true) });
       case 'turRett': return svar(turRett(b));
       case 'tilbakeSvar': return svar({ ok: true, svar: lesTilbake() });
       case 'adminRegister': return svar(registrer(b.data || {}, true));
@@ -100,7 +104,7 @@ function doPost(e) {
 }
 
 // Alt annet kan endre det alle ser, så da hentes det på nytt
-const ENDRER_IKKE = ['alt', 'finnMeg', 'barn', 'meg', 'sagtBetalt', 'varsel', 'tilbake', 'tilbakeSvar', 'besok', 'admin', 'dataGet', 'spill', 'spillOversikt', 'kopier', 'kopiSlett', 'backup', 'besokTall'];
+const ENDRER_IKKE = ['skjermNy', 'alt', 'finnMeg', 'barn', 'meg', 'sagtBetalt', 'varsel', 'tilbake', 'tilbakeSvar', 'besok', 'admin', 'dataGet', 'spill', 'spillOversikt', 'kopier', 'kopiSlett', 'backup', 'besokTall'];
 const BARE_REDAKTOR = ['koder', 'kopier', 'kopiSlett', 'slettPrivat', 'besokTall', 'spillOversikt'];
 // Innstillinger bare redaktøren kan endre
 const REDAKTOR_FELT = ['vipps', 'kontaktepost', 'gruppe'];
@@ -294,7 +298,7 @@ function offentligMedLager() {
 
 /**
  * Tar bort det bare påmeldte skal se: program, turneringer, premier, deltakerliste, det praktiske og Telegram-gruppa for LANet.
- * Storskjermen er åpen uten innlogging, og trenger program, turneringer og premier.
+ * Storskjermen har ingen innlogging, men en kode i lenken (skjermKode), og trenger program, turneringer og premier.
  */
 function filtrer(d, skjerm) {
   const ut = Object.assign({}, d, { inne: false, harProgram: !!d.ev.agenda, harTur: !!(d.turneringer.length || d.turpam.length), deltakere: [], turpam: [] });
@@ -498,11 +502,22 @@ function byttKoder(admin, redaktor) {
   });
 }
 
+/** Koden i lenken til storskjermen. Lages første gang den trengs, og byttes med «Lag ny lenke» og når LANet avsluttes. */
+function skjermKode(ny) {
+  return !ny && lesEgenskap('skjerm') || medLas(() => {
+    const naa = lesEgenskap('skjerm');
+    if (naa && !ny) return naa;
+    const kode = Utilities.getUuid().replace(/-/g, '').slice(0, 16);
+    skrivEgenskap('skjerm', kode);
+    return kode;
+  });
+}
+
 function adminData(rolle) {
   const liste = lesDeltakere();
   const ev = adminInnstillinger();
   const ut = { ok: true, versjon: VERSJON, rolle: rolle, ev: ev, status: status(ev, liste.length), idag: idag(), lan: lanMedPlan(), deltakere: liste,
-    praktisk: praktisk(lesData('praktisk')), praktiskStd: PRAKTISK, varsel: varselStatus() };
+    praktisk: praktisk(lesData('praktisk')), praktiskStd: PRAKTISK, varsel: varselStatus(), skjermKode: skjermKode() };
   // Bare redaktøren får se admin-koden, så den kan deles med LAN-Masters fra fanen Tilgang.
   if (rolle === 'redaktor') ut.adminKode = String(lesInnstillinger()._kode);
   return ut;
@@ -870,6 +885,7 @@ function avsluttLan(vinnere) {
     skrivData('premier', null);
     skrivData('budsjett', null);
     tomMer();
+    skjermKode(true);
     MOTTAKERE.filter(k => k !== 'gruppe').forEach(fjernMottaker); // neste LAN kan ha andre ansvarlige. Gruppa blir stående
     const sjekk = lesData('sjekkliste');
     if (Array.isArray(sjekk)) skrivData('sjekkliste', sjekk.map(x => ({ t: x.t, ok: false })));
