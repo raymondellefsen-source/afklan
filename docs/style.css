@@ -125,7 +125,6 @@ input.switch:checked::after{left:25px;background:#fff}
 
 /* Info */
 ol.rules{margin:0;padding-left:1.4em}ol.rules li{margin:6px 0}
-.agenda{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px}
 .agenda .t{display:grid;grid-template-columns:4em 1fr;gap:4px 10px;font-size:15px}.agenda .t b{color:var(--red2)}
 
 /* Admin */
@@ -177,25 +176,25 @@ header .wrap{padding-block:14px}
 .tiles a:hover{border-color:var(--red2)}
 .tiles span{font-size:14px}
 .tiles a{align-content:start}
-/* Radene fylles alltid helt ut, uansett hvor mange knapper som vises (3 til 8). «of :not(.hide)» teller bare de synlige */
-@media(min-width:360px){
-  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .tiles a:nth-child(1 of :not(.hide)):nth-last-child(odd of :not(.hide)){grid-column:span 2}
-}
+/* Knappene på forsiden (.tiles) og kortene på undersidene (.fyll): radene fylles alltid helt ut, uansett hvor mange som vises.
+   «of :not(.hide)» teller bare de synlige */
+@media(min-width:360px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tiles>*:nth-child(1 of :not(.hide)):nth-last-child(odd of :not(.hide)){grid-column:span 2}}
 @media(max-width:600px){.tiles a{padding:14px 32px 14px 14px}.tiles a::after{right:12px}}
+.fyll{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media(min-width:600px){.fyll{grid-template-columns:repeat(2,minmax(0,1fr))}.fyll>*:nth-child(1 of :not(.hide)):nth-last-child(odd of :not(.hide)){grid-column:span 2}}
 @media(min-width:860px){
-  .tiles{grid-template-columns:repeat(12,minmax(0,1fr))}
+  .tiles,.fyll{grid-template-columns:repeat(12,minmax(0,1fr))}
   /* Tre per rad. Blir det én eller to til overs, står de siste to og to */
-  .tiles a,.tiles a:nth-child(1 of :not(.hide)):nth-last-child(odd of :not(.hide)){grid-column:span 4}
-  .tiles a:nth-child(3n+1 of :not(.hide)):nth-last-child(2 of :not(.hide)),.tiles a:nth-child(3n+2 of :not(.hide)):nth-last-child(1 of :not(.hide)),
-  .tiles a:nth-child(3n+1 of :not(.hide)):nth-last-child(4 of :not(.hide)),.tiles a:nth-child(3n+2 of :not(.hide)):nth-last-child(3 of :not(.hide)),
-  .tiles a:nth-child(3n of :not(.hide)):nth-last-child(2 of :not(.hide)),.tiles a:nth-child(3n+1 of :not(.hide)):nth-last-child(1 of :not(.hide)){grid-column:span 6}
+  :is(.tiles,.fyll)>*,:is(.tiles,.fyll)>*:nth-child(1 of :not(.hide)):nth-last-child(odd of :not(.hide)){grid-column:span 4}
+  :is(.tiles,.fyll)>*:nth-child(3n+1 of :not(.hide)):nth-last-child(2 of :not(.hide)),:is(.tiles,.fyll)>*:nth-child(3n+2 of :not(.hide)):nth-last-child(1 of :not(.hide)),
+  :is(.tiles,.fyll)>*:nth-child(3n+1 of :not(.hide)):nth-last-child(4 of :not(.hide)),:is(.tiles,.fyll)>*:nth-child(3n+2 of :not(.hide)):nth-last-child(3 of :not(.hide)),:is(.tiles,.fyll)>*:nth-child(3n of :not(.hide)):nth-last-child(2 of :not(.hide)),:is(.tiles,.fyll)>*:nth-child(3n+1 of :not(.hide)):nth-last-child(1 of :not(.hide)){grid-column:span 6}
+  :is(.tiles,.fyll)>*:nth-child(1 of :not(.hide)):nth-last-child(1 of :not(.hide)){grid-column:1/-1}
 }
 @media(min-width:1100px){
   /* Plass til fire i bredden: 4, 4 + 3 og 4 + 4 */
-  .tiles a:nth-child(1 of :not(.hide)):is(:nth-last-child(4 of :not(.hide)),:nth-last-child(n+7 of :not(.hide))),
-  .tiles a:nth-child(1 of :not(.hide)):is(:nth-last-child(4 of :not(.hide)),:nth-last-child(n+7 of :not(.hide)))~a{grid-column:span 3}
-  .tiles a:nth-child(1 of :not(.hide)):nth-last-child(7 of :not(.hide))~a:nth-last-child(-n+3 of :not(.hide)){grid-column:span 4}
+  :is(.tiles,.fyll)>*:nth-child(1 of :not(.hide)):is(:nth-last-child(4 of :not(.hide)),:nth-last-child(7 of :not(.hide)),:nth-last-child(8 of :not(.hide))),
+  :is(.tiles,.fyll)>*:nth-child(1 of :not(.hide)):is(:nth-last-child(4 of :not(.hide)),:nth-last-child(7 of :not(.hide)),:nth-last-child(8 of :not(.hide)))~*{grid-column:span 3}
+  :is(.tiles,.fyll)>*:nth-child(1 of :not(.hide)):nth-last-child(7 of :not(.hide))~*:nth-last-child(-n+3 of :not(.hide)){grid-column:span 4}
 }
 
 /* Bordoppsett */
@@ -707,10 +706,10 @@ body.laster :is(#v-lan,#v-pamelding,#v-deltakere,#v-turneringer){display:none}
 #ansvar{margin:24px 0}#an-liste .panel{margin-bottom:10px}#an-liste summary h3{min-width:max-content}#an-liste .checklist label{font-weight:500}#an-ny{margin-top:14px}
 #t-rom .chips button.on{background:var(--ink);color:var(--bg)}
 
-.laas{display:flex;gap:16px;margin-top:28px;max-width:720px}.laas svg{flex:none;width:28px;height:28px;color:var(--mut)}.laas h3{margin:0 0 6px}.laas p{margin:0 0 14px}#v-deltakere .laas,#v-turneringer .laas{margin-top:0}
+.laas{display:flex;gap:16px;margin-top:28px}.laas svg{flex:none;width:28px;height:28px;color:var(--mut)}.laas h3{margin:0 0 6px}.laas p{margin:0 0 14px}#v-deltakere .laas,#v-turneringer .laas{margin-top:0}
 .sjekk{margin:0 0 18px;display:grid;gap:8px}.sjekk div{display:grid;gap:2px;padding:10px 14px;border-radius:12px;background:var(--soft)}.sjekk dt{color:var(--mut);font-size:13px}.sjekk dd{margin:0;font-weight:700;font-size:18px;overflow-wrap:anywhere}
 .err ul{margin:6px 0;padding-left:1.2em}.err .kontakt{color:var(--ink)}
-#fb-lenker{margin-top:14px}#fo-barn{margin-bottom:24px}#fb-finn,#fb-svar{max-width:720px}#fb-finn{display:grid;gap:14px}#fb-finn>p{margin:0}#fb-finn h3+p{margin:0}#fb-svar:focus{outline:0}
+#fb-lenker{margin-top:14px}#fo-barn{margin-bottom:24px}#fb-finn{display:grid;gap:14px}#fb-finn>p{margin:0}#fb-finn h3+p{margin:0}#fb-svar:focus{outline:0}
 .fb-topp{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-bottom:14px}.fb-topp h3{margin:0;font-size:24px}
 #fb-svar .stats div{background:var(--soft)}#fb-svar .stats b{font-size:20px;overflow-wrap:anywhere}#fb-svar .stats small{display:block}#fb-svar .stats:empty{display:none}#fb-svar h4{margin:0 0 6px}#fb-ny{margin-top:16px}
 #fo-praktisk #praktisk{margin-top:16px}#mi-praktisk #praktisk{margin-bottom:16px}
