@@ -63,14 +63,14 @@ function statusInfo() {
     const title = haster === 3 ? "Siste dag for påmelding!" : n === 1 ? "Påmeldingen stenger i morgen" : haster ? "Bare " + n + " dager til fristen" : "Påmeldingen er åpen";
     return { st, haster, title, text: when, target: e.frist ? at(e.frist, 1) : null, tlabel: "Påmeldingen stenger om" };
   }
-  if (st === "fullt") return { st, title: "LANet er fullt", text: "Alle plassene er tatt. Ta kontakt med " + (lanKontakt().navn || genKontakt().navn || "LAN-Masters") + " hvis du lurer på noe." };
+  if (st === "fullt") return { st, title: "LANet er fullt", text: "Alle plassene er tatt. Ta kontakt med " + (lanKontakt().navn || genKontakt().navn || "de ansvarlige for LANet") + " hvis du lurer på noe." };
   if (st === "snart") return { st, title: "Påmeldingen åpner " + fd(e.apner), text: "", target: at(e.apner), tlabel: "Påmeldingen åpner om" };
   if (e.fra && today() > (e.til || e.fra)) return { st, title: "Påmeldingen er stengt", text: "LANet er over. Neste LAN kommer her på siden." };
   // Slått av, men har ikke vært åpen: si når den åpner. «Stengt» er bare for når fristen er ute, eller admin har stengt den underveis.
   const past = e.frist && today() > e.frist, senere = e.apner && today() < e.apner;
   if (!past && senere) return { st: "snart", title: "Påmeldingen åpner " + fd(e.apner), text: "" };
   if (!past && !e.apner && !S.antall) return { st: "venter", title: "Påmeldingen er ikke åpnet ennå", text: "Datoen for når den åpner, kommer her." };
-  return { st, title: "Påmeldingen er stengt", text: (past ? "Fristen var " + fd(e.frist) + ". " : "") + "Vil du fortsatt være med? Ta kontakt med " + (lanKontakt().navn || genKontakt().navn || "LAN-Masters") + "." };
+  return { st, title: "Påmeldingen er stengt", text: (past ? "Fristen var " + fd(e.frist) + ". " : "") + "Vil du fortsatt være med? Ta kontakt med " + (lanKontakt().navn || genKontakt().navn || "de ansvarlige for LANet") + "." };
 }
 
 /* ---------- Demo-data ---------- */
@@ -157,7 +157,7 @@ function demoMer(a, b) {
   if (a === "stem") { demoMeg(b.id); (demoData.stemmer = demoData.stemmer || {})[b.id] = { s: b.s, t: b.t, f: b.f }; return demoMeg(b.id); }
   if (a === "turMeld") {
     demoMeg(b.id); const t = demoData.turpam.find(x => x.id === b.tur), s = demoLever(b.tur), full = s.lag.find(l => l.id === b.lag);
-    if (!t.apen) throw new Error("Påmeldingen til turneringen er stengt. Ta kontakt med LAN-Masters.");
+    if (!t.apen) throw new Error("Påmeldingen til turneringen er stengt. Ta kontakt med de ansvarlige for LANet.");
     if (b.gjor === "bli" && full.m.length >= t.str) throw new Error("Laget er fullt.");
     for (const l of s.lag) l.m = l.m.filter(x => x !== b.id); s.leter = s.leter.filter(x => x !== b.id);
     if (b.gjor === "bli") full.m.push(b.id); else if (b.gjor === "nytt") s.lag.push({ id: "l" + Date.now(), navn: b.navn, m: [b.id] }); else if (b.gjor !== "av") s.leter.push(b.id);
@@ -301,7 +301,8 @@ async function kall(a, body) {
     if (!r.ok) throw 0;
     j = await r.json();
   } catch { throw new Error("Fikk ikke kontakt med serveren. Sjekk nettet og prøv igjen."); }
-  if (j.feil) throw new Error(j.feil);
+  // Code.gs som ligger ute, kan skrive «LAN-Masters» i feilmeldingene, og det navnet kjenner ikke deltakerne
+  if (j.feil) throw new Error(String(j.feil).replace(/(kontakt med|meldingen fra) LAN-Masters/g, "$1 de ansvarlige for LANet"));
   return j;
 }
 let toastT;
@@ -412,7 +413,7 @@ async function sendBetalt() {
   try { await api("sagtBetalt", { ider }); } catch { return; }
   lagreMine(lesMine().map(x => ider.includes(x.id) ? { ...x, sendt: true } : x));
 }
-const sporBetalt = () => ask("Har du betalt?", S.versjon < 12 ? "Du blir påmeldt når LAN-Masters har sett betalingen i Vipps." : "LAN-Masters får beskjed. Du blir påmeldt når de har sett betalingen i Vipps.");
+const sporBetalt = () => ask("Har du betalt?", S.versjon < 12 ? "Du blir påmeldt når de ansvarlige for LANet har sett betalingen i Vipps." : "De ansvarlige for LANet får beskjed. Du blir påmeldt når de har sett betalingen i Vipps.");
 // Spør serveren om betalingen er bekreftet, for dem som venter på denne enheten. Høyst en gang i minuttet.
 let sjekket = 0;
 async function sjekkMine() {
