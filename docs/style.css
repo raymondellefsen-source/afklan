@@ -102,6 +102,7 @@ textarea{min-height:90px;resize:vertical}
 label.chk{display:flex;gap:12px;align-items:flex-start;font-weight:500;font-size:15px}
 label.chk input{width:22px;min-height:22px;height:22px;margin-top:1px;accent-color:var(--red);flex:none}
 .hint{color:var(--mut);font-size:13px;font-weight:400}
+.tg-obs{color:var(--bad);font-size:14px;font-weight:700}
 .err{color:var(--bad);font-size:14px;min-height:1em;margin:0}
 .ok-msg{color:var(--ok)}
 details.decl{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px 14px}

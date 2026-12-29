@@ -131,6 +131,7 @@ watch("site", "Generell kontakt", "side", $("site"), [...FELT.site, ...GEN].map(
 function renderTg() {
   for (const [ut, tlf, tg, ring] of [["tgp-lan", "kontakttlf", "kontakttg", "kontaktring"], ["tgp-gen", "gtlf", "gtg", "gring"]]) {
     const k = { tlf: $("s-" + tlf).value.trim(), tg: tgNavn($("s-" + tg).value), ring: $("s-" + ring).checked }, l = tgPerson(k);
+    $(ut.replace("tgp", "tgo")).classList.toggle("hide", !!k.tg || k.ring); // gjelder bare når nummeret skal brukes på Telegram
     $(ut).innerHTML = l ? (k.tlf ? "Kontaktknappen åpner en boks med valgene «Ring» og «Skriv på Telegram». " : "") + "Telegram åpner <b>" + esc(l.slice(8)) + '</b>. <a href="' + esc(l) + '" target="_blank" rel="noopener">Prøv lenken</a>' + (k.tg ? "" : "<br>Kommer du ikke til riktig person? Skriv inn brukernavnet, eller be personen la andre finne seg med nummeret i Telegram (Personvern, Telefonnummer).")
       : k.tlf ? "Kontaktknappen åpner en boks med «Ring»." + (k.ring ? "" : " Skriv landkode foran nummeret hvis det skal åpne Telegram.") : "";
   }
