@@ -15,6 +15,7 @@ Påmelding, deltakerliste og admin for AFK LAN.
 - `docs/404.html` – vises når adressen ikke finnes. Sender /Admin og /admin/ til /admin
 - `docs/deling.jpg` – bildet i kortet når lenken deles. Adressen i `og:image` i `docs/index.html` må byttes hvis domenet endres
 - `docs/app.webmanifest`, `docs/admin.webmanifest` og `docs/ikoner/` – siden som app på hjemskjermen. Legges den til fra `/admin`, åpner den i admin. Alle adresser er relative, så de følger domenet. Det er med vilje ingen service worker, så nye utgaver når fram (`sjekkUtgave()` i `docs/app.js`)
+- `tester/` – åpner sidene i `docs/` i Chrome på mobil- og PC-størrelse, med eksempeldata. Se «Test og publisering»
 - `docs/robots.txt` – lar søkemotorer lese siden. Hovedadressen (`canonical`) står i `docs/index.html` og må byttes hvis domenet endres
 - `docs/config.js` – URL til Apps Script-nettappen. Tom = demomodus.
 - `apps-script/Code.gs` – API som lagrer i Google-regnearket «AFK LAN – Påmeldinger (nettside)»
@@ -83,6 +84,14 @@ Regnearket har disse fanene:
 - Oppmøte, soving, mat og henting vises bare for påmeldte («Min side») og foresatte til påmeldte. Standardtekstene ligger i `PRAKTISK` i `Code.gs`, ikke i HTML-en, og det redaktøren endrer, ligger under `praktisk` i «Data». Testsiden har egne eksempeltekster. Rommet vises heller ikke før deltakeren er påmeldt.
 - **Tilbakemeldinger** – anonyme svar etter LANet, uten navn og tidspunkt. Fra `VERSJON` 13 trengs en kode for å svare. Den er lik for alle, så svarene er fortsatt anonyme. De påmeldte får den av serveren, og den ligger i lenken i meldingen «Takk for denne gangen» (`tilbakeKode()`).
 - **Arkiv** – deltakere fra avsluttede LAN, uten telefonnumre, foresatte og allergier.
+
+## Test og publisering
+`.github/workflows/test-og-publiser.yml` kjører `tester/sider.test.js` på hver pull request og hver endring på `main`. Den åpner alle deltakersidene, storskjermen, innloggingen, alle fanene i admin (begge rollene) og alle tidspunktene på testsiden. Stopper koden, mangler en fil, eller kommer en side ikke fram, blir testen rød.
+- Er testen grønn på `main`, publiseres `docs/`. Er den rød, blir den forrige utgaven liggende.
+- Dette krever at Settings > Pages > Source er «GitHub Actions». Med «Deploy from a branch» publiserer GitHub uten å vente på testen, og jobben `publiser` nøyer seg med en advarsel.
+- Testen kontakter aldri Google eller den ekte siden, så feil i `Code.gs` oppdages ikke her.
+- Lokalt: `npm --prefix tester ci`, så `npm --prefix tester test`. `CHROME` kan peke på en annen nettleser.
+- Nye sider legges til i `SIDER`. Nye faner i admin blir med av seg selv.
 
 ## Når Code.gs endres
 Øk `VERSJON` i `Code.gs`. Trenger nettsiden den nye koden, økes `SERVER` i `docs/app.js` til det samme. Da viser admin en beskjed til den nye koden er distribuert som «Ny versjon» i Apps Script.

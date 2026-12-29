@@ -1,0 +1,52 @@
+name: Test og publiser
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch: # knappen «Run workflow» på GitHub
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 22 }
+      - run: npm --prefix tester ci # styrer nettleseren. Chrome er installert fra før
+      - run: npm --prefix tester test
+
+  # Publiserer docs/ til afklan.no, men bare når testen er grønn.
+  # Krever at Settings > Pages > Source er «GitHub Actions». Står den på «Deploy from a branch», publiserer GitHub selv uten å vente på testen, og da hoppes dette over.
+  publiser:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v6
+      - id: kilde
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          type=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type)
+          echo "type=$type" >> "$GITHUB_OUTPUT"
+          if [ "$type" != workflow ]; then echo "::warning::Publiseringen venter ikke på testen. Sett Settings > Pages > Source til «GitHub Actions»."; fi
+      - if: steps.kilde.outputs.type == 'workflow'
+        uses: actions/upload-pages-artifact@v4
+        with: { path: docs }
+      - if: steps.kilde.outputs.type == 'workflow'
+        uses: actions/deploy-pages@v4

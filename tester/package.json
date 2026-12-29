@@ -1,0 +1,6 @@
+{
+  "name": "afklan-tester",
+  "private": true,
+  "scripts": { "test": "node --test" },
+  "devDependencies": { "playwright-core": "1.66.1" }
+}

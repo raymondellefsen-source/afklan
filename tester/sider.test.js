@@ -1,0 +1,155 @@
+'use strict';
+// Åpner sidene i docs/ i en ekte nettleser, på mobil og PC, og ser at de kommer i gang uten feil.
+// Alle sidene ligger i samme index.html, så en feil i koden for admin kan stoppe forsiden for alle.
+// Testen når aldri den ekte siden eller Google. Svarene kommer fra eksempeldataene på testsiden (?test=1).
+const { describe, before, after, test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const { chromium } = require('playwright-core');
+
+const DOCS = process.env.DOCS || path.join(__dirname, '..', 'docs');
+const TYPER = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
+const ENHETER = {
+  mobil: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
+  PC: { viewport: { width: 1280, height: 900 } }
+};
+const VENT = 10000;
+
+// Som GitHub Pages: /admin gir admin.html
+const server = http.createServer((req, res) => {
+  const { pathname } = new URL(req.url, 'http://x');
+  const fil = path.join(DOCS, pathname === '/' ? 'index.html' : path.extname(pathname) ? pathname : pathname + '.html');
+  if (!fil.startsWith(DOCS + path.sep) || !fs.existsSync(fil)) return res.writeHead(404).end();
+  res.writeHead(200, { 'content-type': TYPER[path.extname(fil)] || 'application/octet-stream' });
+  res.end(fs.readFileSync(fil));
+});
+
+let browser, base;
+before(async () => {
+  await new Promise(ferdig => server.listen(0, '127.0.0.1', ferdig));
+  base = 'http://127.0.0.1:' + server.address().port;
+  // Chrome er installert på GitHub. CHROME kan peke på en annen nettleser lokalt.
+  browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' });
+});
+after(async () => {
+  if (browser) await browser.close();
+  server.closeAllConnections();
+  server.close();
+});
+
+// Svarer som Code.gs, med eksempeldataene fra testsiden
+async function lagSvarer() {
+  const context = await browser.newContext();
+  await context.route(u => u.origin !== base, r => r.abort());
+  const side = await context.newPage();
+  await side.goto(base + '/?test=1');
+  const svar = (a, body) => side.evaluate(async ([a, body]) => {
+    try { const j = await AFK.api(a, body); return j.ev ? { ...j, ev: AFK.samleInfo(j.ev) } : j; }
+    catch (e) { return { feil: e.message }; }
+  }, [a, body]);
+  return { svar, lukk: () => context.close() };
+}
+
+// Kjører gjor(side) i en ny nettleser, og krever at ingen kode stoppet og at ingen av sidens egne filer mangler
+async function medSide(enhet, lager, gjor) {
+  const google = await lagSvarer(), context = await browser.newContext(ENHETER[enhet]), feil = [];
+  let underveis = 0;
+  try {
+    await context.route(u => u.origin !== base, async r => {
+      const q = r.request(), u = new URL(q.url());
+      if (u.hostname !== 'script.google.com') return r.abort();
+      const { a, ...body } = q.method() === 'POST' ? JSON.parse(q.postData()) : Object.fromEntries(u.searchParams);
+      underveis++;
+      try {
+        const j = await google.svar(a, body);
+        await r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(j) });
+      } finally { underveis--; }
+    });
+    await context.addInitScript(l => { for (const [k, v] of Object.entries(l)) if (localStorage.getItem(k) === null) localStorage.setItem(k, v); }, lager);
+    const side = await context.newPage();
+    // Stopper koden, er det ingen grunn til å vente på resten
+    const stoppet = new Promise(ferdig => side.on('pageerror', e => { feil.push(e.stack || String(e)); ferdig(); }));
+    side.on('console', m => { if (m.type() === 'error' && /Content Security Policy/i.test(m.text())) feil.push(m.text()); });
+    side.on('response', r => { if (r.url().startsWith(base) && r.status() >= 400) feil.push('Mangler filen ' + new URL(r.url()).pathname); });
+    let stopp;
+    try { await Promise.race([gjor(side, google.svar), stoppet]); } catch (e) { stopp = e; }
+    // Svar som er på vei, kan også gi feil når de kommer fram
+    do await side.waitForTimeout(100); while (underveis);
+    // Feilen i koden er årsaken, så den vises før det den førte til
+    assert.deepEqual(feil, [], 'Feil i koden');
+    if (stopp) throw stopp;
+  } finally { await context.close(); await google.lukk(); }
+}
+
+// Siden er ferdig når dataene er hentet, riktig del vises og det står noe der
+async function vises(side, id) {
+  try {
+    await side.waitForFunction(id => {
+      const n = document.getElementById(id);
+      return !document.body.classList.contains('laster') && n && n.checkVisibility() && n.innerText.trim().length > 20;
+    }, id, { timeout: VENT });
+  } catch {
+    const tekst = await side.evaluate(() => document.body.innerText.replace(/\s+/g, ' ').slice(0, 300));
+    assert.fail(`#${id} kom ikke fram på ${side.url().replace(base, '')}. Siden viser: ${tekst}`);
+  }
+}
+
+const SIDER = ['hjem', 'lan', 'pamelding', 'info', 'deltakere', 'turneringer', 'min', 'foreldre', 'hall', 'tilbakemelding'];
+
+// Fire om gangen, så publiseringen ikke venter lenger enn nødvendig
+describe('afklan.no', { concurrency: 4 }, () => { for (const enhet of Object.keys(ENHETER)) {
+  test(`deltakersidene på ${enhet}`, async t => {
+    for (const s of SIDER) await t.test(s, () => medSide(enhet, {}, async side => {
+      await side.goto(base + (s === 'hjem' ? '/' : '/#' + s));
+      await vises(side, 'v-' + s);
+    }));
+  });
+
+  test(`en som er påmeldt på ${enhet}`, async t => {
+    for (const s of ['hjem', 'min', 'lan', 'deltakere']) await t.test(s, () => medSide(enhet, {}, async (side, svar) => {
+      const { ev, deltakere } = await svar('admin', { kode: 'demo' }), p = deltakere.find(x => x.betalt);
+      await side.addInitScript(v => localStorage.setItem('afk-mine', v), JSON.stringify([{ navn: p.navn, id: p.id, lan: ev.navn, fra: ev.fra, pameldt: true }]));
+      await side.goto(base + (s === 'hjem' ? '/' : '/#' + s));
+      await vises(side, 'v-' + s);
+    }));
+  });
+
+  test(`storskjermen på ${enhet}`, () => medSide(enhet, {}, async side => {
+    await side.goto(base + '/?skjerm=eksempel#skjerm');
+    await vises(side, 'v-skjerm');
+  }));
+
+  test(`innloggingen til admin på ${enhet}`, () => medSide(enhet, {}, async side => {
+    await side.goto(base + '/admin');
+    await vises(side, 'v-admin');
+    assert.equal(new URL(side.url()).pathname, '/admin');
+  }));
+
+  for (const [rolle, kode] of [['admin', 'demo'], ['redaktør', 'redaktor']])
+    test(`alle fanene for ${rolle} på ${enhet}`, () => medSide(enhet, { 'afk-kode': kode }, async side => {
+      await side.goto(base + '/admin');
+      await side.waitForFunction(() => window.AFK?.S.adm, null, { timeout: VENT });
+      const faner = await side.$$eval('.admin-nav [data-t]', (l, red) => l.filter(b => red || !b.classList.contains('red-only')).map(b => b.dataset.t), rolle === 'redaktør');
+      assert.ok(faner.length > 5, 'Fant ikke fanene i admin');
+      for (const f of faner) {
+        // På mobil ligger fanene i grupper, så knappen kan være skjult
+        await side.locator(`.admin-nav [data-t="${f}"]`).dispatchEvent('click');
+        await vises(side, 't-' + f);
+      }
+    }));
+
+  test(`testsiden på ulike tidspunkt på ${enhet}`, () => medSide(enhet, {}, async side => {
+    await side.goto(base + '/?test=1');
+    const faser = await side.$$eval('#test-fase option:not([disabled])', l => l.map(o => o.value));
+    assert.ok(faser.length > 5, 'Fant ikke tidspunktene på testsiden');
+    for (const f of faser) {
+      await side.goto(base + '/?test=1#hjem');
+      await Promise.all([side.waitForEvent('load'), side.locator('#test-fase').selectOption(f)]);
+      await vises(side, f[0] === 'm' ? 'v-min' : 'v-hjem');
+      await side.evaluate(() => { location.hash = '#hjem'; });
+      await vises(side, 'v-hjem');
+    }
+  }));
+} });
