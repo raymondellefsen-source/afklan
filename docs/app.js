@@ -6,7 +6,7 @@ const FRA_ADMIN = TEST ? "afk-test-fra-admin" : "afk-fra-admin";
 const KODE = TEST ? "afk-test-kode" : "afk-kode"; // egen nøkkel, så den ekte koden aldri brukes på testsiden
 const DEMO = !API;
 const SERVER = 4; // VERSJON i apps-script/Code.gs som nettsiden trenger
-const NYESTE = 12; // VERSJON i Code.gs med alt nettsiden kan bruke. Testsiden og demomodus later som de har den
+const NYESTE = 13; // VERSJON i Code.gs med alt nettsiden kan bruke. Testsiden og demomodus later som de har den
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const S = { tur: [], ev: null, status: "stengt", lan: [], pub: [], antall: 0, fullt: false, adm: null, kode: "", tab: "neste", filter: "alle", done: false, loaded: false, versjon: 0, tx: {}, rolle: "" };
@@ -143,7 +143,7 @@ function demoMer(a, b) {
   const navn = id => kort(demoP.find(p => p.id === id).navn);
   if (a === "offentlig") {
     const av = demoData.avstemning, st = Object.entries(demoData.stemmer || {}).filter(([id]) => demoP.some(p => p.id === id && demoInne(p))).map(x => x[1]), n = (k, id) => st.filter(x => x[k].includes(id)).length, t = demoTilbake();
-    return { avstemning: av?.apen ? { spill: av.spill.map(x => ({ ...x, s: n("s", x.id), t: n("t", x.id) })) } : null, hall: demoData.hall || {}, romVis: !!demoData.romliste?.vis, tilbake: t && { navn: t.navn },
+    return { avstemning: av?.apen ? { spill: av.spill.map(x => ({ ...x, s: n("s", x.id), t: n("t", x.id) })) } : null, hall: demoData.hall || {}, romVis: !!demoData.romliste?.vis, tilbake: t && { navn: t.navn, kode: "eksempel" },
       turpam: (demoData.turpam || []).map(t => { const s = demoLever(t.id); return { ...t, lag: s.lag.map(l => ({ ...l, m: l.m.map(navn) })), leter: s.leter.map(navn) }; }) };
   }
   if (a === "meg") return demoMeg(b.id);
@@ -213,7 +213,7 @@ function testFase(f) {
 }
 // Det samme som offentlig() og filtrer() i Code.gs
 const demoAlt = base => ({ ...base(), ...demoMer("offentlig"), lan: demoLan.filter(l => !demoData.planer[l.id]?.skjult), tekster: demoData.tekster || {}, turneringer: (demoData.turneringer || []).filter(t => t.publisert), premier: demoPrem(), naa: Date.now() + (demoData.skew || 0), antall: demoP.filter(demoInne).length, fullt: demoFullt(), deltakere: demoP.filter(demoInne).map(p => ({ navn: kort(p.navn) })), praktisk: demoPraktisk() });
-const demoFilter = (d, skjerm) => { const { praktisk, ...ut } = d; return { ...ut, inne: false, harProgram: !!d.ev.agenda, harTur: !!(d.turneringer.length || d.turpam.length), deltakere: [], turpam: [], ev: { ...d.ev, info: d.ev.info.replace(TG_LINJE, ""), ...(skjerm ? {} : { agenda: "" }) }, ...(skjerm ? {} : { turneringer: [], premier: { liste: [], trekning: null, melding: "" } }) }; };
+const demoFilter = (d, skjerm) => { const { praktisk, ...ut } = d; return { ...ut, inne: false, tilbake: d.tilbake && { navn: d.tilbake.navn }, harProgram: !!d.ev.agenda, harTur: !!(d.turneringer.length || d.turpam.length), deltakere: [], turpam: [], ev: { ...d.ev, info: d.ev.info.replace(TG_LINJE, ""), ...(skjerm ? {} : { agenda: "" }) }, ...(skjerm ? {} : { turneringer: [], premier: { liste: [], trekning: null, melding: "" } }) }; };
 async function demo(a, b) {
   await new Promise(r => setTimeout(r, 150));
   if (TEST) lesTest();

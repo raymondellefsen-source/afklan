@@ -19,6 +19,11 @@ const harBarn = () => S.versjon >= 11 && phase() !== "ingen", harMinSide = () =>
 // Var påmeldt fra denne enheten på LANet som er over. Etter at det er avsluttet, er navnet det eneste som er igjen
 const varMed = () => S.versjon >= 11 && phase() === "ingen" && lesMine().find(x => x.pameldt && (S.ev?.fra ? x.fra === S.ev.fra || x.lan === S.ev.navn : x.lan === S.tilbake?.navn));
 const TIL = new URLSearchParams(location.search).get("test") === "1" ? "afk-test-svart" : "afk-svart";
+// Fra Code.gs VERSJON 13 trengs en kode for å svare. De påmeldte får den av serveren, og andre som var med, har den i lenken fra LAN-Masters (?svar=…)
+const TIK = TIL + "-kode";
+{ const u = new URL(location.href), k = u.searchParams.get("svar"); if (k) { try { localStorage.setItem(TIK, k.slice(0, 40)); } catch {} u.searchParams.delete("svar"); history.replaceState(history.state, "", u.href); } }
+const svarKode = () => { try { return S.tilbake?.kode || localStorage.getItem(TIK) || ""; } catch { return S.tilbake?.kode || ""; } };
+const kanSvare = () => !!S.tilbake && (S.versjon < 13 || !!svarKode());
 const svart = () => { try { return localStorage.getItem(TIL) || ""; } catch { return ""; } };
 
 function renderPublic() {
@@ -27,7 +32,7 @@ function renderPublic() {
   $("tile-min-t").textContent = varMed() ? "Takk for at du var med" : phase() === "pagar" && S.inne ? "Dagens program, rom og turneringer" : gjor + (S.inne && S.versjon >= 11 ? "" : ". Også hvis du venter på betaling");
   vis("tile-foreldre", paa() && phase() !== "ingen");
   const h = hallLan(); vis("tile-hall", paa() && h.length);
-  vis("tile-tilbake", paa() && S.tilbake && svart() !== S.tilbake.navn);
+  vis("tile-tilbake", paa() && kanSvare() && svart() !== S.tilbake.navn);
   if (S.tilbake) $("tile-tilbake-t").textContent = "Svar anonymt om " + S.tilbake.navn;
   renderForeldre(); renderHall(h); renderTilbake(); renderMin();
 }
@@ -76,7 +81,7 @@ function renderFase() {
   if (!med) return;
   if (F.f === "vask") settHtml("mi-vask", "<h3>" + (vaskNaa(F) ? "Vasken er i gang" : "Snart er det vask") + "</h3>" + ruter([
     ["Du vasker", jeg.vask?.navn || "Spør en mentor", jeg.vask?.ansv ? "Ansvarlig: " + jeg.vask.ansv : jeg.vask ? "" : "Vaskelisten er ikke klar her"],
-    ["Vasken starter", F.vask.tid], F.hent && F.hent !== F.vask && ["Du kan bli hentet", F.hent.tid, "Når vasken er ferdig"]]) + '<p class="muted">Alle er med på vasken før de drar.</p>' + (S.tilbake && svart() !== S.tilbake.navn && F.hent && F.n >= F.hent.at ? '<div class="actions"><a class="btn red" href="#tilbakemelding">Hvordan var LANet?</a></div>' : ""));
+    ["Vasken starter", F.vask.tid], F.hent && F.hent !== F.vask && ["Du kan bli hentet", F.hent.tid, "Når vasken er ferdig"]]) + '<p class="muted">Alle er med på vasken før de drar.</p>' + (kanSvare() && svart() !== S.tilbake.navn && F.hent && F.n >= F.hent.at ? '<div class="actions"><a class="btn red" href="#tilbakemelding">Hvordan var LANet?</a></div>' : ""));
   // Rett før vasken trengs bare det som skjer i tillegg til vask og henting
   const ekstra = F.f === "vask" ? F.dag.filter(x => x.at > F.n && x !== F.vask && x !== F.hent) : [];
   if (F.f === "vask") vis("mi-dag", ekstra.length);
@@ -88,7 +93,7 @@ function renderFase() {
 }
 function renderTakk(m) {
   vis("mi-takk", m); if (!m) return;
-  const t = S.tilbake && svart() !== S.tilbake.navn;
+  const t = kanSvare() && svart() !== S.tilbake.navn;
   settHtml("mi-takk", "<h3>Takk for at du var med!</h3><p>Vi håper du hadde det gøy på " + esc(m.lan) + ". " + (t ? "Fortell oss gjerne hvordan det var. Svaret er anonymt." : "Neste LAN kommer på forsiden.") + '</p><div class="actions">' + (t ? '<a class="btn red" href="#tilbakemelding">Hvordan var LANet?</a>' : "") + (hallLan().length ? '<a class="btn" href="#hall">Hall of fame</a>' : "") + "</div>");
 }
 // Siden kan stå åpen hele helgen. Klokken følges hvert halve minutt, og er programmet eller rommet endret, hentes det innen to minutter
@@ -182,7 +187,7 @@ function renderHall(L) {
 /* ---------- Tilbakemelding ---------- */
 function renderTilbake() {
   const t = S.tilbake, har = !!t && svart() === t.navn;
-  vis("ti-form", t && !har); vis("ti-takk", har); vis("ti-stengt", !t);
+  vis("ti-form", t && !har && kanSvare()); vis("ti-takk", har); vis("ti-stengt", !t); vis("ti-lenke", t && !har && !kanSvare());
   if (t) $("ti-navn").textContent = t.navn;
 }
 $("ti-form").addEventListener("submit", async e => {
@@ -191,7 +196,7 @@ $("ti-form").addEventListener("submit", async e => {
   if (!k) { $("ti-err").textContent = "Velg en karakter fra 1 til 5."; return; }
   b.disabled = true; $("ti-err").textContent = "";
   try {
-    await api("tilbake", { karakter: k, bra: $("ti-bra").value.trim(), bedre: $("ti-bedre").value.trim(), nettside: $("ti-nettside").value });
+    await api("tilbake", { kode: svarKode(), karakter: k, bra: $("ti-bra").value.trim(), bedre: $("ti-bedre").value.trim(), nettside: $("ti-nettside").value });
     try { localStorage.setItem(TIL, S.tilbake.navn); } catch {}
     $("ti-form").reset(); renderPublic(); scrollTo(0, 0);
   } catch (err) { $("ti-err").textContent = err.message; }
