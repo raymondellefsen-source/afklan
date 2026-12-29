@@ -281,8 +281,10 @@ body.tvmode main{padding:0}
 .tv-join .tv-count{margin-top:.4em;color:oklch(80% .02 20);font-weight:600;font-size:clamp(14px,1.25vw,26px)}
 .tv.none{grid-template-columns:1fr}
 .tv.none .tv-col,.tv.none #tv-name{display:none}
-.tv-fs{position:fixed;right:12px;bottom:12px;z-index:3;border:0;background:rgb(0 0 0/.35);color:#fff;font-size:13px;min-height:0;padding:5px 12px;opacity:.75}
-:fullscreen .tv-fs{display:none}
+.tv-fs{position:fixed;right:12px;bottom:12px;z-index:3;border:0;background:rgb(0 0 0/.35);color:#fff;font-size:13px;min-height:0;padding:5px 12px;opacity:.75;transition:opacity .3s}
+:fullscreen .tv-fs{z-index:70;background:rgb(0 0 0/.6);opacity:1}
+#v-skjerm.ro{cursor:none}
+#v-skjerm.ro .tv-fs{opacity:0;pointer-events:none}
 .tv-off{position:fixed;left:12px;bottom:12px;z-index:60;margin:0;padding:6px 12px;border-radius:8px;background:oklch(16% .015 20/.9);color:oklch(85% .09 27);font-size:14px}
 .tv-wheel{position:fixed;inset:0;z-index:50;display:grid;grid-template-columns:minmax(280px,1fr) auto;align-items:center;gap:3vw;padding:4vh 4vw;background:radial-gradient(circle at 70% 50%,oklch(30% .07 25),oklch(17% .025 20) 55%,oklch(12% .012 20))}
 .tv-brand{margin:0 0 1vh;color:oklch(72% .17 27);font-weight:800;letter-spacing:.25em;text-transform:uppercase;font-size:clamp(14px,1.6vw,26px)}

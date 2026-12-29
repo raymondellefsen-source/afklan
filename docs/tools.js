@@ -495,19 +495,28 @@ $("tu-view").addEventListener("change", e => { if (e.target.id === "tu-pub") { c
 
 /* =================== LYKKEHJUL (felles tegning) =================== */
 const WCOL = ["oklch(52% .2 27)", "oklch(30% .03 20)", "oklch(42% .15 27)", "oklch(38% .03 20)"];
+/** Navnet og skriftstørrelsen som får plass i feltet. Feltet smalner mot midten, så både lengden på navnet og bredden der det begynner teller. */
+function hjulNavn(c, navn, seg, { ute, inne, maks, min, vekt }) {
+  const smal = 2 * Math.tan(Math.min(seg, Math.PI / 2) / 2), hoyde = 1.15; // feltets bredde per avstand fra midten, og linjehøyden
+  c.font = vekt + " 100px Inter, sans-serif";
+  const plass = t => { const b = c.measureText(t).width / 100 || .01; return Math.min(smal * ute / (hoyde + smal * b), (ute - inne) / b, maks); };
+  let t = navn, fs = plass(t);
+  for (let n = navn.length - 1; fs < min && n >= 3; n--) { t = navn.slice(0, n).trimEnd() + "…"; fs = plass(t); }
+  return fs < min ? null : { t, fs };
+}
+const hjulPlass = new WeakMap(); // navneliste -> tekstene, så de ikke måles på nytt for hvert bilde mens hjulet snurrer
 function drawWheel(cv, names, ang) {
   const c = cv.getContext("2d"), W = cv.width, r = W / 2 - 6, n = Math.max(1, names.length), seg = 2 * Math.PI / n;
+  if (!hjulPlass.has(names)) hjulPlass.set(names, names.map(x => hjulNavn(c, x, seg, { ute: r - 14, inne: r * .2, maks: W / 18, min: W / 90, vekt: 700 })));
+  const tekst = hjulPlass.get(names);
   c.clearRect(0, 0, W, W); c.save(); c.translate(W / 2, W / 2);
   for (let i = 0; i < n; i++) {
     c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, r, ang + i * seg, ang + (i + 1) * seg); c.closePath();
     c.fillStyle = names.length ? WCOL[(n % 2 && i === n - 1 && n > 1) ? 3 : i % 2 ? 1 : (i % 4 ? 2 : 0)] : WCOL[1]; c.fill();
     c.strokeStyle = "rgba(0,0,0,.35)"; c.lineWidth = 2; c.stroke();
-    if (!names.length) continue;
+    if (!tekst[i]) continue;
     c.save(); c.rotate(ang + (i + .5) * seg); c.textAlign = "right"; c.textBaseline = "middle"; c.fillStyle = "#fff";
-    const fs = Math.max(10, Math.min(W / 18, r * seg * 0.55)); c.font = "700 " + fs + "px Inter, sans-serif";
-    let t = names[i]; while (t.length > 3 && c.measureText(t).width > r * 0.7) t = t.slice(0, -1);
-    if (t !== names[i]) t = t.slice(0, -1) + "…";
-    c.fillText(t, r - 14, 0); c.restore();
+    c.font = "700 " + tekst[i].fs + "px Inter, sans-serif"; c.fillText(tekst[i].t, r - 14, 0); c.restore();
   }
   c.beginPath(); c.arc(0, 0, r, 0, 2 * Math.PI); c.lineWidth = 6; c.strokeStyle = "#fff"; c.stroke();
   c.beginPath(); c.arc(0, 0, W * 0.06, 0, 2 * Math.PI); c.fillStyle = "#111"; c.fill(); c.lineWidth = 4; c.strokeStyle = "#fff"; c.stroke();
@@ -786,11 +795,10 @@ function tvWheelImg(names, W) {
   });
   c.textAlign = "right"; c.textBaseline = "middle"; c.lineJoin = "round";
   names.forEach((name, i) => {
-    const fs = Math.min(Math.min(seg, Math.PI / 2) * R * .5, R * .13), len = R * .7;
-    if (fs < W / 110) return;
+    const p = hjulNavn(c, name, seg, { ute: R * .93, inne: R * .2, maks: R * .13, min: W / 90, vekt: 800 });
+    if (!p) return;
+    const { t, fs } = p;
     c.save(); c.rotate((i + .5) * seg); c.font = "800 " + fs + "px Inter, sans-serif";
-    let t = name; while (t.length > 3 && c.measureText(t).width > len) t = t.slice(0, -1);
-    if (t !== name) t = t.slice(0, -1) + "…";
     c.lineWidth = fs / 6; c.strokeStyle = "#00000066"; c.strokeText(t, R * .93, 0); c.fillStyle = "#fff"; c.fillText(t, R * .93, 0); c.restore();
   });
   return cv;
@@ -866,11 +874,29 @@ function tvMode() {
   if (on) { TV.seen = TV.busy ? TV.seen : null; TV.fail = 0; TV.slide = 0; TV.slideT = Date.now(); TV.poll = setInterval(tvPoll, 8000); TV.tick = setInterval(renderTv, 1000); renderTv(); }
 }
 addEventListener("hashchange", tvMode);
-$("v-skjerm").addEventListener("click", () => {
+// Trykk hvor som helst går inn i fullskjerm. Bare knappen går ut igjen. Fullskjerm med F11 kan bare avsluttes med F11.
+const tvF11 = matchMedia("(display-mode: fullscreen)"), tvFull = () => !!document.fullscreenElement || tvF11.matches;
+let tvRo = 0, tvMus = "";
+/** I fullskjerm forsvinner knappen og musepekeren etter tre sekunder i ro. */
+function tvVak() {
+  $("v-skjerm").classList.remove("ro"); clearTimeout(tvRo);
+  if (tvFull()) tvRo = setTimeout(() => $("v-skjerm").classList.add("ro"), 3000);
+}
+function tvKnapp() {
+  $("tv-fs").textContent = document.fullscreenElement ? "Avslutt fullskjerm" : tvF11.matches ? "Trykk F11 for å avslutte fullskjerm" : "Fullskjerm";
+  tvVak();
+}
+$("v-skjerm").addEventListener("click", e => {
   const tips = () => { $("tv-fs").textContent = "Trykk F11 for fullskjerm"; }, el = document.documentElement;
-  if (!document.fullscreenElement) { if (el.requestFullscreen) el.requestFullscreen().catch(tips); else tips(); }
+  if (document.fullscreenElement) { if (e.target.id === "tv-fs") document.exitFullscreen().catch(() => {}); }
+  else if (!tvF11.matches) { if (el.requestFullscreen) el.requestFullscreen().catch(tips); else tips(); }
   TV.vaken = true; holdVaken();
 });
+document.addEventListener("pointermove", e => { // nettleseren kan melde om bevegelse selv om musa står stille
+  const her = e.screenX + "," + e.screenY; if (her !== tvMus) { tvMus = her; tvVak(); }
+});
+for (const t of ["pointerdown", "keydown"]) document.addEventListener(t, tvVak);
+document.addEventListener("fullscreenchange", tvKnapp); tvF11.addEventListener?.("change", tvKnapp); tvKnapp();
 // Nettleseren slipper skjermen når fanen skjules, så den må holdes våken på nytt når den vises igjen
 function holdVaken() { if (TV.on && TV.vaken && !document.hidden) navigator.wakeLock?.request("screen").catch(() => {}); }
 document.addEventListener("visibilitychange", holdVaken);
