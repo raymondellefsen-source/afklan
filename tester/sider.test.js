@@ -270,8 +270,33 @@ describe('afklan.no', { concurrency: 4 }, () => { for (const enhet of Object.key
     await tv.goto(base + '/?test=1&skjerm=' + await side.evaluate(() => AFK.S.adm.skjermKode) + '#skjerm');
     await tv.locator('#tv-slide:not(.hide)').waitFor({ timeout: 20000 });
     assert.equal(await tv.locator('#tv-fit h2').innerText(), 'IKKE VIST', 'Turneringen skal bort fra storskjermen når topp 3 er vist');
-    assert.match(await tv.locator('#pub-tur').textContent(), /Ferdig vist/, 'Deltakerne skal fortsatt se turneringen');
+    assert.doesNotMatch(await tv.locator('#pub-tur').textContent(), /Ferdig vist/, 'Turneringen skal bort for deltakerne også');
+    await side.locator('.admin-nav [data-t="turn"]').dispatchEvent('click');
+    await side.locator('#tu-topp').waitFor({ timeout: VENT });
+    assert.equal(await side.locator('#tu-pub').isChecked(), false, 'Haken skal slås av når topp 3 er vist');
+    assert.equal(await side.locator('#tu-topp').innerText(), 'Vis topp 3 på nytt');
     await tv.locator('#tv-slide.hide').waitFor({ state: 'attached', timeout: 20000 });
+    // Selv om haken er av, kan topp 3 vises på nytt
+    await side.locator('#tu-topp').click();
+    assert.equal(await side.locator('#tu-pub').isChecked(), true);
+    await tv.locator('#tv-topp.vis3').waitFor({ timeout: 20000 });
+  }));
+
+  test(`trekning av en premie på storskjermen på ${enhet}`, () => medSide(enhet, { 'afk-kode': 'demo' }, async side => {
+    await side.goto(base + '/?test=1#admin');
+    await side.waitForFunction(() => window.AFK?.S.adm, null, { timeout: VENT });
+    await side.evaluate(async () => { await AFK.api('dataSet', { kode: 'demo', key: 'premier', verdi: { liste: [{ id: 'g1', navn: 'Gavekort', kilde: 'hjul', vinner: '', vist: true }], trekning: null, melding: '' } }); });
+    const tv = await side.context().newPage();
+    await tv.goto(base + '/?test=1&skjerm=' + await side.evaluate(() => AFK.S.adm.skjermKode) + '#skjerm');
+    await side.locator('.admin-nav [data-t="prem"]').dispatchEvent('click');
+    await side.locator('[data-p="g1"]').waitFor({ timeout: VENT });
+    await side.locator('#w-spin').click();
+    await tv.locator('#tv-wheel.won').waitFor({ timeout: 40000 });
+    const d = await side.evaluate(async () => (await AFK.api('dataGet', { kode: 'demo', key: 'premier' })).verdi.liste[0]);
+    assert.ok(d.vinner, 'Vinneren skal være lagret');
+    assert.equal(d.vist, false, 'Haken skal slås av når trekningen er vist');
+    await side.locator('#w-win:not(.hide)').waitFor({ timeout: 20000 });
+    assert.equal(await side.locator('[data-p="g1"] [data-pf="vist"]').isChecked(), false);
   }));
 
   test(`innloggingen til admin på ${enhet}`, () => medSide(enhet, {}, async side => {
