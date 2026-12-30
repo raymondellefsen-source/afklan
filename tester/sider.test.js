@@ -96,6 +96,16 @@ async function vises(side, id) {
   }
 }
 
+// Nedtellingen i admin skal stemme med når bildet forsvinner fra storskjermen
+async function forsvinner(side, tv, linje, bilde) {
+  await side.locator(linje, { hasText: 'Bildet forsvinner fra storskjermen om' }).waitFor({ timeout: 30000 });
+  assert.ok(await tv.locator(bilde).isVisible(), 'Bildet skal stå mens admin teller ned');
+  const slutt = Date.now() + 1000 * (await side.locator(linje).innerText()).match(/\d+/)[0];
+  await tv.locator(bilde).waitFor({ state: 'hidden', timeout: 40000 });
+  assert.ok(Math.abs(Date.now() - slutt) < 4000, 'Nedtellingen bommet med ' + (Date.now() - slutt) + ' ms');
+  await side.locator(linje).waitFor({ state: 'hidden', timeout: 5000 });
+}
+
 const SIDER = ['hjem', 'lan', 'pamelding', 'info', 'deltakere', 'turneringer', 'min', 'foreldre', 'hall', 'tilbakemelding'];
 
 // Fire om gangen, så publiseringen ikke venter lenger enn nødvendig
@@ -159,6 +169,7 @@ describe('afklan.no', { concurrency: 4 }, () => { for (const enhet of Object.key
     await tv.locator('#tv-topp.vis1').waitFor({ timeout: 20000 });
     assert.equal(await tv.locator('#tv-topp .p1 .tv-pnavn').innerText(), 'Jonas');
     assert.equal(await tv.locator('#tv-topp .p2 .tv-pnavn').innerText(), 'Ola');
+    await forsvinner(side, tv, '#tu-borte', '#tv-topp');
   }));
 
   // Hjulet før trekningen: vises uten vinner, følger valgene i admin, kan tas bort, og snurrer når admin trekker
@@ -297,6 +308,7 @@ describe('afklan.no', { concurrency: 4 }, () => { for (const enhet of Object.key
     assert.equal(d.vist, false, 'Haken skal slås av når trekningen er vist');
     await side.locator('#w-win:not(.hide)').waitFor({ timeout: 20000 });
     assert.equal(await side.locator('[data-p="g1"] [data-pf="vist"]').isChecked(), false);
+    await forsvinner(side, tv, '#w-borte', '#tv-wheel');
   }));
 
   // Premieutdeling: storskjermen sier fra først, og viser så de valgte vinnerne én og én
@@ -328,7 +340,7 @@ describe('afklan.no', { concurrency: 4 }, () => { for (const enhet of Object.key
     await sier('Og vinneren er');
     await tv.locator('#tv-utdel.apen').waitFor({ timeout: 20000 });
     assert.equal(await tv.locator('#tv-unavn').innerText(), 'Team Rocket', 'Lagnavn skal ikke kortes ned');
-    await tv.locator('#tv-utdel').waitFor({ state: 'hidden', timeout: 30000 });
+    await forsvinner(side, tv, '#u-borte', '#tv-utdel');
     assert.deepEqual(await side.evaluate(async () => (await AFK.api('dataGet', { kode: 'demo', key: 'premier' })).verdi.liste.map(x => !!x.delt)), [true, false, true, false]);
     // Kan tas bort før noen er vist
     await side.locator('[data-u="g2"]').check({ timeout: 20000 });
