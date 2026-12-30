@@ -387,6 +387,39 @@ function table(t) {
   return rows.sort((a, b) => b.p - a.p || b.v - a.v || a.t - b.t || a.n.localeCompare(b.n, "no"));
 }
 
+/* ---------- Topp 3 på storskjermen ---------- */
+const TOPPTID = { tre: 1500, to: 5000, spenning: 8500, en: 13000, slutt: 33000 }; // når plassene vises, i ms fra visningen starter
+const tapere = t => t.type === "utslag" ? (bracket(t).rounds.at(-2) || []).map(m => m.w == null ? null : m.w === m.a ? m.b : m.a).filter(n => n != null) : [];
+/** Navnene på 1., 2. og 3. plass, eller null til alt er spilt. Er to like gode, deler de plassen. */
+function topp3(t) {
+  if (t.type === "utslag") {
+    const { rounds, champ } = bracket(t); if (!champ) return null;
+    const f = rounds.at(-1)[0], to = f.a === champ ? f.b : f.a, tre = tapere(t);
+    return [[champ], to ? [to] : [], tre.includes(t.bronse) ? [t.bronse] : tre];
+  }
+  if (Object.keys(t.res).length < t.names.length * (t.names.length - 1) / 2) return null;
+  const rows = table(t), ut = [[], [], []];
+  for (const x of rows) ut[rows.filter(y => y.p > x.p || y.p === x.p && y.v > x.v).length]?.push(x.n);
+  return ut;
+}
+const naaTid = () => Date.now() + (S.skew || 0);
+/** Turneringen slik deltakerne og storskjermen ser den. Er vinneren hemmelig, vises den først når topp 3 er vist. */
+function apenTur(t) {
+  const type = t.type === "utslag" ? "Utslag" : "Gruppespill";
+  if (!t.hemmelig || t.topp3 && naaTid() > t.topp3.tid + 30000 || !topp3(t)) return { sub: type, html: tourHtml(t, false) };
+  if (t.type !== "utslag") return { sub: type, html: "<p>Alle kampene er spilt. Vinneren vises snart på storskjermen!</p>" };
+  const res = { ...t.res }; delete res["r" + (bracket(t).rounds.length - 1) + "m0"];
+  return { sub: type + " · Vinneren vises snart på storskjermen!", html: tourHtml({ ...t, res }, false) };
+}
+function topp3Boks(t) {
+  const klar = !!topp3(t), l = tapere(t), valg = (v, n) => '<option value="' + esc(v) + '"' + (v === (l.includes(t.bronse) ? t.bronse : "") ? " selected" : "") + ">" + esc(n) + "</option>";
+  return '<div class="topp3-boks"><h4>Topp 3 på storskjermen</h4><p class="muted">Viser 3. plass, så 2. plass, og til slutt vinneren etter en liten pause.</p>' +
+    '<label class="switch-row"><span><strong>Hold vinneren hemmelig</strong><small>Deltakerne og storskjermen ser ikke hvem som vant før topp 3 er vist.</small></span><input type="checkbox" class="switch" id="tu-hem"' + (t.hemmelig ? " checked" : "") + "></label>" +
+    (klar && l.length === 2 ? '<label>3. plass<select id="tu-bronse">' + valg("", "Delt mellom " + l.join(" og ")) + l.map(n => valg(n, n)).join("") + "</select></label>" : "") +
+    '<div class="actions"><button type="button" class="sm red" id="tu-topp"' + (klar && t.publisert ? "" : " disabled") + ">" + (t.topp3 ? "Vis topp 3 på nytt" : "Vis topp 3 på storskjermen") + "</button></div>" +
+    (klar && t.publisert ? "" : '<p class="hint">' + (klar ? "Slå på «Vis for deltakerne» først." : "Knappen virker når alle resultatene er lagt inn" + (t.publisert ? "." : ", og «Vis for deltakerne» er på.")) + "</p>") + "</div>";
+}
+
 const deler = n => n.split(/\s+/).filter(Boolean);
 /** Turneringer kan vises for alle, så påmeldte får korte navn som på deltakerlista. Er to like, får de flere bokstaver av etternavnet, og har de samme etternavn, skiller mellomnavnet dem. */
 function korteNavn() {
@@ -460,7 +493,7 @@ function renderTur() {
   if (!t) { $("tu-view").innerHTML = ""; return; }
   $("tu-view").innerHTML = '<div class="panel"><div class="actions" style="justify-content:space-between"><div><h3 style="margin:0">' + esc(t.navn) + '</h3><p class="muted" style="margin:2px 0 0">' + (t.type === "utslag" ? "Utslag" : "Gruppespill") + " · " + t.names.length + " deltakere</p></div>" +
     '<label class="switch-row" style="padding:8px 12px"><span><strong>Vis for deltakerne</strong></span><input type="checkbox" class="switch" id="tu-pub"' + (t.publisert ? " checked" : "") + "></label></div>" +
-    '<p class="hint">' + (t.type === "utslag" ? "Trykk på navnet som vant kampen. Trykk igjen for å angre." : "Velg resultat for hver kamp.") + "</p>" + tourHtml(t, true) +
+    '<p class="hint">' + (t.type === "utslag" ? "Trykk på navnet som vant kampen. Trykk igjen for å angre." : "Velg resultat for hver kamp.") + "</p>" + tourHtml(t, true) + topp3Boks(t) +
     '<div class="actions" style="margin-top:16px"><button class="sm" id="tu-reset">Nullstill resultater</button><button class="sm danger" id="tu-del">Slett turneringen</button></div></div>';
 }
 
@@ -487,8 +520,14 @@ $("tu-view").addEventListener("click", async e => {
   const m = e.target.closest("[data-m]"), g = e.target.closest("[data-g]");
   if (m) { const s = +m.dataset.s; if (settVinner(t, m.dataset.m, s)) toast("Senere kamper er nullstilt, fordi spillerne er endret."); renderTur(); saveTur(); }
   if (g) { const v = g.dataset.v; if (t.res[g.dataset.g] === v) delete t.res[g.dataset.g]; else t.res[g.dataset.g] = v; renderTur(); saveTur(); }
-  if (e.target.id === "tu-reset" && await ask("Nullstille resultatene?", "Alle vinnere i " + t.navn + " fjernes.")) { t.res = {}; renderTur(); saveTur(true); }
+  if (e.target.id === "tu-topp") { t.topp3 = { id: uid(), tid: naaTid() }; renderTur(); toast("Topp 3 vises på storskjermen om noen sekunder."); saveTur(true, true); }
+  if (e.target.id === "tu-reset" && await ask("Nullstille resultatene?", "Alle vinnere i " + t.navn + " fjernes.")) { t.res = {}; delete t.topp3; delete t.bronse; renderTur(); saveTur(true); }
   if (e.target.id === "tu-del" && await ask("Slette " + t.navn + "?", "Turneringen og alle resultater slettes.")) { T.list = T.list.filter(x => x !== t); T.cur = T.list[0]?.id || null; renderTur(); saveTur(true); }
+});
+$("tu-view").addEventListener("change", e => {
+  const t = T.list.find(x => x.id === T.cur); if (!t) return;
+  if (e.target.id === "tu-hem") { t.hemmelig = e.target.checked; if (t.hemmelig) delete t.topp3; renderTur(); saveTur(true); }
+  if (e.target.id === "tu-bronse") { t.bronse = e.target.value; renderTur(); saveTur(true); }
 });
 $("tu-view").addEventListener("change", e => { if (e.target.id === "tu-pub") { const t = T.list.find(x => x.id === T.cur); t.publisert = e.target.checked; if (t.publisert) t.names = forkort(t.names); renderTur(); saveTur(true); } });
 
@@ -559,7 +598,7 @@ function prizeSources() {
 function syncTour() {
   let ch = false;
   for (const p of P.d.liste) if (p.kilde.startsWith("t:")) {
-    const [, id, n] = p.kilde.split(":"), v = plass((T.list || []).find(t => t.id === id), +n);
+    const [, id, n] = p.kilde.split(":"), t = (T.list || []).find(t => t.id === id), v = t?.hemmelig && !t.topp3 ? "" : plass(t, +n);
     if (v !== p.vinner) { p.vinner = v; ch = true; }
   }
   return ch;
@@ -679,7 +718,7 @@ $("w-again").addEventListener("click", () => {
 });
 
 /* =================== STORSKJERM =================== */
-const TV = { on: false, poll: null, fail: 0, slide: 0, slideT: 0, seen: null, busy: false, agenda: "", qr: "" };
+const TV = { on: false, poll: null, fail: 0, slide: 0, slideT: 0, seen: null, sett: null, busy: false, agenda: "", qr: "" };
 const hm = d => String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
 function timeline() {
   const e = S.ev || {}, days = parseAgenda(e.agenda);
@@ -702,7 +741,7 @@ function timeline() {
 const TVROW = 12; // premier per lysbilde
 function tvSlides() {
   const s = [], pr = S.prem?.liste || [];
-  for (const t of S.tur || []) s.push("<h2>" + esc(t.navn) + '</h2><p class="tv-sub">' + (t.type === "utslag" ? "Utslag" : "Gruppespill") + "</p>" + tourHtml(t, false));
+  for (const t of S.tur || []) { const v = apenTur(t); s.push("<h2>" + esc(t.navn) + '</h2><p class="tv-sub">' + v.sub + "</p>" + v.html); }
   for (let i = 0; i < pr.length; i += TVROW) {
     const l = pr.slice(i, i + TVROW);
     s.push('<h2>Premievinnere</h2><ul class="tv-prizes' + (l.length > 6 ? " many" : "") + '">' + l.map(p => "<li><span>" + esc(p.navn) + "</span><b>" + esc(p.vinner) + "</b></li>").join("") + "</ul>");
@@ -753,7 +792,7 @@ async function tvQr(url) {
 function renderTv() {
   if (!TV.on || !S.ev) return;
   const now = new Date(Date.now() + (S.skew || 0)), e = S.ev, ph = phase(), none = ph === "ingen" || S.sperret, pr = S.sperret ? {} : S.prem || {};
-  tvDraw(now);
+  tvDraw(now); tvTopp(now);
   const show = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; $(id).classList.toggle("hide", !t); };
   $("tv").classList.toggle("none", none);
   $("tv-name").textContent = S.sperret ? "Storskjermen" : e.navn || "AFK LAN";
@@ -861,6 +900,36 @@ async function tvDraw(now) {
   });
   setTimeout(() => { stop(); setTimeout(() => { ov.classList.add("hide"); TV.busy = false; renderTv(); }, 20000); }, wait + ms + 300);
 }
+/** Topp 3 i en turnering: 3. plass, 2. plass, en liten pause og så vinneren. */
+function tvTopp(now) {
+  if (TV.busy || S.sperret) return;
+  const t = (S.tur || []).filter(t => t.topp3).sort((a, b) => b.topp3.tid - a.topp3.tid)[0];
+  if (TV.sett === null) TV.sett = t && now - t.topp3.tid > 90000 ? t.topp3.id : "";
+  if (!t || t.topp3.id === TV.sett) return;
+  TV.sett = t.topp3.id;
+  const p = topp3(t); if (!p) return;
+  TV.busy = true;
+  const ov = $("tv-topp"), navn = [...ov.querySelectorAll(".tv-pnavn")];
+  $("tv-tnavn").textContent = t.navn; ov.className = "tv-topp maal";
+  for (const n of [1, 2, 3]) {
+    const d = ov.querySelector(".p" + n); d.classList.toggle("tom", !p[n - 1].length);
+    d.querySelector(".tv-pnavn").innerHTML = p[n - 1].map(x => "<span>" + esc(x) + "</span>").join("");
+  }
+  // Lange navn og delte plasser: gjør teksten mindre til alt får plass uten å dele ord
+  for (let f = 1; f > .25; f -= .05) {
+    ov.style.setProperty("--f", f.toFixed(2));
+    if (ov.scrollHeight <= ov.clientHeight && navn.every(x => x.scrollWidth <= x.clientWidth)) break;
+  }
+  ov.classList.remove("maal");
+  const steg = (k, tekst, ms) => setTimeout(() => { ov.classList.add(k); $("tv-tsier").textContent = tekst; }, ms);
+  $("tv-tsier").textContent = "Her kommer de beste";
+  if (p[2].length) steg("vis3", p[2].length > 1 ? "Delt 3. plass" : "3. plass", TOPPTID.tre);
+  if (p[1].length) steg("vis2", p[1].length > 1 ? "Delt 2. plass" : "2. plass", TOPPTID.to);
+  steg("spent", p[0].length > 1 ? "Og vinnerne er …" : "Og vinneren er …", TOPPTID.spenning);
+  steg("vis1", p[0].length > 1 ? "Vi har flere vinnere!" : "Gratulerer!", TOPPTID.en);
+  setTimeout(tvConfetti, TOPPTID.en);
+  setTimeout(() => { ov.classList.add("hide"); TV.busy = false; renderTv(); }, TOPPTID.slutt);
+}
 async function tvPoll() {
   if (TV.henter) return; TV.henter = true; // et tregt svar skal ikke komme etter et nyere
   try { const j = await window.AFK.hentAapent(); TV.fail = 0; window.AFK_apply?.(j); } catch { TV.fail++; }
@@ -871,7 +940,7 @@ function tvMode() {
   const on = location.hash === "#skjerm";
   if (on === TV.on) return; TV.on = on;
   clearInterval(TV.poll); clearInterval(TV.tick);
-  if (on) { TV.seen = TV.busy ? TV.seen : null; TV.fail = 0; TV.slide = 0; TV.slideT = Date.now(); TV.poll = setInterval(tvPoll, 8000); TV.tick = setInterval(renderTv, 1000); renderTv(); }
+  if (on) { if (!TV.busy) TV.seen = TV.sett = null; TV.fail = 0; TV.slide = 0; TV.slideT = Date.now(); TV.poll = setInterval(tvPoll, 8000); TV.tick = setInterval(renderTv, 1000); renderTv(); }
 }
 addEventListener("hashchange", tvMode);
 // Trykk hvor som helst går inn i fullskjerm. Bare knappen går ut igjen. Fullskjerm med F11 kan bare avsluttes med F11.
@@ -905,7 +974,7 @@ document.addEventListener("visibilitychange", holdVaken);
 function renderPublic() {
   const L = S.tur || [];
   $("tile-tur").classList.toggle("hide", !L.length && !(S.harTur && !S.inne)); $("pub-tur").classList.toggle("hide", !S.inne);
-  $("pub-tur").innerHTML = L.length ? L.map(t => '<div class="panel"><h3>' + esc(t.navn) + '</h3><p class="muted" style="margin-top:0">' + (t.type === "utslag" ? "Utslag" : "Gruppespill") + "</p>" + tourHtml(t, false) + "</div>").join("") : '<p class="empty">Ingen turneringer ennå.</p>';
+  $("pub-tur").innerHTML = L.length ? L.map(t => { const v = apenTur(t); return '<div class="panel"><h3>' + esc(t.navn) + '</h3><p class="muted" style="margin-top:0">' + v.sub + "</p>" + v.html + "</div>"; }).join("") : '<p class="empty">Ingen turneringer ennå.</p>';
 }
 
 // Last data når admin åpner fanene

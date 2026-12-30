@@ -318,6 +318,25 @@ body.tvmode main{padding:0}
 .tv-wheel.won .tv-winner{opacity:1;transform:translate(-50%,-50%)}
 .tv-winner small{display:block;color:var(--red);font-weight:800;letter-spacing:.15em;text-transform:uppercase;font-size:clamp(14px,1.4vw,26px)}
 .tv-winner strong{display:block;font-size:clamp(30px,4.6vw,90px);line-height:1.1;font-weight:900;overflow-wrap:anywhere}
+.tv-topp{--f:1;position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;overflow:hidden;padding:5vh 4vw 0;text-align:center;background:radial-gradient(circle at 50% 60%,oklch(30% .07 25),oklch(17% .025 20) 55%,oklch(12% .012 20))}
+.tv-topp h2{font:italic 400 clamp(26px,4.4vw,86px)/1.04 "Archivo Black",Impact,sans-serif;margin:0;overflow-wrap:anywhere}
+.tv-tsier{margin:1.6vh 0 0;font-size:clamp(18px,2.4vw,46px);font-weight:700;line-height:1.3}
+.tv-pall{flex:1 0 auto;width:min(100%,150vh);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.2vw;align-items:end;padding-top:3vh}
+.tv-plass{min-width:0;opacity:0;transform:translateY(12vh);transition:opacity .5s,transform .7s cubic-bezier(.2,1.4,.4,1)}
+.tv-plass.p1{opacity:1;transform:none}
+.vis3 .p3,.vis2 .p2{opacity:1;transform:none}
+.tv-topp .tom{visibility:hidden}
+.tv-pnavn{padding:0 .1em 1.6vh;font-size:calc(var(--f)*clamp(20px,3.2vw,64px));font-weight:900;line-height:1.12}
+.tv-pnavn span{display:block}
+.p1 .tv-pnavn{color:#ffd166;font-size:calc(var(--f)*clamp(24px,4vw,80px));opacity:0;transform:scale(.4)}
+.vis1 .p1 .tv-pnavn{opacity:1;transform:none;transition:opacity .3s,transform .5s cubic-bezier(.2,1.6,.4,1)}
+.tv-trinn{display:grid;place-items:center;border-radius:clamp(10px,1vw,20px) clamp(10px,1vw,20px) 0 0;color:oklch(20% .02 20);font:italic 400 clamp(40px,7vw,130px)/1 "Archivo Black",Impact,sans-serif}
+.p1 .tv-trinn{height:38vh;background:#ffd166}.p2 .tv-trinn{height:27vh;background:#cfd4da}.p3 .tv-trinn{height:18vh;background:#d9925a}
+@media(prefers-reduced-motion:no-preference){.spent:not(.vis1) .p1 .tv-trinn,.spent:not(.vis1) .tv-tsier{animation:tvspent .8s ease-in-out infinite alternate}}
+@keyframes tvspent{to{opacity:.45}}
+.maal *{transform:none!important;transition:none!important}
+.topp3-boks{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.topp3-boks h4{margin:0 0 4px}.topp3-boks>label:not(.switch-row){margin-top:14px}.topp3-boks>.muted{margin:0 0 12px}.topp3-boks .actions{margin-top:12px}
 .tv-confetti{position:fixed;inset:0;z-index:55;pointer-events:none}
 @keyframes pop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
 @media (max-aspect-ratio:1/1){
