@@ -478,11 +478,11 @@ function apenTur(t) {
 }
 function topp3Boks(t) {
   const klar = !!topp3(t), l = tapere(t), valg = (v, n) => '<option value="' + esc(v) + '"' + (v === (l.includes(t.bronse) ? t.bronse : "") ? " selected" : "") + ">" + esc(n) + "</option>";
-  return '<div class="topp3-boks"><h4>Topp 3 på storskjermen</h4><p class="muted">Viser 3. plass, så 2. plass, og til slutt vinneren etter en liten pause. Etterpå tas turneringen bort fra storskjermen, men deltakerne ser den fortsatt på siden.</p>' +
+  return '<div class="topp3-boks"><h4>Topp 3 på storskjermen</h4><p class="muted">Viser 3. plass, så 2. plass, og til slutt vinneren etter en liten pause. Etterpå slås «Vis for deltakerne og på storskjermen» av, så turneringen vises bare her.</p>' +
     '<label class="switch-row"><span><strong>Hold vinneren hemmelig</strong><small>Deltakerne og storskjermen ser ikke hvem som vant før topp 3 er vist.</small></span><input type="checkbox" class="switch" id="tu-hem"' + (t.hemmelig ? " checked" : "") + "></label>" +
     (klar && l.length === 2 ? '<label>3. plass<select id="tu-bronse">' + valg("", "Delt mellom " + l.join(" og ")) + l.map(n => valg(n, n)).join("") + "</select></label>" : "") +
-    '<div class="actions"><button type="button" class="sm red" id="tu-topp"' + (klar && t.publisert ? "" : " disabled") + ">" + (t.topp3 ? "Vis topp 3 på nytt" : "Vis topp 3 på storskjermen") + "</button></div>" +
-    (klar && t.publisert ? "" : '<p class="hint">' + (klar ? "Slå på «Vis for deltakerne» først." : "Knappen virker når alle resultatene er lagt inn" + (t.publisert ? "." : ", og «Vis for deltakerne» er på.")) + "</p>") + "</div>";
+    '<div class="actions"><button type="button" class="sm red" id="tu-topp"' + (klar && (t.publisert || t.topp3) ? "" : " disabled") + ">" + (t.topp3 ? "Vis topp 3 på nytt" : "Vis topp 3 på storskjermen") + "</button></div>" +
+    (klar && t.publisert ? "" : '<p class="hint">' + (klar && t.topp3 ? "Topp 3 er vist, så turneringen er tatt bort fra storskjermen og siden for deltakerne." : klar ? "Slå på «Vis for deltakerne og på storskjermen» først." : "Knappen virker når alle resultatene er lagt inn" + (t.publisert ? "." : ", og «Vis for deltakerne og på storskjermen» er på.")) + "</p>") + "</div>";
 }
 
 const deler = n => n.split(/\s+/).filter(Boolean);
@@ -543,12 +543,21 @@ async function hentTur() {
   const n = turLager.nr(), j = await api("dataGet", { kode: S.kode, key: "turneringer" });
   if (n === turLager.nr() || !T.list) { T.list = Array.isArray(j.verdi) ? j.verdi : []; turLager.hentet(j); } // endret mens den ble hentet: behold det som vises
 }
+/** Slår av haken på turneringer der topp 3 er vist ferdig. */
+let ferdigT = null;
+function ventFerdig() {
+  clearTimeout(ferdigT); if (!T.list || !S.kode) return;
+  const vist = T.list.filter(t => t.publisert && t.topp3), slaAv = vist.filter(t => !window.AFK.turSynlig(t));
+  if (slaAv.length) { for (const t of slaAv) t.publisert = false; renderTur(); saveTur(true, true); }
+  const igjen = vist.filter(t => t.publisert).map(t => t.topp3.tid + 60500 - naaTid());
+  if (igjen.length) ferdigT = setTimeout(ventFerdig, Math.max(500, Math.min(...igjen)));
+}
 async function loadTur() {
-  await hentTur();
+  await hentTur(); ventFerdig();
   if (!T.list.find(t => t.id === T.cur)) T.cur = T.list[0]?.id || null;
   renderTur();
 }
-const turLager = lagrer("turneringer", "t-turn", () => T.list, (for_, de) => { T.list = slaSammen(for_ || [], T.list, de || []); renderTur(); }, quiet => { if (!quiet) toast("Turneringen er lagret"); S.tur = T.list.filter(t => t.publisert); renderPublic(); });
+const turLager = lagrer("turneringer", "t-turn", () => T.list, (for_, de) => { T.list = slaSammen(for_ || [], T.list, de || []); renderTur(); }, quiet => { if (!quiet) toast("Turneringen er lagret"); S.tur = T.list.filter(window.AFK.turSynlig); renderPublic(); });
 const saveTur = turLager.save;
 function renderTur() {
   if (!T.list) return;
@@ -557,7 +566,7 @@ function renderTur() {
   $("tu-new").classList.toggle("hide", !!t);
   if (!t) { $("tu-view").innerHTML = ""; return; }
   $("tu-view").innerHTML = '<div class="panel"><div class="actions" style="justify-content:space-between"><div><h3 style="margin:0">' + esc(t.navn) + '</h3><p class="muted" style="margin:2px 0 0">' + (t.type === "utslag" ? "Utslag" : "Gruppespill") + " · " + t.names.length + " deltakere</p></div>" +
-    '<label class="switch-row" style="padding:8px 12px"><span><strong>Vis for deltakerne</strong></span><input type="checkbox" class="switch" id="tu-pub"' + (t.publisert ? " checked" : "") + "></label></div>" +
+    '<label class="switch-row" style="padding:8px 12px"><span><strong>Vis for deltakerne og på storskjermen</strong></span><input type="checkbox" class="switch" id="tu-pub"' + (t.publisert ? " checked" : "") + "></label></div>" +
     '<p class="hint">' + (t.type === "utslag" ? "Trykk på navnet som vant kampen. Trykk igjen for å angre." : "Velg resultat for hver kamp.") + "</p>" + tourHtml(t, true) + topp3Boks(t) +
     '<div class="actions" style="margin-top:16px"><button class="sm" id="tu-reset">Nullstill resultater</button><button class="sm danger" id="tu-del">Slett turneringen</button></div></div>';
 }
@@ -585,7 +594,7 @@ $("tu-view").addEventListener("click", async e => {
   const m = e.target.closest("[data-m]"), g = e.target.closest("[data-g]");
   if (m) { const s = +m.dataset.s; if (settVinner(t, m.dataset.m, s)) toast("Senere kamper er nullstilt, fordi spillerne er endret."); renderTur(); saveTur(); }
   if (g) { const v = g.dataset.v; if (t.res[g.dataset.g] === v) delete t.res[g.dataset.g]; else t.res[g.dataset.g] = v; renderTur(); saveTur(); }
-  if (e.target.id === "tu-topp") { t.topp3 = { id: uid(), tid: naaTid() }; renderTur(); toast("Topp 3 vises på storskjermen om noen sekunder."); saveTur(true, true); }
+  if (e.target.id === "tu-topp") { t.topp3 = { id: uid(), tid: naaTid() }; t.publisert = true; renderTur(); ventFerdig(); toast("Topp 3 vises på storskjermen om noen sekunder."); saveTur(true, true); }
   if (e.target.id === "tu-reset" && await ask("Nullstille resultatene?", "Alle vinnere i " + t.navn + " fjernes.")) { t.res = {}; delete t.topp3; delete t.bronse; renderTur(); saveTur(true); }
   if (e.target.id === "tu-del" && await ask("Slette " + t.navn + "?", "Turneringen og alle resultater slettes.")) { T.list = T.list.filter(x => x !== t); T.cur = T.list[0]?.id || null; renderTur(); saveTur(true); }
 });
@@ -594,7 +603,7 @@ $("tu-view").addEventListener("change", e => {
   if (e.target.id === "tu-hem") { t.hemmelig = e.target.checked; if (t.hemmelig) delete t.topp3; renderTur(); saveTur(true); }
   if (e.target.id === "tu-bronse") { t.bronse = e.target.value; renderTur(); saveTur(true); }
 });
-$("tu-view").addEventListener("change", e => { if (e.target.id === "tu-pub") { const t = T.list.find(x => x.id === T.cur); t.publisert = e.target.checked; if (t.publisert) t.names = forkort(t.names); renderTur(); saveTur(true); } });
+$("tu-view").addEventListener("change", e => { if (e.target.id === "tu-pub") { const t = T.list.find(x => x.id === T.cur); t.publisert = e.target.checked; if (t.publisert && t.topp3) { delete t.topp3; t.hemmelig = false; } if (t.publisert) t.names = forkort(t.names); renderTur(); saveTur(true); } });
 
 
 /* =================== LYKKEHJUL (tegnes bare på storskjermen) =================== */

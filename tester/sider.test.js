@@ -270,8 +270,16 @@ describe('afklan.no', { concurrency: 4 }, () => { for (const enhet of Object.key
     await tv.goto(base + '/?test=1&skjerm=' + await side.evaluate(() => AFK.S.adm.skjermKode) + '#skjerm');
     await tv.locator('#tv-slide:not(.hide)').waitFor({ timeout: 20000 });
     assert.equal(await tv.locator('#tv-fit h2').innerText(), 'IKKE VIST', 'Turneringen skal bort fra storskjermen når topp 3 er vist');
-    assert.match(await tv.locator('#pub-tur').textContent(), /Ferdig vist/, 'Deltakerne skal fortsatt se turneringen');
+    assert.doesNotMatch(await tv.locator('#pub-tur').textContent(), /Ferdig vist/, 'Turneringen skal bort for deltakerne også');
+    await side.locator('.admin-nav [data-t="turn"]').dispatchEvent('click');
+    await side.locator('#tu-topp').waitFor({ timeout: VENT });
+    assert.equal(await side.locator('#tu-pub').isChecked(), false, 'Haken skal slås av når topp 3 er vist');
+    assert.equal(await side.locator('#tu-topp').innerText(), 'Vis topp 3 på nytt');
     await tv.locator('#tv-slide.hide').waitFor({ state: 'attached', timeout: 20000 });
+    // Selv om haken er av, kan topp 3 vises på nytt
+    await side.locator('#tu-topp').click();
+    assert.equal(await side.locator('#tu-pub').isChecked(), true);
+    await tv.locator('#tv-topp.vis3').waitFor({ timeout: 20000 });
   }));
 
   test(`innloggingen til admin på ${enhet}`, () => medSide(enhet, {}, async side => {
