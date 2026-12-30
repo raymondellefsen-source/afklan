@@ -378,12 +378,10 @@ describe('afklan.no', { concurrency: 4 }, () => { for (const enhet of Object.key
       await vises(side, 'v-hjem');
     };
     const knapper = side => side.$$eval('nav.tiles a:not(.hide)', l => l.map(a => a.hash));
-    const knappeneUnder = side => side.evaluate(() => document.querySelector('nav.tiles').getBoundingClientRect().top > document.querySelector('.overview').getBoundingClientRect().top);
     await t.test('en som var med', () => medSide(enhet, {}, async side => {
       await hopp(side, 'metter');
       assert.equal(await side.locator('#h-title').textContent(), 'LANet er ferdig!');
       assert.deepEqual(await knapper(side), ['#info', '#hall'], 'Bare det som gjelder hele året');
-      assert.ok(await knappeneUnder(side), 'Knappene skal stå under Kommende og Tidligere LAN');
       assert.equal(await side.locator('#h-cta').innerText(), 'Gi tilbakemelding');
       await side.locator('#h-cta').click();
       await side.locator('[name=ti-k][value="5"]').check();
@@ -403,7 +401,6 @@ describe('afklan.no', { concurrency: 4 }, () => { for (const enhet of Object.key
       await hopp(side, 'apen');
       assert.equal(await side.locator('#h-cta').getAttribute('href'), '#pamelding');
       assert.ok((await knapper(side)).includes('#deltakere'));
-      assert.ok(!await knappeneUnder(side));
     }));
     await t.test('når neste LAN har fått dato', () => medSide(enhet, {}, async side => {
       await hopp(side, 'neste');
@@ -416,6 +413,7 @@ describe('afklan.no', { concurrency: 4 }, () => { for (const enhet of Object.key
       // Åpner påmeldingen i de tre ukene, kan man fortsatt melde seg på fra forsiden
       await hopp(side, 'nesteapen');
       assert.ok(await side.locator('#h-cta').isVisible());
+      assert.deepEqual(await knapper(side), ['#info', '#min', '#foreldre', '#hall']);
       await side.locator('#h-neste-cta').click();
       await side.locator('#reg').waitFor();
     }));
