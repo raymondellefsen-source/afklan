@@ -121,6 +121,28 @@ describe('afklan.no', { concurrency: 4 }, () => { for (const enhet of Object.key
     await vises(side, 'v-skjerm');
   }));
 
+  // Topp 3: admin holder vinneren hemmelig, og storskjermen i en annen fane viser 3., 2. og så 1. plass
+  test(`topp 3 på storskjermen på ${enhet}`, () => medSide(enhet, { 'afk-kode': 'demo' }, async side => {
+    const T = { id: 'x1', navn: 'Rocket League', type: 'utslag', names: ['Ola', 'Sara', 'Jonas', 'Emil'], res: { r0m0: 0, r0m1: 0, r1m0: 1 }, publisert: true };
+    await side.goto(base + '/?test=1#admin');
+    await side.waitForFunction(() => window.AFK?.S.adm, null, { timeout: VENT });
+    await side.evaluate(async T => { await AFK.api('dataSet', { kode: 'demo', key: 'turneringer', verdi: [T] }); }, T);
+    await side.locator('.admin-nav [data-t="turn"]').dispatchEvent('click');
+    await side.locator('#tu-hem').check({ force: true, timeout: VENT });
+    const tv = await side.context().newPage();
+    await tv.goto(base + '/?test=1&skjerm=' + await side.evaluate(() => AFK.S.adm.skjermKode) + '#skjerm');
+    const tekst = await tv.evaluate(async () => { const f = AFK_T; await new Promise(r => setTimeout(r, 1500)); f.renderPublic(); return document.getElementById('pub-tur').textContent; });
+    assert.match(tekst, /Vinneren vises snart/);
+    assert.match(tekst, /Vinner–$/, 'Vinneren skal være skjult før topp 3 er vist');
+    await side.locator('#tu-topp').click();
+    await tv.locator('#tv-topp.vis3').waitFor({ timeout: 20000 });
+    assert.equal(await tv.locator('#tv-topp .p3 .tv-pnavn').innerText(), 'Sara\nEmil');
+    assert.equal(await tv.locator('#tv-topp.vis1').count(), 0, 'Vinneren kom for tidlig');
+    await tv.locator('#tv-topp.vis1').waitFor({ timeout: 20000 });
+    assert.equal(await tv.locator('#tv-topp .p1 .tv-pnavn').innerText(), 'Jonas');
+    assert.equal(await tv.locator('#tv-topp .p2 .tv-pnavn').innerText(), 'Ola');
+  }));
+
   test(`innloggingen til admin på ${enhet}`, () => medSide(enhet, {}, async side => {
     await side.goto(base + '/admin');
     await vises(side, 'v-admin');
