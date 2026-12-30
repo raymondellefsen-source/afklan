@@ -143,6 +143,32 @@ describe('afklan.no', { concurrency: 4 }, () => { for (const enhet of Object.key
     assert.equal(await tv.locator('#tv-topp .p2 .tv-pnavn').innerText(), 'Ola');
   }));
 
+  // Hjulet før trekningen: vises uten vinner, følger valgene i admin, kan tas bort, og snurrer når admin trekker
+  test(`lykkehjulet før trekningen på ${enhet}`, () => medSide(enhet, { 'afk-kode': 'demo' }, async side => {
+    await side.goto(base + '/?test=1#admin');
+    await side.waitForFunction(() => window.AFK?.S.adm, null, { timeout: VENT });
+    await side.locator('.admin-nav [data-t="prem"]').dispatchEvent('click');
+    await side.locator('#w-kilde').selectOption('egen', { timeout: VENT });
+    await side.locator('#w-egen').fill('Ola\nSara\nJonas');
+    const tv = await side.context().newPage(), hjul = tv.locator('#tv-wheel'), antall = n => tv.locator('#tv-wcat', { hasText: n + ' navn' }).waitFor({ timeout: 20000 });
+    await tv.goto(base + '/?test=1&skjerm=' + await side.evaluate(() => AFK.S.adm.skjermKode) + '#skjerm');
+    await side.locator('#w-vis').click();
+    await hjul.waitFor({ timeout: 20000 }); await antall(3);
+    assert.equal(await tv.locator('#tv-won').innerText(), 'Trekningen starter snart');
+    assert.equal(await tv.locator('#tv-wheel.won').count(), 0, 'Ingen vinner før trekningen');
+    await side.locator('#w-egen').fill('Ola\nSara\nJonas\nEmil'); await side.locator('#w-egen').blur();
+    await antall(4);
+    await side.locator('#w-skjul').click();
+    await hjul.waitFor({ state: 'hidden', timeout: 20000 });
+    await side.locator('#w-vis').click();
+    await hjul.waitFor({ timeout: 20000 });
+    await side.locator('#w-spin').click();
+    await tv.locator('#tv-wheel.won').waitFor({ timeout: 30000 });
+    await side.locator('#w-win b').waitFor({ timeout: VENT });
+    assert.equal(await tv.locator('#tv-wwin').innerText(), await side.locator('#w-win b').innerText());
+    assert.equal(await side.locator('#w-skjul').isVisible(), false, 'Hjulet venter ikke lenger etter trekningen');
+  }));
+
   // Angre skal virke for alt som endrer bordoppsettet, også etter lagring, og ingenting er ulagret når alt er angret
   test(`angre i bordoppsettet på ${enhet}`, () => medSide(enhet, { 'afk-kode': 'demo' }, async side => {
     await side.goto(base + '/?test=1#admin');
