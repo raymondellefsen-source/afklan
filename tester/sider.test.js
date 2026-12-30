@@ -163,8 +163,10 @@ describe('afklan.no', { concurrency: 4 }, () => { for (const enhet of Object.key
     await side.locator('#w-vis').click();
     await hjul.waitFor({ timeout: 20000 });
     await side.locator('#w-spin').click();
+    assert.equal(await side.locator('#t-prem canvas').count(), 0, 'Hjulet vises bare på storskjermen');
     await tv.locator('#tv-wheel.won').waitFor({ timeout: 30000 });
-    await side.locator('#w-win b').waitFor({ timeout: VENT });
+    assert.equal(await side.locator('#w-win').isVisible(), false, 'Vinneren kom i admin før hjulet stoppet');
+    await side.locator('#w-win b').waitFor({ timeout: 20000 });
     assert.equal(await tv.locator('#tv-wwin').innerText(), await side.locator('#w-win b').innerText());
     assert.equal(await side.locator('#w-skjul').isVisible(), false, 'Hjulet venter ikke lenger etter trekningen');
   }));
