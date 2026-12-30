@@ -143,6 +143,77 @@ describe('afklan.no', { concurrency: 4 }, () => { for (const enhet of Object.key
     assert.equal(await tv.locator('#tv-topp .p2 .tv-pnavn').innerText(), 'Ola');
   }));
 
+  // Angre skal virke for alt som endrer bordoppsettet, også etter lagring, og ingenting er ulagret når alt er angret
+  test(`angre i bordoppsettet på ${enhet}`, () => medSide(enhet, { 'afk-kode': 'demo' }, async side => {
+    await side.goto(base + '/?test=1#admin');
+    await side.waitForFunction(() => window.AFK?.S.adm, null, { timeout: VENT });
+    await side.locator('.admin-nav [data-t="bord"]').dispatchEvent('click');
+    await side.locator('#b-svg .b-it').first().waitFor({ timeout: VENT });
+    const klikk = async v => { await side.locator(v).dispatchEvent('click'); };
+    const ok = async () => { await side.locator('#mo-yes').click(); };
+    const tegning = () => side.evaluate(() => document.querySelector('#b-rooms').textContent + [...document.querySelectorAll('#b-svg .b-it')].map(g => g.dataset.id + g.getAttribute('transform') + g.innerHTML).join());
+    const ulagret = () => side.locator('#b-unsaved').isVisible(), sperret = v => side.locator(v).isDisabled();
+    const forst = await tegning();
+    assert.ok(await sperret('#b-undo') && await sperret('#b-redo') && !await ulagret());
+
+    // Dra et bord, legg til, roter, skriv navn, endre mål, slett, rad med bord, nytt rom, slett rom og tilbakestill
+    await side.locator('#b-stage').evaluate(n => n.scrollIntoView({ block: 'center' }));
+    const boks = await side.locator('#b-svg .b-bord').first().boundingBox(), x = boks.x + boks.width / 2, y = boks.y + boks.height / 2;
+    await side.mouse.move(x, y); await side.mouse.down(); await side.mouse.move(x + 20, y + 30, { steps: 4 }); await side.mouse.up();
+    const steg = [forst, await tegning()];
+    const gjor = async f => { await f(); steg.push(await tegning()); };
+    await gjor(() => klikk('[data-add="bord"]'));
+    await gjor(() => klikk('#b-rot'));
+    await gjor(() => side.locator('#b-label').pressSequentially('Ola'));
+    await gjor(async () => { await side.locator('#b-w').fill('3'); await side.locator('#b-w').blur(); });
+    await gjor(() => klikk('#b-w + button'));
+    await gjor(async () => {
+      const h = await side.locator('.b-hank').boundingBox(), hx = h.x + h.width / 2, hy = h.y + h.height / 2;
+      await side.mouse.move(hx, hy); await side.mouse.down(); await side.mouse.move(hx + 15, hy + 15, { steps: 4 }); await side.mouse.up();
+    });
+    await gjor(() => klikk('#b-dup'));
+    await gjor(() => klikk('#b-del'));
+    await gjor(() => klikk('#b-row'));
+    await gjor(async () => { await klikk('#b-reset'); await ok(); });
+    await gjor(() => klikk('[data-room="ny"]'));
+    await gjor(async () => { await klikk('#b-rdel'); await ok(); });
+    await gjor(() => klikk('[data-add="stol"]'));
+    for (let i = 1; i < steg.length; i++) assert.notEqual(steg[i], steg[i - 1], 'Steg ' + i + ' endret ingenting');
+
+    await klikk('#b-save');
+    await side.waitForFunction(() => !document.querySelector('#b-save').disabled, null, { timeout: VENT });
+    assert.equal(await ulagret(), false, 'Skal være lagret');
+    for (let i = steg.length - 2; i >= 0; i--) { await klikk('#b-undo'); assert.equal(await tegning(), steg[i], 'Angre til steg ' + i); }
+    assert.ok(await sperret('#b-undo') && await ulagret());
+    for (let i = 1; i < steg.length; i++) { await klikk('#b-redo'); assert.equal(await tegning(), steg[i], 'Gjør om til steg ' + i); }
+    assert.ok(await sperret('#b-redo'));
+    assert.equal(await ulagret(), false, 'Likt det som er lagret');
+
+    // Rommet fyller bredden, og objektene har samme størrelse i forhold til bordene i alle rommene
+    const forhold = [];
+    for (const i of [0, 1, 2]) {
+      await klikk(`[data-room="${i}"]`);
+      for (const k of ['bord', 'sopp', 'pant', 'strom']) await klikk(`[data-add="${k}"]`);
+      forhold.push(await side.evaluate(() => {
+        const px = k => [...document.querySelectorAll('#b-svg .b-' + k + '>rect')].at(-1).getBoundingClientRect().width;
+        return [document.getElementById('b-svg').clientWidth / document.getElementById('b-stage').clientWidth > 0.95, ...['sopp', 'pant', 'strom'].map(k => (px(k) / px('bord')).toFixed(2))].join();
+      }));
+      for (let n = 0; n < 4; n++) await klikk('#b-undo');
+    }
+    assert.deepEqual(new Set(forhold), new Set(['true,0.56,0.44,0.33']));
+    await klikk('[data-room="0"]');
+
+    // Forkast alt går tilbake til det lagrede, og kan selv angres
+    await klikk('[data-room="0"]'); await klikk('[data-add="sofa"]');
+    await klikk('#b-svg'); const med = await tegning();
+    await klikk('#b-forkast'); await ok();
+    assert.equal(await ulagret(), false);
+    await klikk('#b-undo');
+    assert.equal(await tegning(), med);
+    await side.locator('body').press('Control+z');
+    assert.equal(await ulagret(), false, 'Ctrl+Z virker');
+  }));
+
   test(`innloggingen til admin på ${enhet}`, () => medSide(enhet, {}, async side => {
     await side.goto(base + '/admin');
     await vises(side, 'v-admin');

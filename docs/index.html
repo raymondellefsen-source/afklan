@@ -789,35 +789,36 @@
     </div>
 
     <div id="t-bord" class="hide">
-      <div class="page-head"><h3>Bordoppsett</h3><p>Tegn opp rommene med bord, stoler og annet. Dra for å flytte, trykk for å velge. Skriv navn på en plass for å lage plasseringsliste.</p></div>
+      <div class="page-head"><h3>Bordoppsett</h3><p>Tegn opp rommene med bord, stoler og annet. Dra for å flytte. Trykk for å velge, og dra i den hvite prikken for å endre størrelse. Skriv navn på en plass for å lage plasseringsliste.</p></div>
       <div class="actions" style="margin-bottom:10px" id="b-rooms"></div>
-      <div class="panel" style="padding:12px">
-        <div class="actions" style="margin-bottom:10px" id="b-palette"></div>
-        <div class="actions" style="margin-bottom:10px">
-          <label class="inline">Antall<input id="b-n" type="number" min="1" max="60" value="10" style="width:80px;min-height:38px;padding:6px 10px"></label>
-          <button class="sm" id="b-row">Legg til rad med bord</button>
-          <button class="sm" id="b-undo" title="Angre">Angre</button>
-          <button class="sm" id="b-zoomout" aria-label="Zoom ut">–</button><button class="sm" id="b-zoomin" aria-label="Zoom inn">+</button>
+      <div class="panel" id="b-tegning" style="padding:12px">
+        <details class="fold" id="b-legg"><summary>Legg til bord og annet</summary>
+          <div class="actions" id="b-palette"></div>
+          <div class="actions"><label class="inline">Antall<input id="b-n" type="number" min="1" max="60" value="10"></label><button class="sm" id="b-row">+ Rad med bord</button></div>
+        </details>
+        <div class="b-verktoy">
+          <button class="sm" id="b-undo" title="Angre (Ctrl+Z)" disabled><svg class="strek" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Angre</button>
+          <button class="sm" id="b-redo" title="Gjør om (Ctrl+Y)" disabled><svg class="strek" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>Gjør om</button>
+          <span class="b-zoom"><button class="sm" id="b-zoomout" aria-label="Zoom ut">–</button><button class="sm" id="b-zoomin" aria-label="Zoom inn">+</button></span>
         </div>
         <div class="b-stage" id="b-stage"><svg id="b-svg" role="img" aria-label="Bordoppsett"></svg></div>
-        <p class="hint" id="b-sum" style="margin:8px 0 0"></p><p class="hint" style="margin:2px 0 0">Bruk to fingre for å zoome, og én finger på tomt gulv for å flytte utsnittet. Grå felt som scenen ligger fast.</p>
         <div id="b-sel" class="b-sel hide">
-          <div class="f2">
+          <div class="actions"><button class="sm" id="b-rot">Roter 90°</button><button class="sm" id="b-dup">Dupliser</button><button class="sm danger" id="b-del">Slett</button></div>
+          <div class="b-felt">
             <label>Navn / tekst<input id="b-label" maxlength="40" list="b-names"></label>
-            <label>Bredde (m)<input id="b-w" type="number" step="0.1" min="0.2" max="20"></label>
-            <label>Dybde (m)<input id="b-h" type="number" step="0.1" min="0.2" max="20"></label>
+            <div><label for="b-w">Bredde (m)</label><div class="b-mal"><button type="button" data-d="-0.1" aria-label="Mindre bredde">–</button><input id="b-w" type="number" step="0.1" min="0.2" max="20"><button type="button" data-d="0.1" aria-label="Større bredde">+</button></div></div>
+            <div><label for="b-h">Dybde (m)</label><div class="b-mal"><button type="button" data-d="-0.1" aria-label="Mindre dybde">–</button><input id="b-h" type="number" step="0.1" min="0.2" max="20"><button type="button" data-d="0.1" aria-label="Større dybde">+</button></div></div>
           </div>
           <datalist id="b-names"></datalist>
-          <div class="actions" style="margin-top:10px"><button class="sm" id="b-rot">Roter 90°</button><button class="sm" id="b-dup">Dupliser</button><button class="sm danger" id="b-del">Slett</button></div>
         </div>
+        <p class="hint" id="b-sum" style="margin:8px 0 0"></p><p class="hint" style="margin:2px 0 0">Bruk to fingre for å zoome, og én finger på tomt gulv for å flytte utsnittet. Grå felt som scenen ligger fast.</p>
       </div>
-      <div class="panel">
-        <h3>Rommet</h3>
-        <div class="f2"><label>Navn<input id="b-rname" maxlength="40"></label><label>Bredde (m)<input id="b-rw" type="number" min="2" max="80" step="0.5"></label><label>Lengde (m)<input id="b-rh" type="number" min="2" max="80" step="0.5"></label></div>
+      <details class="panel del-boks" id="b-rommet"><summary><h3>Navn og størrelse på rommet</h3></summary>
+        <div class="b-felt"><label>Navn<input id="b-rname" maxlength="40"></label><label>Bredde (m)<input id="b-rw" type="number" min="2" max="80" step="0.5"></label><label>Lengde (m)<input id="b-rh" type="number" min="2" max="80" step="0.5"></label></div>
         <div class="actions" style="margin-top:12px"><button class="sm" id="b-reset">Tilbakestill til standardoppsett</button><button class="sm danger" id="b-rdel">Slett rommet</button></div>
-      </div>
-      <p class="unsaved hide" id="b-unsaved">Ikke lagret ennå.</p>
-      <div class="actions" style="margin-top:12px"><button class="red" id="b-save">Lagre bordoppsett</button><button id="b-print">Skriv ut</button><button id="b-list">Kopier plasseringsliste</button><span class="muted small" id="bo-msg"></span></div>
+      </details>
+      <div class="actions" style="margin-top:12px"><button class="sm" id="b-print">Skriv ut</button><button class="sm" id="b-list">Kopier plasseringsliste</button></div>
+      <div class="unsaved hide" id="b-unsaved" role="status"><span id="bo-msg">Ikke lagret ennå</span><div class="actions"><button class="sm" id="b-forkast">Forkast alt</button><button class="sm red" id="b-save">Lagre</button></div></div>
     </div>
 
     <div id="t-turn" class="hide">

@@ -92,12 +92,18 @@ const TYPES = {
   bord:  { navn: "Bord", w: 1.8, h: 0.9 },
   stol:  { navn: "Stol", w: 0.6, h: 0.6 },
   sopp:  { navn: "Søppelkasse", w: 1, h: 1 },
-  pant:  { navn: "Pant", w: 0.7, h: 0.5 },
+  pant:  { navn: "Pant", w: 0.8, h: 0.8 },
   tv:    { navn: "TV", w: 2, h: 0.35 },
   sofa:  { navn: "Sofa", w: 1.9, h: 0.6 },
-  strom: { navn: "Strøm", w: 0.4, h: 0.4 },
+  strom: { navn: "Strøm", w: 0.6, h: 0.6 },
   tekst: { navn: "Tekst", w: 3, h: 0.8 },
   boks:  { navn: "Egen boks", w: 1.4, h: 1.4 }
+};
+// Ikoner i en rute på 24 × 24: søppelbøtte, panteflaske og lyn
+const IKON = {
+  sopp: '<path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M5.5 6l1 14a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1l1-14M10 11v5.5M14 11v5.5"/>',
+  pant: '<path d="M10 2h4v4.5c0 1.8 3 2.7 3 5.5V20a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-8c0-2.8 3-3.7 3-5.5zM7 13h10M7 18h10"/>',
+  strom: '<path d="M13 2 4 14h7l-1 8 10-13h-7z"/>'
 };
 // Standardoppsett for opprigg (fra den gamle planleggingssiden). 52 enheter = 1,8 m.
 const K = 1.8 / 52, m = v => Math.round(v * K * 100) / 100;
@@ -131,7 +137,7 @@ const stdFixed = k => STD[k].fixed.map(([label, x, y, w, h]) => ({ label, x: m(x
 const stdItems = k => STD[k].items().map(([t, x, y, w = 52, h = 26, label = ""], i) => ({ id: k + "-" + i, t, x: m(x), y: m(y), w: m(w), h: m(h), r: 0, label }));
 const stdRoom = k => ({ id: "std-" + k, std: k, navn: STD[k].navn, w: m(STD[k].w), h: m(STD[k].h), fixed: stdFixed(k), items: stdItems(k) });
 const DEFAULT = () => ({ rooms: Object.keys(STD).map(stdRoom) });
-const B = { data: null, room: 0, sel: null, undo: [], dirty: false, zoom: 1, loaded: false };
+const B = { data: null, room: 0, sel: null, undo: [], redo: [], dirty: false, lagrer: false, zoom: 1, loaded: false };
 const room = () => B.data.rooms[B.room];
 const bordLager = { rev: "", for_: null };
 // Tall og ID-er settes rett inn i tegningen, så det som kommer fra arket, må være akkurat det
@@ -142,8 +148,28 @@ function rensBord(d) {
     items: (r.items || []).map(i => ({ ...flate(i), id: id(i.id), t: Object.hasOwn(TYPES, i.t) ? i.t : "boks", r: tall(i.r, 0) })) })) };
 }
 
-function snapshot() { B.undo.push(clone(B.data)); if (B.undo.length > 50) B.undo.shift(); }
-function dirty() { B.dirty = true; $("b-unsaved").classList.remove("hide"); }
+/* Angre og gjør om. Hvert steg husker alle rommene og hvilket rom som var åpent.
+   slag: like endringer rett etter hverandre (skriving, piltaster) blir ett steg. */
+let sisteSlag = "", sistTid = 0;
+const bordSteg = () => ({ data: clone(B.data), rom: room().id });
+function snapshot(slag = "") {
+  const samme = slag && slag === sisteSlag && Date.now() - sistTid < 800;
+  sisteSlag = slag; sistTid = Date.now();
+  if (samme) return;
+  B.undo.push(bordSteg()); if (B.undo.length > 100) B.undo.shift();
+  B.redo = [];
+}
+function hopp(fra, til) {
+  if (document.activeElement?.closest?.("#b-sel,#b-rommet")) document.activeElement.blur(); // et åpent felt kan ha en endring som ikke er tatt med ennå
+  if (!B[fra].length) return;
+  const s = B[fra].pop(); B[til].push(bordSteg());
+  B.data = s.data; B.room = Math.max(0, s.data.rooms.findIndex(r => r.id === s.rom)); sisteSlag = ""; drag = null;
+  if (!selItem()) B.sel = null;
+  dirty(); renderBord();
+}
+const glemSteg = () => { B.undo = []; B.redo = []; sisteSlag = ""; };
+/** Viser om noe er ulagret. Angrer du deg tilbake til det som er lagret, er det ingenting å lagre. */
+function dirty() { B.dirty = B.lagrer || !lik(B.data, bordLager.for_); $("b-unsaved").classList.toggle("hide", !B.dirty); if (!B.lagrer) $("bo-msg").textContent = "Ikke lagret ennå"; }
 
 async function loadBord() {
   const nr = B.hent = (B.hent || 0) + 1, j = await api("dataGet", { kode: S.kode, key: "bordoppsett" });
@@ -152,8 +178,8 @@ async function loadBord() {
   if (B.loaded && lik(ny, B.data)) { bordLager.for_ = clone(ny); return renderBord(); } // ingen andre har endret noe: behold «Angre»
   const id = B.data && room()?.id;
   B.data = ny; bordLager.for_ = clone(ny);
-  B.loaded = true; B.room = Math.max(0, ny.rooms.findIndex(r => r.id === id)); B.sel = null; B.undo = []; B.dirty = false; $("b-unsaved").classList.add("hide");
-  $("b-palette").innerHTML = Object.entries(TYPES).map(([k, t]) => '<button class="sm" data-add="' + k + '">+ ' + t.navn + "</button>").join("");
+  B.loaded = true; B.room = Math.max(0, ny.rooms.findIndex(r => r.id === id)); B.sel = null; glemSteg(); dirty();
+  $("b-palette").innerHTML = Object.entries(TYPES).map(([k, t]) => '<button class="sm" data-add="' + k + '">' + (IKON[k] ? '<svg class="strek" viewBox="0 0 24 24" aria-hidden="true">' + IKON[k] + "</svg>" : "+ ") + t.navn + "</button>").join("");
   renderBord();
 }
 
@@ -161,6 +187,8 @@ function renderBord() {
   if (!B.data) return;
   const R = room();
   $("b-rooms").innerHTML = B.data.rooms.map((r, i) => '<button class="sm' + (i === B.room ? " on" : "") + '" data-room="' + i + '">' + esc(r.navn) + "</button>").join("") + '<button class="sm" data-room="ny">+ Nytt rom</button>';
+  $("b-undo").disabled = !B.undo.length; $("b-redo").disabled = !B.redo.length;
+  $("b-reset").classList.toggle("hide", !R.std); $("b-rdel").classList.toggle("hide", B.data.rooms.length < 2);
   $("b-rname").value = R.navn; $("b-rw").value = R.w; $("b-rh").value = R.h;
   const svg = $("b-svg");
   svg.setAttribute("viewBox", "0 0 " + R.w + " " + R.h); sizeSvg();
@@ -171,26 +199,48 @@ function renderBord() {
   const nr = {};
   for (const it of R.items) {
     const t = TYPES[it.t] || TYPES.boks; nr[it.t] = (nr[it.t] || 0) + 1;
-    const rot = it.r % 180 !== 0, w = rot ? it.h : it.w, h = rot ? it.w : it.h;
-    const txt = it.label || (it.t === "bord" ? t.navn + " " + nr[it.t] : ["boks", "sopp", "stol", "strom", "pant"].includes(it.t) ? "" : t.navn);
+    const [w, h] = mal(it), ikon = IKON[it.t], s = Math.min(w, h) * 0.72;
+    const txt = it.label || (it.t === "bord" ? t.navn + " " + nr[it.t] : ["boks", "stol"].includes(it.t) ? "" : t.navn);
     const fs = Math.min(0.32, Math.max(0.14, Math.min(w, h) * 0.38));
     g += '<g class="b-it b-' + it.t + (B.sel === it.id ? " sel" : "") + '" data-id="' + it.id + '" transform="translate(' + it.x + " " + it.y + ')">' +
       '<rect width="' + w + '" height="' + h + '" rx="0.06"/>' +
-      (txt ? '<text x="' + w / 2 + '" y="' + h / 2 + '" font-size="' + fs + '"' + (h > w * 1.6 ? ' transform="rotate(-90 ' + w / 2 + " " + h / 2 + ')"' : "") + ">" + esc(txt) + "</text>" : "") + "</g>";
+      (ikon ? '<g class="b-ikon" transform="translate(' + (w - s) / 2 + " " + (h - s) / 2 + ") scale(" + s / 24 + ')">' + ikon + "</g>" + (it.label ? '<text x="' + w / 2 + '" y="' + (h + 0.22) + '" font-size=".3">' + esc(it.label) + "</text>" : "") :
+      txt ? '<text x="' + w / 2 + '" y="' + h / 2 + '" font-size="' + fs + '"' + (h > w * 1.6 ? ' transform="rotate(-90 ' + w / 2 + " " + h / 2 + ')"' : "") + ">" + esc(txt) + "</text>" : "") + "</g>";
   }
-  svg.innerHTML = g;
+  svg.innerHTML = g + (selItem() ? '<g class="b-hank"><circle r="16"/><circle r="10"/><path d="M-4-1v-3h3M4 1v3H1M-4-4l8 8"/></g>' : ""); visHank();
   const c = {}; R.items.forEach(i => c[i.t] = (c[i.t] || 0) + 1);
   $("b-sum").textContent = R.w + " × " + R.h + " m · " + (Object.keys(TYPES).filter(k => c[k]).map(k => c[k] + " " + TYPES[k].navn.toLowerCase()).join(" · ") || "Tomt rom");
   const s = R.items.find(i => i.id === B.sel);
   $("b-sel").classList.toggle("hide", !s);
-  if (s && document.activeElement?.closest?.("#b-sel") == null) { $("b-label").value = s.label || ""; $("b-w").value = s.w; $("b-h").value = s.h; }
+  if (s && document.activeElement?.closest?.("#b-sel") == null) { $("b-label").value = s.label || ""; [$("b-w").value, $("b-h").value] = mal(s); }
   $("b-names").innerHTML = (S.adm?.deltakere || []).map(p => '<option value="' + esc(p.navn) + '">').join("");
 }
 
-function sizeSvg() {
-  const R = room(), svg = $("b-svg"), px = ($("b-stage").clientWidth - 6) / R.w * B.zoom;
-  svg.style.width = R.w * px + "px"; svg.style.height = R.h * px + "px";
+/** Bredde og dybde slik objektet ligger på tegningen, også når det er rotert */
+const mal = it => it.r % 180 ? [it.h, it.w] : [it.w, it.h];
+function settMal(it, w, h) {
+  const grense = v => Math.max(0.2, Math.min(20, r1(v)));
+  w = grense(w); h = grense(h); [it.w, it.h] = it.r % 180 ? [h, w] : [w, h];
 }
+const pxPerM = () => ($("b-stage").clientWidth - 6) / room().w * B.zoom; // rommet fyller bredden
+function sizeSvg() {
+  const R = room(), svg = $("b-svg"), px = pxPerM();
+  svg.style.width = R.w * px + "px"; svg.style.height = R.h * px + "px"; visHank();
+}
+/** Håndtaket for størrelse står like utenfor hjørnet, og er like stort uansett zoom */
+function visHank() {
+  const g = $("b-svg").querySelector(".b-hank"), it = selItem(); if (!g || !it) return;
+  const R = room(), px = pxPerM(), [w, h] = mal(it);
+  g.setAttribute("transform", "translate(" + Math.min(R.w - 11 / px, it.x + w + 14 / px) + " " + Math.min(R.h - 11 / px, it.y + h + 14 / px) + ") scale(" + 1 / px + ")");
+}
+/** Zoomer slik at punktet under (cx, cy) på skjermen blir liggende der */
+const iTegning = (cx, cy) => { const r = $("b-svg").getBoundingClientRect(); return [(cx - r.left) / r.width, (cy - r.top) / r.height]; };
+function zoomTil(z, cx, cy, [fx, fy] = iTegning(cx, cy)) {
+  B.zoom = Math.max(1, Math.min(8, z)); sizeSvg();
+  const r = $("b-svg").getBoundingClientRect();
+  stage.scrollLeft += r.left + fx * r.width - cx; stage.scrollTop += r.top + fy * r.height - cy;
+}
+const zoomMidt = f => { const r = stage.getBoundingClientRect(); zoomTil(B.zoom * f, r.left + r.width / 2, r.top + r.height / 2); };
 function addItem(t, x, y) {
   const T = TYPES[t], R = room();
   snapshot();
@@ -198,7 +248,7 @@ function addItem(t, x, y) {
   R.items.push(it); B.sel = it.id; dirty(); renderBord();
 }
 
-$("b-palette").addEventListener("click", e => { const t = e.target.dataset.add; if (t) addItem(t); });
+$("b-palette").addEventListener("click", e => { const t = e.target.closest("[data-add]")?.dataset.add; if (t) addItem(t); });
 $("b-rooms").addEventListener("click", e => {
   const r = e.target.dataset.room; if (r == null) return;
   if (r === "ny") { snapshot(); B.data.rooms.push({ id: uid(), navn: "Nytt rom", w: 10, h: 8, items: [] }); B.room = B.data.rooms.length - 1; dirty(); }
@@ -217,43 +267,50 @@ $("b-row").addEventListener("click", () => {
   }
   B.sel = null; dirty(); renderBord(); toast(n + " bord lagt til");
 });
-$("b-undo").addEventListener("click", () => { const u = B.undo.pop(); if (u) { B.data = u; B.room = Math.min(B.room, u.rooms.length - 1); B.sel = null; dirty(); renderBord(); } });
-$("b-zoomin").addEventListener("click", () => { B.zoom = Math.min(5, B.zoom * 1.25); sizeSvg(); });
-$("b-zoomout").addEventListener("click", () => { B.zoom = Math.max(1, B.zoom / 1.25); sizeSvg(); });
+$("b-undo").addEventListener("click", () => hopp("undo", "redo"));
+$("b-redo").addEventListener("click", () => hopp("redo", "undo"));
+$("b-forkast").addEventListener("click", async () => {
+  if (!await ask("Forkaste alt som ikke er lagret?", "Bordoppsettet blir slik det var sist det ble lagret. Du kan hente endringene tilbake med «Angre».")) return;
+  snapshot(); const id = room().id; B.data = clone(bordLager.for_); B.room = Math.max(0, B.data.rooms.findIndex(r => r.id === id)); B.sel = null; dirty(); renderBord();
+});
+$("b-zoomin").addEventListener("click", () => zoomMidt(1.25));
+$("b-zoomout").addEventListener("click", () => zoomMidt(1 / 1.25));
 $("b-reset").addEventListener("click", async () => {
   const R = room();
-  if (!R.std) { toast("Bare Salen, Foajéen og Gymsalen har standardoppsett."); return; }
   if (!await ask("Tilbakestille " + R.navn + "?", "Rommet får standardoppsettet for opprigg. Det du har flyttet eller lagt til forsvinner.")) return;
   snapshot(); B.data.rooms[B.room] = { ...stdRoom(R.std), id: R.id, navn: R.navn }; B.sel = null; dirty(); renderBord();
 });
 const selItem = () => room().items.find(i => i.id === B.sel);
-$("b-rot").addEventListener("click", () => { const s = selItem(); if (!s) return; snapshot(); s.r = (s.r + 90) % 360; dirty(); renderBord(); });
+$("b-rot").addEventListener("click", () => { const s = selItem(); if (!s) return; 
+  const R = room(), [w, h] = mal(s), r2 = v => Math.round(v * 100) / 100; snapshot(); s.r = (s.r + 90) % 360; // om midten, og fortsatt inne i rommet
+  s.x = r2(Math.max(0, Math.min(R.w - h, s.x + (w - h) / 2))); s.y = r2(Math.max(0, Math.min(R.h - w, s.y + (h - w) / 2))); dirty(); renderBord();
+});
 $("b-dup").addEventListener("click", () => { const s = selItem(); if (!s) return; snapshot(); const n = { ...clone(s), id: uid(), x: r1(s.x + 0.3), y: r1(s.y + 0.3), label: "" }; room().items.push(n); B.sel = n.id; dirty(); renderBord(); });
 $("b-del").addEventListener("click", () => { snapshot(); room().items = room().items.filter(i => i.id !== B.sel); B.sel = null; dirty(); renderBord(); });
-let labT;
-$("b-label").addEventListener("input", e => { const s = selItem(); if (!s) return; if (!labT) snapshot(); clearTimeout(labT); labT = setTimeout(() => labT = null, 800); s.label = e.target.value.slice(0, 40); dirty(); renderBord(); });
-for (const k of ["w", "h"]) $("b-" + k).addEventListener("change", e => { const s = selItem(); const v = +e.target.value; if (!s || !(v > 0)) return; snapshot(); s[k] = r1(v); dirty(); renderBord(); });
+$("b-label").addEventListener("input", e => { const s = selItem(); if (!s) return; snapshot("navn" + s.id); s.label = e.target.value.slice(0, 40); dirty(); renderBord(); });
+["w", "h"].forEach((k, i) => {
+  const sett = (v, slag) => { const s = selItem(); if (!s || !(v > 0)) return; const ny = mal(s); ny[i] = v; snapshot(slag && slag + s.id); settMal(s, ...ny); dirty(); renderBord(); $("b-" + k).value = mal(s)[i]; };
+  $("b-" + k).addEventListener("change", e => sett(+e.target.value));
+  for (const b of $("b-" + k).parentElement.querySelectorAll("button")) b.addEventListener("click", () => { const s = selItem(); if (s) sett(mal(s)[i] + +b.dataset.d, "mal" + k); });
+});
 $("b-rname").addEventListener("change", e => { snapshot(); room().navn = e.target.value.trim().slice(0, 40) || "Rom"; dirty(); renderBord(); });
 for (const k of ["w", "h"]) $("b-r" + k).addEventListener("change", e => { const v = +e.target.value; if (!(v >= 2)) return; snapshot(); room()[k] = Math.min(80, v); dirty(); renderBord(); });
 $("b-rdel").addEventListener("click", async () => {
-  if (B.data.rooms.length < 2) { toast("Du må ha minst ett rom."); return; }
   if (!await ask("Slette " + room().navn + "?", "Alt som er tegnet i rommet forsvinner.")) return;
   snapshot(); B.data.rooms.splice(B.room, 1); B.room = 0; B.sel = null; dirty(); renderBord();
 });
-$("b-save").addEventListener("click", async e => {
-  e.target.disabled = true; $("bo-msg").textContent = "Lagrer …";
-  let flettet = false, sendt = "";
+$("b-save").addEventListener("click", async () => {
+  const knapper = [$("b-save"), $("b-forkast")]; knapper.forEach(k => k.disabled = true); B.lagrer = true; $("bo-msg").textContent = "Lagrer …";
+  let flettet = false, feil = "";
   try {
-    await sendData("bordoppsett", bordLager, () => { sendt = JSON.stringify(B.data); return B.data; }, (for_, de) => {
+    await sendData("bordoppsett", bordLager, () => B.data, (for_, de) => {
       const id = room().id; B.data = slaSammen(for_, B.data, rensBord(de?.rooms?.length ? de : DEFAULT())); if (!B.data.rooms.length) B.data = DEFAULT();
-      B.room = Math.max(0, B.data.rooms.findIndex(r => r.id === id)); B.undo = []; flettet = true; renderBord();
+      B.room = Math.max(0, B.data.rooms.findIndex(r => r.id === id)); glemSteg(); flettet = true; renderBord();
     });
-    // Er noe flyttet mens det ble lagret, er det fortsatt ulagret
-    if (JSON.stringify(B.data) === sendt) { B.dirty = false; $("b-unsaved").classList.add("hide"); }
-    $("bo-msg").textContent = ""; toast(flettet ? "Lagret sammen med det en annen admin har endret" : "Bordoppsettet er lagret");
+    toast(flettet ? "Lagret sammen med det en annen admin har endret" : "Bordoppsettet er lagret");
   }
-  catch (err) { $("bo-msg").textContent = err.message; }
-  finally { e.target.disabled = false; }
+  catch (err) { feil = err.message; }
+  finally { B.lagrer = false; knapper.forEach(k => k.disabled = false); dirty(); if (feil && B.dirty) $("bo-msg").textContent = "Ikke lagret ennå: " + feil; } // er noe flyttet mens det ble lagret, er det fortsatt ulagret
 });
 $("b-print").addEventListener("click", () => { B.sel = null; renderBord(); document.body.classList.add("printing-bord"); window.print(); setTimeout(() => document.body.classList.remove("printing-bord"), 500); });
 $("b-list").addEventListener("click", () => {
@@ -267,15 +324,18 @@ let drag = null, pan = null, pinch = null;
 const ptrs = new Map(), stage = $("b-stage");
 const pt = e => { const svg = $("b-svg"), p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
 function startPinch() {
-  const [a, b] = [...ptrs.values()], rc = stage.getBoundingClientRect();
-  const mx = (a.x + b.x) / 2 - rc.left, my = (a.y + b.y) / 2 - rc.top, svg = $("b-svg");
-  pinch = { d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, z0: B.zoom, fx: (stage.scrollLeft + mx) / svg.clientWidth, fy: (stage.scrollTop + my) / svg.clientHeight };
+  const [a, b] = [...ptrs.values()];
+  pinch = { d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, z0: B.zoom, f: iTegning((a.x + b.x) / 2, (a.y + b.y) / 2) };
 }
 $("b-svg").addEventListener("pointerdown", e => {
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   $("b-svg").setPointerCapture(e.pointerId); e.preventDefault();
   if (ptrs.size === 2) { if (drag) { drag = null; renderBord(); } pan = null; startPinch(); return; }
   if (ptrs.size > 2) return;
+  if (e.target.closest(".b-hank")) {
+    const it = selItem(), p = pt(e), [w, h] = mal(it);
+    drag = { it, stor: true, dx: p.x - w, dy: p.y - h, moved: false, pid: e.pointerId }; return;
+  }
   const g = e.target.closest(".b-it");
   if (!g) { pan = { x: e.clientX, y: e.clientY, sl: stage.scrollLeft, st: stage.scrollTop, moved: false }; return; }
   const it = room().items.find(i => i.id === g.dataset.id); if (!it) return;
@@ -287,11 +347,8 @@ $("b-svg").addEventListener("pointermove", e => {
   if (!ptrs.has(e.pointerId)) return;
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pinch && ptrs.size >= 2) {
-    const [a, b] = [...ptrs.values()], rc = stage.getBoundingClientRect();
-    B.zoom = Math.max(1, Math.min(5, pinch.z0 * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d0)); sizeSvg();
-    const svg = $("b-svg");
-    stage.scrollLeft = pinch.fx * svg.clientWidth - ((a.x + b.x) / 2 - rc.left);
-    stage.scrollTop = pinch.fy * svg.clientHeight - ((a.y + b.y) / 2 - rc.top);
+    const [a, b] = [...ptrs.values()];
+    zoomTil(pinch.z0 * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d0, (a.x + b.x) / 2, (a.y + b.y) / 2, pinch.f);
     return;
   }
   if (pan) {
@@ -299,12 +356,18 @@ $("b-svg").addEventListener("pointermove", e => {
     stage.scrollLeft = pan.sl - (e.clientX - pan.x); stage.scrollTop = pan.st - (e.clientY - pan.y); return;
   }
   if (!drag || e.pointerId !== drag.pid) return;
-  const p = pt(e), R = room(), it = drag.it, rot = it.r % 180 !== 0, w = rot ? it.h : it.w, h = rot ? it.w : it.h;
+  const p = pt(e), R = room(), it = drag.it, [w, h] = mal(it);
+  const forst = () => { if (!drag.moved) { snapshot(); drag.moved = true; $("b-undo").disabled = false; $("b-redo").disabled = true; } };
+  if (drag.stor) {
+    const nw = r1(Math.max(0.2, Math.min(20, R.w - it.x, p.x - drag.dx))), nh = r1(Math.max(0.2, Math.min(20, R.h - it.y, p.y - drag.dy)));
+    if (nw === w && nh === h) return;
+    forst(); settMal(it, nw, nh); dirty(); renderBord(); return;
+  }
   const x = r1(Math.max(0, Math.min(R.w - w, p.x - drag.dx))), y = r1(Math.max(0, Math.min(R.h - h, p.y - drag.dy)));
   if (x === it.x && y === it.y) return;
-  if (!drag.moved) { snapshot(); drag.moved = true; }
+  forst();
   it.x = x; it.y = y; dirty();
-  const g = $("b-svg").querySelector('[data-id="' + it.id + '"]'); if (g) g.setAttribute("transform", "translate(" + x + " " + y + ")");
+  const g = $("b-svg").querySelector('[data-id="' + it.id + '"]'); if (g) g.setAttribute("transform", "translate(" + x + " " + y + ")"); visHank();
 });
 const end = e => {
   ptrs.delete(e.pointerId);
@@ -315,16 +378,18 @@ const end = e => {
 $("b-svg").addEventListener("pointerup", end); $("b-svg").addEventListener("pointercancel", end);
 stage.addEventListener("wheel", e => {
   if (!e.ctrlKey) return; e.preventDefault();
-  const rc = stage.getBoundingClientRect(), svg = $("b-svg"), mx = e.clientX - rc.left, my = e.clientY - rc.top;
-  const fx = (stage.scrollLeft + mx) / svg.clientWidth, fy = (stage.scrollTop + my) / svg.clientHeight;
-  B.zoom = Math.max(1, Math.min(5, B.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); sizeSvg();
-  stage.scrollLeft = fx * svg.clientWidth - mx; stage.scrollTop = fy * svg.clientHeight - my;
+  zoomTil(B.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY);
 }, { passive: false });
+addEventListener("keydown", e => {
+  const k = e.key.toLowerCase();
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || (k !== "z" && k !== "y") || S.tab !== "bord" || AFK_RUTE.side() !== "admin" || !B.loaded || $("t-bord").querySelector("[inert]") || !$("modal").classList.contains("hide") || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return;
+  e.preventDefault(); $(k === "y" || e.shiftKey ? "b-redo" : "b-undo").click();
+});
 addEventListener("keydown", e => {
   if (S.tab !== "bord" || AFK_RUTE.side() !== "admin" || !B.sel || e.ctrlKey || e.metaKey || e.altKey || !$("modal").classList.contains("hide") || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return;
   const s = selItem(); if (!s) return;
   const d = { ArrowLeft: [-0.1, 0], ArrowRight: [0.1, 0], ArrowUp: [0, -0.1], ArrowDown: [0, 0.1] }[e.key];
-  if (d) { e.preventDefault(); snapshot(); s.x = r1(Math.max(0, s.x + d[0])); s.y = r1(Math.max(0, s.y + d[1])); dirty(); renderBord(); }
+  if (d) { e.preventDefault(); snapshot("pil" + s.id); s.x = r1(Math.max(0, s.x + d[0])); s.y = r1(Math.max(0, s.y + d[1])); dirty(); renderBord(); }
   if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); $("b-del").click(); }
   if (e.key.toLowerCase() === "r") $("b-rot").click();
 });
