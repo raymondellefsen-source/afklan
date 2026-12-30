@@ -24,6 +24,37 @@ jobs:
       - run: npm --prefix tester ci # styrer nettleseren. Chrome er installert fra før
       - run: npm --prefix tester test
 
+  # Den nye serveren på Firebase (functions/). Afklan.no bruker den ikke før docs/config.js peker dit, så denne holder ikke igjen siden.
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 25 }
+      - run: npm install -g firebase-tools@16.0.1
+      - run: npm --prefix functions ci
+      - run: npm run test:server
+
+  # Publiserer serveren og prøvesiden (https://<prosjekt-ID>.web.app), når Firebase er satt opp (se firebase/oppsett.md)
+  firebase:
+    needs: [test, server]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.FIREBASE_PROJECT_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 22 }
+      - run: npm install -g firebase-tools@16.0.1
+      - run: npm --prefix functions ci
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - run: firebase deploy --project "${{ vars.FIREBASE_PROJECT_ID }}" --non-interactive --force
+
   # Publiserer docs/ til afklan.no, men bare når testen er grønn.
   # Krever at Settings > Pages > Source er «GitHub Actions». Står den på «Deploy from a branch», publiserer GitHub selv uten å vente på testen, og da hoppes dette over.
   publiser:

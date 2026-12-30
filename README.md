@@ -96,6 +96,15 @@ Regnearket har disse fanene:
 ## Når Code.gs endres
 Øk `VERSJON` i `Code.gs`. Trenger nettsiden den nye koden, økes `SERVER` i `docs/app.js` til det samme. Da viser admin en beskjed til den nye koden er distribuert som «Ny versjon» i Apps Script.
 
+## Ny server på Firebase (ikke i bruk ennå)
+`functions/` svarer på de samme kallene som `Code.gs`, men lagrer i Firestore. Afklan.no bruker den gamle til `docs/config.js` og `connect-src` i `docs/index.html` peker på den nye. Oppsett, flytting og veien tilbake står i `firebase/oppsett.md`.
+- `functions/src/server.js` – alle kallene. `lager.js` beskriver databasen, og `kopi.js` lager sikkerhetskopier og Excel-filen
+- `firestore.rules` – ingen kan lese eller skrive rett i databasen. Alt går gjennom serveren
+- `functions/test/likt.test.js` – sender de samme kallene til `Code.gs` og den nye serveren, og krever like svar. Endres reglene i den ene før flyttingen er ferdig, må de endres i den andre
+- `firebase/bygg.js` – lager prøvesiden på `<prosjekt-ID>.web.app`: siden i `docs/`, koblet til den nye serveren, og `/flytt`
+- `VERSJON` er 14 på Firebase. Da bytter admin ut tekstene som viser til regnearket (`data-fb` i `docs/index.html`)
+- `npm run test:server` kjører testene (Java 25 og `firebase-tools` 16). `npm start` åpner alt på http://localhost:5000
+
 ## Sette opp Apps Script
 1. Åpne regnearket > Utvidelser > Apps Script.
 2. Lim inn `apps-script/Code.gs`, lagre.

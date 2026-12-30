@@ -884,7 +884,7 @@ $("a-rows").addEventListener("click", x => {
   const uf = S.adm.deltakere.find(p => p.id === x.target.dataset.ikkefunnet);
   if (uf) { ask("Fant du ikke betalingen fra " + uf.navn + "?", "Da står det «Venter på betaling» igjen, og det går an å trykke «Jeg har betalt» på nytt.").then(async ok => { if (!ok) return; try { await api("update", { kode: S.kode, id: uf.id, felt: "sagt", verdi: false }); uf.sagt = ""; renderAdmin(); toast("Venter på betaling igjen"); } catch (err) { toast(err.message); } }); return; }
   const id = x.target.dataset.del; if (!id) return;
-  ask("Fjerne " + x.target.dataset.navn + "?", "Påmeldingen slettes fra regnearket.").then(async ok => { if (!ok) return; try { await api("delete", { kode:S.kode, id }); await loadAdmin(); toast("Fjernet"); } catch (err) { toast(err.message); } });
+  ask("Fjerne " + x.target.dataset.navn + "?", S.versjon >= 14 ? "Påmeldingen slettes." : "Påmeldingen slettes fra regnearket.").then(async ok => { if (!ok) return; try { await api("delete", { kode:S.kode, id }); await loadAdmin(); toast("Fjernet"); } catch (err) { toast(err.message); } });
 });
 const copy = (t, msg, el) => navigator.clipboard?.writeText(t).then(() => { if (el) el.textContent = msg; toast(msg); }, () => toast("Nettleseren stoppet kopieringen."));
 // Det folk har skrevet selv, kan begynne med = og bli en formel når det åpnes i Excel eller limes inn i et regneark. Apostrofen gjør det til tekst.
