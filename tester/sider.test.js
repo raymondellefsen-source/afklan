@@ -370,13 +370,13 @@ describe('afklan.no', { concurrency: 4 }, () => { for (const enhet of Object.key
     }));
 
   test(`spør om LANet når det er over på ${enhet}`, () => medSide(enhet, {}, async side => {
-    const tekst = side.locator('#tile-min-t');
+    const tekst = side.locator('#tile-min');
     await side.goto(base + '/?test=1#hjem');
     await Promise.all([side.waitForEvent('load'), side.locator('#test-fase').selectOption('metter')]);
     await vises(side, 'v-min');
     await side.evaluate(() => { location.hash = '#hjem'; });
     await vises(side, 'v-hjem');
-    assert.equal(await tekst.innerText(), 'Takk for at du var med, si hva du syntes');
+    assert.equal(await tekst.innerText(), 'Takk for at du var med\nSi hva du syntes');
     await side.locator('#tile-min').click();
     await side.locator('#mi-takk a[href="#tilbakemelding"]').click();
     await side.locator('[name=ti-k][value="5"]').check();
@@ -385,7 +385,7 @@ describe('afklan.no', { concurrency: 4 }, () => { for (const enhet of Object.key
     // Når svaret er sendt, spør ikke knappen mer
     await side.evaluate(() => { location.hash = '#hjem'; });
     await vises(side, 'v-hjem');
-    assert.equal(await tekst.innerText(), 'Takk for at du var med');
+    assert.equal(await tekst.innerText(), 'Takk for at du var med\nVi ses på neste LAN');
   }));
 
   test(`testsiden på ulike tidspunkt på ${enhet}`, () => medSide(enhet, {}, async side => {
