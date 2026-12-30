@@ -1169,7 +1169,7 @@ document.addEventListener("visibilitychange", holdVaken);
 /* =================== Offentlig visning =================== */
 function renderPublic() {
   const L = S.tur || [];
-  $("tile-tur").classList.toggle("hide", !L.length && !(S.harTur && !S.inne)); $("pub-tur").classList.toggle("hide", !S.inne);
+  $("tile-tur").classList.toggle("hide", window.AFK.phase() === "ingen" || !L.length && !(S.harTur && !S.inne)); $("pub-tur").classList.toggle("hide", !S.inne);
   $("pub-tur").innerHTML = L.length ? L.map(t => { const v = apenTur(t); return '<div class="panel"><h3>' + esc(t.navn) + '</h3><p class="muted" style="margin-top:0">' + v.sub + "</p>" + v.html + "</div>"; }).join("") : '<p class="empty">Ingen turneringer ennå.</p>';
 }
 

@@ -40,6 +40,8 @@ function phase() {
   if (!e || !e.fra || d > (e.til || e.fra)) return "ingen";
   return d >= e.fra ? "pagar" : "kommer";
 }
+// LANet som er over, til neste LAN får dato. Før en admin avslutter det, ligger det i S.ev, og etterpå i «Tidligere LAN»
+const ferdigLan = () => !S.ev || phase() !== "ingen" ? null : S.ev.fra ? S.ev : S.lan.filter(l => l.status === "tidligere" && l.fra && (l.til || l.fra) < today()).sort((a, b) => a.fra < b.fra ? 1 : -1)[0] || null;
 const daysTo = s => Math.round((at(s) - at(today())) / 864e5);
 
 // Ikke påmeldt før en admin har krysset av «Betalt». Samme regel som erPameldt() i Code.gs
@@ -226,7 +228,9 @@ async function demo(a, b) {
   if (a === "alt") {
     let ok = !!b.kode || (b.ider || []).some(id => demoP.some(p => p.id === id && demoInne(p)));
     if (!ok && b.navn) try { ok = demoBarn(b).pameldt; } catch {}
-    return ok ? { ...demoAlt(base), inne: true } : demoFilter(demoAlt(base));
+    const d = demoAlt(base); if (ok) return { ...d, inne: true };
+    // Etter at LANet er avsluttet, får de som var med, fortsatt koden til tilbakemeldingen, som i Code.gs
+    return { ...demoFilter(d), ...((b.ider || []).some(id => demoData.varMed?.includes(id)) ? { tilbake: d.tilbake } : {}) };
   }
   if (a === "register") { const d = b.data, id = "d"+Date.now(); demoP.push({ id, ...d, betalt:false, vask:false, mott:false }); return { ok:true, id, navn:d.navn }; }
   const rolle = { [demoKode.admin]: "admin", [demoKode.redaktor]: "redaktor" }[b.kode], lanPlan = () => demoLan.map(l => ({ ...l, plan: demoData.planer[l.id] || null }));
@@ -264,7 +268,7 @@ async function demo(a, b) {
   if (a === "turRett") return demoTurRett(b);
   if (a === "varsel") return demoVarsel(b, rolle);
   if (a === "skjermNy") return { ok: true, skjermKode: demoData.skjerm = "eksempel" + Date.now() };
-  if (a === "avslutt") { for (const k of ["hoved", "pamelding", "kontakt"]) demoData.varsel[k] = null; const id = "a"+Date.now(), g = demoData.budsjett || {}; demoMerSlutt(id, b.vinnere); demoData.erfaringer = { ...demoData.erfaringer, [id]: { fakta: { pameldt: demoP.filter(demoInne).length, venter: demoP.filter(p => !demoInne(p)).length, mott: demoP.filter(p => p.mott).length, betalt: demoP.filter(p => p.betalt).length, u18: demoP.filter(p => p.alder === "Under 18").length, pris: demoEv.pris, frist: demoEv.frist, mat: g.mat || 0, premieutgift: g.premier || 0, annet: g.annet || 0, agenda: demoEv.agenda, pakkeliste: demoEv.pakkeliste || "", premier: (demoData.premier?.liste || []).map(p => p.navn), turneringer: demoData.turneringer.map(t => t.navn), sjekkliste: (demoData.sjekkliste || []).map(x => (x.ok ? "✓ " : "○ ") + x.t), ansvar: demoData.forrigeAnsvar } } }; demoLan.push({ id, status:"tidligere", navn:demoEv.navn, fra:demoEv.fra, til:demoEv.til, sted:demoEv.sted, deltakere:demoP.filter(p => demoInne(p) || p.mott).length, periode:"", notat:"" }); const n = demoP.length; demoP = []; Object.assign(demoEv, { open:false, fra:"", til:"", apner:"", frist:"", agenda:"", info:"" }); Object.assign(demoData, { turneringer: [], premier: null, budsjett: null, sjekkliste: demoData.sjekkliste && demoData.sjekkliste.map(x => ({ t: x.t, ok: false })) }); return { ok:true, arkivert:n }; }
+  if (a === "avslutt") { for (const k of ["hoved", "pamelding", "kontakt"]) demoData.varsel[k] = null; const id = "a"+Date.now(), g = demoData.budsjett || {}; demoMerSlutt(id, b.vinnere); demoData.erfaringer = { ...demoData.erfaringer, [id]: { fakta: { pameldt: demoP.filter(demoInne).length, venter: demoP.filter(p => !demoInne(p)).length, mott: demoP.filter(p => p.mott).length, betalt: demoP.filter(p => p.betalt).length, u18: demoP.filter(p => p.alder === "Under 18").length, pris: demoEv.pris, frist: demoEv.frist, mat: g.mat || 0, premieutgift: g.premier || 0, annet: g.annet || 0, agenda: demoEv.agenda, pakkeliste: demoEv.pakkeliste || "", premier: (demoData.premier?.liste || []).map(p => p.navn), turneringer: demoData.turneringer.map(t => t.navn), sjekkliste: (demoData.sjekkliste || []).map(x => (x.ok ? "✓ " : "○ ") + x.t), ansvar: demoData.forrigeAnsvar } } }; demoLan.push({ id, status:"tidligere", navn:demoEv.navn, fra:demoEv.fra, til:demoEv.til, sted:demoEv.sted, deltakere:demoP.filter(p => demoInne(p) || p.mott).length, periode:"", notat:"" }); const n = demoP.length; demoData.varMed = demoP.filter(p => demoInne(p) || p.mott).map(p => p.id); demoP = []; Object.assign(demoEv, { open:false, fra:"", til:"", apner:"", frist:"", agenda:"", info:"" }); Object.assign(demoData, { turneringer: [], premier: null, budsjett: null, sjekkliste: demoData.sjekkliste && demoData.sjekkliste.map(x => ({ t: x.t, ok: false })) }); return { ok:true, arkivert:n }; }
 }
 
 /* ---------- API ---------- */
@@ -328,6 +332,8 @@ const TEKSTER = [
   ["tittel", "Overskrift på forsiden", "Klar for neste LAN?"],
   ["ingress", "Under overskriften", "Gaming, turneringer og god stemning hele helgen."],
   ["ingen", "Under overskriften når neste LAN ikke har dato", "Neste LAN har ikke fått dato ennå. Følg med her på siden."],
+  ["ferdigt", "Overskrift når LANet er over", "LANet er ferdig!"],
+  ["ferdig", "Under overskriften når LANet er over", "Takk til alle som var med! Neste LAN har ikke fått dato ennå."],
   ["pagar", "Under overskriften mens LANet pågår", "Velkommen! Her finner du program og turneringer."],
   ...[["stegt", "Overskrift over de tre stegene"], ["steg1t", "Steg 1, overskrift"], ["steg1", "Steg 1"], ["steg2t", "Steg 2, overskrift"], ["steg2", "Steg 2"], ["steg3t", "Steg 3, overskrift"], ["steg3", "Steg 3"], ["hvem", "Hvem kan bli med? (tomt felt: siden regner ut fødselsåret for neste LAN)"], ["vask", "Vask søndag"],
     ["foNy", "Jeg er foresatt: hva er LAN?"], ["foStart", "Jeg er foresatt: oppmøte"], ["foSov", "Jeg er foresatt: soving"], ["foMat", "Jeg er foresatt: mat"], ["foSlutt", "Jeg er foresatt: vask og henting"]]
@@ -501,16 +507,16 @@ function renderEv() {
   $("reg-form-wrap").classList.toggle("hide", !open || S.done);
   $("reg-done").classList.toggle("hide", !S.done);
   $("rc-title").textContent = i.title; $("rc-text").textContent = i.text;
-  tick();
+  tick(); window.AFK_N?.renderFerdig();
 }
-// Forsiden har tre utgaver: neste LAN med påmelding, LANet som pågår, og velkomst når ingenting er planlagt
+// Forsiden har fire utgaver: neste LAN med påmelding, LANet som pågår, LANet som er over (renderFerdig() i mer.js), og velkomst når ingenting er planlagt
 function renderHome() {
   const e = S.ev, ph = phase(), live = ph === "pagar";
-  document.body.classList.toggle("live", live);
+  document.body.classList.toggle("live", live); document.body.classList.toggle("lan-over", !!ferdigLan());
   $("h-live").classList.toggle("hide", !live);
   $("h-title").innerHTML = live ? esc(e.navn) : fyll(tx("tittel")); $("h-title").dataset.rt = live ? "" : "tittel";
   const lead = $("h-lead").dataset.rt = live ? "pagar" : ph === "ingen" ? "ingen" : "ingress"; $("h-lead").innerHTML = fyll(tx(lead));
-  $("h-card").classList.toggle("hide", ph === "ingen");
+  $("h-card").classList.toggle("hide", ph === "ingen"); $("h-card").classList.remove("ferdig"); $("h-cta").href = "#pamelding";
   $("h-steps").classList.toggle("hide", live || minStatus() === "inne");
   if (ph === "ingen") return;
   $("h-tile").innerHTML = dateTile(e.fra); $("h-navn").textContent = e.navn;
@@ -952,7 +958,7 @@ $("backup").addEventListener("click", async x => {
 
 window.AFK_apply = j => { apply(j); render(); };
 const lastScript = src => new Promise((ok, feil) => { if (window.qrcode) return ok(); const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => feil(new Error("Fikk ikke hentet QR-koden. Prøv igjen.")); document.head.append(s); });
-window.AFK = { turSynlig, sporBetalt, medSvar, sierBetalt, naa, fristTekst, hentAapent, erPameldt, tx, std, egen, PRAKTISK, FYLL, lesMine, lagreMine, mine, loadPublic, klar: () => klar, celle, huskKode, kort, hvemKan, TG, erRed, lanKontakt, genKontakt, tgPerson, samleInfo, PACK, daysTo, TEKSTER, RULES, rules, sortKey, renderTexts, dateTile, lastScript, at, api, S, $, esc, toast, ask, copy, renderAdmin, parseAgenda, AG_STD, SERVER, DEMO, apply, render, loadAdmin, phase, today, span, range, fd };
+window.AFK = { ferdigLan, pill, fyll, turSynlig, sporBetalt, medSvar, sierBetalt, naa, fristTekst, hentAapent, erPameldt, tx, std, egen, PRAKTISK, FYLL, lesMine, lagreMine, mine, loadPublic, klar: () => klar, celle, huskKode, kort, hvemKan, TG, erRed, lanKontakt, genKontakt, tgPerson, samleInfo, PACK, daysTo, TEKSTER, RULES, rules, sortKey, renderTexts, dateTile, lastScript, at, api, S, $, esc, toast, ask, copy, renderAdmin, parseAgenda, AG_STD, SERVER, DEMO, apply, render, loadAdmin, phase, today, span, range, fd };
 
 /* ---------- Oppstart ---------- */
 if (DEMO && !TEST) $("demo").classList.remove("hide");

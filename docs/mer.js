@@ -2,7 +2,7 @@
 // og det admin trenger til dette: avstemning, turneringspåmelding, romlister, ansvarsområder, vinnere og svar.
 // Alt er skjult til Code.gs VERSJON 9 er i bruk (MER). På testsiden og i demomodus er det alltid på.
 (() => {
-const { api, S, $, esc, toast, ask, copy, phase, parseAgenda, lesMine, lagreMine, mine, sortKey, span, range } = window.AFK;
+const { api, S, $, esc, toast, ask, copy, phase, parseAgenda, lesMine, lagreMine, mine, sortKey, span, range, ferdigLan, pill, tx, fyll } = window.AFK;
 const { hentFane, lagrer, slaSammen, forkort, plass, brukNavn, uid } = window.AFK_T;
 const { printHtml } = window.AFK_A;
 const MER = 9, paa = () => S.versjon >= MER;
@@ -15,9 +15,9 @@ const D = { barn: null, meg: null, bytt: false, ferdig: "" };
 const mineMedId = () => mine().filter(x => x.id);
 const harValg = () => paa() && phase() !== "ingen" && (S.avstemning?.spill.length || S.turpam?.length || S.romVis);
 // Fra Code.gs VERSJON 11 finner de påmeldte oppmøte, mat, soving og henting under «Jeg er påmeldt», og foresatte har «Se ditt barn»
-const harBarn = () => S.versjon >= 11 && phase() !== "ingen", harMinSide = () => harValg() || harBarn() || !!varMed();
+const harBarn = () => S.versjon >= 11 && phase() !== "ingen", harMinSide = () => harValg() || harBarn();
 // Var påmeldt fra denne enheten på LANet som er over. Etter at det er avsluttet, er navnet det eneste som er igjen
-const varMed = () => S.versjon >= 11 && phase() === "ingen" && lesMine().find(x => x.pameldt && (S.ev?.fra ? x.fra === S.ev.fra || x.lan === S.ev.navn : x.lan === S.tilbake?.navn));
+const varMed = () => { const l = S.versjon >= 11 && ferdigLan(); return l ? lesMine().find(x => x.pameldt && (x.fra === l.fra || x.lan === l.navn)) : null; };
 const TIL = new URLSearchParams(location.search).get("test") === "1" ? "afk-test-svart" : "afk-svart";
 // Fra Code.gs VERSJON 13 trengs en kode for å svare. De påmeldte får den av serveren, og andre som var med, har den i lenken fra de ansvarlige (?svar=…)
 const TIK = TIL + "-kode";
@@ -30,13 +30,29 @@ const skalSvare = () => kanSvare() && svart() !== S.tilbake.navn;
 function renderPublic() {
   vis("tile-min", harMinSide()); vis("d-min", harValg() && !(+S.ev?.pris > 0 && S.versjon >= 10));
   const gjor = [S.avstemning?.spill.length && "Stem på spill", S.turpam?.some(t => t.apen) && "Meld deg på turnering"].filter(Boolean).join(" · ") || (harBarn() ? S.romVis ? "Program og rom" : "Program og det praktiske" : "Se rommet ditt");
-  $("tile-min-t").textContent = varMed() ? skalSvare() ? "Si hva du syntes" : "Vi ses på neste LAN" : phase() === "pagar" && S.inne ? "Dagens program, rom og turneringer" : gjor + (S.inne && S.versjon >= 11 ? "" : ". Også hvis du venter på betaling");
-  vis("tile-min-b", !varMed()); vis("tile-min-takk", varMed());
+  $("tile-min-t").textContent = phase() === "pagar" && S.inne ? "Dagens program, rom og turneringer" : gjor + (S.inne && S.versjon >= 11 ? "" : ". Også hvis du venter på betaling");
+  // Det som bare gjelder ett LAN, er ikke på forsiden før neste LAN har fått dato
+  vis("tile-lan", phase() !== "ingen"); vis("tile-delt", phase() !== "ingen");
   vis("tile-foreldre", paa() && phase() !== "ingen");
   const h = hallLan(); vis("tile-hall", paa() && h.length);
-  vis("tile-tilbake", paa() && skalSvare());
+  vis("tile-tilbake", paa() && skalSvare() && !ferdigLan()); // ellers er det den store knappen i kortet
   if (S.tilbake) $("tile-tilbake-t").textContent = "Svar anonymt om " + S.tilbake.navn;
-  renderForeldre(); renderHall(h); renderTilbake(); renderMin();
+  renderForeldre(); renderHall(h); renderTilbake(); renderMin(); renderFerdig();
+}
+/** Forsiden når LANet er over: samme kort som under påmeldingen, men den store knappen er til tilbakemeldingen */
+function renderFerdig() {
+  const l = ferdigLan(); if (!l) return;
+  const kan = paa() && skalSvare(), har = !!S.tilbake && svart() === S.tilbake.navn, kort = $("h-card");
+  $("h-title").innerHTML = fyll(tx("ferdigt")); $("h-title").dataset.rt = "ferdigt";
+  $("h-lead").innerHTML = fyll(tx("ferdig")); $("h-lead").dataset.rt = "ferdig";
+  kort.classList.remove("hide"); kort.classList.add("ferdig"); kort.dataset.haster = 0;
+  $("h-tile").innerHTML = window.AFK.dateTile(l.fra); $("h-navn").textContent = l.navn;
+  kort.querySelector(".e-dato").textContent = span(l.fra, l.til); kort.querySelector(".e-sted").textContent = l.sted || "Dal Gård";
+  vis("h-steps", !varMed());
+  vis("h-status-wrap", paa() && S.tilbake); pill("h-pill", "apen"); vis("h-pill", kan || har);
+  $("h-status").textContent = har ? "Du har svart" : "Du kan gi tilbakemelding";
+  const b = $("h-cta"); vis("h-cta", kan); b.href = "#tilbakemelding"; b.textContent = "Gi tilbakemelding"; b.classList.add("red");
+  $("n-text").textContent = kan ? "Svaret er anonymt." : har ? "Takk for svaret! Det hjelper oss å gjøre neste LAN bedre." : "Var du med? Åpne siden på mobilen du meldte deg på med, eller bruk lenken fra de ansvarlige for LANet, så kan du gi tilbakemelding.";
 }
 
 /* ---------- Følger programmet dag for dag ---------- */
@@ -493,7 +509,7 @@ addEventListener("beforeunload", e => { if (lagrere.some(l => l.ulagret())) { e.
 addEventListener("afk-ut", () => lagrere.forEach(l => l.glem()));
 window.AFK_N = {
   ansvarlig: id => A.d?.find(o => o.id === id)?.hvem || "",
-  MER, paa, renderPublic,
+  MER, paa, renderPublic, renderFerdig,
   /** Vinnerne som sendes med når LANet avsluttes. */
   async vinnere() { if (!paa()) return undefined; await lastVinnere(); return linjer($("vinnere").value).map(fraLinje); },
   glem() { lagrere.forEach(l => l.glem()); for (const L of [V, TP, R, A]) L.d = null; stemmer = {}; vinnereHentet = false; $("vinnere").value = ""; },

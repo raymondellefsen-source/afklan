@@ -85,7 +85,7 @@
       <article class="comp hide" id="h-card">
         <div class="comp-head">
           <div class="comp-date" id="h-tile"></div>
-          <div><h2 id="h-navn"></h2><p><span class="e-dato"></span></p><p><span class="e-sted"></span> · <span class="e-pris"></span> kr</p></div>
+          <div><h2 id="h-navn"></h2><p><span class="e-dato"></span></p><p><span class="e-sted"></span><span id="h-pris"> · <span class="e-pris"></span> kr</span></p></div>
         </div>
         <p class="comp-text hide" id="h-info" data-rt="ev:info"></p>
         <div id="h-now" class="hide"></div>
@@ -117,12 +117,12 @@
   </section>
 
   <nav class="tiles" aria-label="Mer om LANet">
-    <a href="#lan"><b data-text="kLant">Program og pakkeliste</b><span class="muted" data-text="kLan">Hva skjer, og hva du skal ha med</span></a>
-    <a href="#deltakere"><b data-text="kDelt">Deltakerliste</b><span class="muted"><span id="h-antall">…</span> påmeldte</span></a>
+    <a href="#lan" id="tile-lan"><b data-text="kLant">Program og pakkeliste</b><span class="muted" data-text="kLan">Hva skjer, og hva du skal ha med</span></a>
+    <a href="#deltakere" id="tile-delt"><b data-text="kDelt">Deltakerliste</b><span class="muted"><span id="h-antall">…</span> påmeldte</span></a>
     <a href="#info"><b data-text="kRegt">Regler</b><span class="muted" data-text="kReg">Gjelder alle på LAN</span></a>
     <a href="#turneringer" id="tile-tur" class="hide"><b data-text="kTurt">Turneringer</b><span class="muted" data-text="kTur">Følg kampene</span></a>
     <a href="#tilbakemelding" id="tile-tilbake" class="hide"><b data-text="kTilt">Hvordan var LANet?</b><span class="muted" id="tile-tilbake-t"></span></a>
-    <a href="#min" id="tile-min" class="hide"><b id="tile-min-b" data-text="kMint">Jeg er påmeldt</b><b id="tile-min-takk" class="hide" data-text="kTakkt">Takk for at du var med</b><span class="muted" id="tile-min-t"></span></a>
+    <a href="#min" id="tile-min" class="hide"><b data-text="kMint">Jeg er påmeldt</b><span class="muted" id="tile-min-t"></span></a>
     <a href="#foreldre" id="tile-foreldre" class="hide"><b data-text="kFot">Jeg er foresatt</b><span class="muted" data-text="kFo">Se ditt barn, og info for foreldre og nye</span></a>
     <a href="#hall" id="tile-hall" class="hide"><b data-text="kHallt">Hall of fame</b><span class="muted" data-text="kHall">Vinnere fra tidligere LAN</span></a>
   </nav>
