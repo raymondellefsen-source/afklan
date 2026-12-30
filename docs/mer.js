@@ -2,7 +2,7 @@
 // og det admin trenger til dette: avstemning, turneringspåmelding, romlister, ansvarsområder, vinnere og svar.
 // Alt er skjult til Code.gs VERSJON 9 er i bruk (MER). På testsiden og i demomodus er det alltid på.
 (() => {
-const { api, S, $, esc, toast, ask, copy, phase, parseAgenda, lesMine, lagreMine, mine, sortKey, span, range, ferdigLan, pill, tx, fyll } = window.AFK;
+const { api, S, $, esc, toast, ask, copy, phase, parseAgenda, lesMine, lagreMine, mine, sortKey, span, range, statusInfo, ferdigLan, pill, tx, fyll } = window.AFK;
 const { hentFane, lagrer, slaSammen, forkort, plass, brukNavn, uid } = window.AFK_T;
 const { printHtml } = window.AFK_A;
 const MER = 9, paa = () => S.versjon >= MER;
@@ -28,14 +28,16 @@ const svart = () => { try { return localStorage.getItem(TIL) || ""; } catch { re
 const skalSvare = () => kanSvare() && svart() !== S.tilbake.navn;
 
 function renderPublic() {
-  vis("tile-min", harMinSide()); vis("d-min", harValg() && !(+S.ev?.pris > 0 && S.versjon >= 10));
+  // I tre uker etter et LAN er bare det som gjelder hele året, på forsiden. Har påmeldingen til neste LAN åpnet, trenger de påmeldte og foresatte sine knapper
+  const ro = !!ferdigLan(), apnet = !ro || ["apen", "fullt", "stengt"].includes(statusInfo().st), lan = phase() !== "ingen";
+  vis("tile-min", harMinSide() && apnet); vis("d-min", harValg() && !(+S.ev?.pris > 0 && S.versjon >= 10));
   const gjor = [S.avstemning?.spill.length && "Stem på spill", S.turpam?.some(t => t.apen) && "Meld deg på turnering"].filter(Boolean).join(" · ") || (harBarn() ? S.romVis ? "Program og rom" : "Program og det praktiske" : "Se rommet ditt");
   $("tile-min-t").textContent = phase() === "pagar" && S.inne ? "Dagens program, rom og turneringer" : gjor + (S.inne && S.versjon >= 11 ? "" : ". Også hvis du venter på betaling");
   // Det som bare gjelder ett LAN, er ikke på forsiden før neste LAN har fått dato
-  vis("tile-lan", phase() !== "ingen"); vis("tile-delt", phase() !== "ingen");
-  vis("tile-foreldre", paa() && phase() !== "ingen");
+  vis("tile-lan", lan && !ro); vis("tile-delt", lan && !ro);
+  vis("tile-foreldre", paa() && lan && apnet);
   const h = hallLan(); vis("tile-hall", paa() && h.length);
-  vis("tile-tilbake", paa() && skalSvare() && !ferdigLan()); // ellers er det den store knappen i kortet
+  vis("tile-tilbake", paa() && skalSvare() && !ro); // ellers er det den store knappen i kortet
   if (S.tilbake) $("tile-tilbake-t").textContent = "Svar anonymt om " + S.tilbake.navn;
   renderForeldre(); renderHall(h); renderTilbake(); renderMin(); renderFerdig();
 }
@@ -225,7 +227,7 @@ $("ti-form").addEventListener("submit", async e => {
 const TOM = { s: [], t: [], f: "", tur: {} };
 function renderMin() {
   if (location.hash !== "#min") return;
-  const ingen = phase() === "ingen", jeg = ingen ? null : D.meg, takk = varMed();
+  const ingen = phase() === "ingen", jeg = ingen ? null : D.meg, takk = ingen && varMed();
   vis("mi-ingen", ingen && !takk); renderTakk(takk); vis("mi-finn", !ingen && !jeg); vis("mi-jeg", !ingen && jeg);
   const andre = mineMedId(); vis("mi-venter", !ingen && venter(jeg)); vis("mi-betal", !ingen && venter(jeg));
   if (venter(jeg)) $("mi-betal").innerHTML = "<h3>Betalingen mangler</h3><p>Betal " + esc(S.ev.pris) + " kr, og skriv navnet ditt i meldingen. " + esc(window.AFK.fristTekst()) + "</p>" + (/^https:/i.test(S.ev.vipps || "") ? '<a class="btn vipps" data-vipps href="' + esc(S.ev.vipps) + '" target="_blank" rel="noopener">Betal med Vipps</a>' : "") + (S.versjon < 12 ? '<p class="muted small">Har du nettopp betalt, trenger du ikke gjøre noe mer. Vi bekrefter når vi har sett betalingen.</p>' : '<div class="actions" style="margin-top:12px"><button type="button" class="sm" data-har-betalt="meg">Jeg har betalt</button></div>');

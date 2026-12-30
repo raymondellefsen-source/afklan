@@ -405,6 +405,28 @@ describe('afklan.no', { concurrency: 4 }, () => { for (const enhet of Object.key
       assert.ok((await knapper(side)).includes('#deltakere'));
       assert.ok(!await knappeneUnder(side));
     }));
+    await t.test('når neste LAN har fått dato', () => medSide(enhet, {}, async side => {
+      await hopp(side, 'neste');
+      assert.equal(await side.locator('#h-title').textContent(), 'LANet er ferdig!');
+      assert.equal(await side.locator('#h-navn').textContent(), 'AFK LAN Høst 2026');
+      assert.match(await side.locator('#h-neste').innerText(), /^Neste LAN blir \d/);
+      assert.equal(await side.locator('#h-cta').getAttribute('href'), '#tilbakemelding');
+      assert.ok(await side.locator('#h-neste-cta').isHidden());
+      assert.deepEqual(await knapper(side), ['#info', '#hall']);
+      // Åpner påmeldingen i de tre ukene, kan man fortsatt melde seg på fra forsiden
+      await hopp(side, 'nesteapen');
+      assert.ok(await side.locator('#h-cta').isVisible());
+      await side.locator('#h-neste-cta').click();
+      await side.locator('#reg').waitFor();
+    }));
+    await t.test('etter tre uker', () => medSide(enhet, {}, async side => {
+      await hopp(side, 'lenge');
+      assert.equal(await side.locator('#h-title').textContent(), 'Klar for neste LAN?');
+      assert.ok(await side.locator('#h-card').isHidden());
+      // Grensen er 21 dager etter siste dag, som i Code.gs
+      const er = n => side.evaluate(n => { const d = new Date(Date.now() - n * 864e5).toLocaleDateString('sv-SE', { timeZone: 'Europe/Oslo' }); AFK.S.ev.fra = AFK.S.ev.til = d; return !!AFK.ferdigLan(); }, n);
+      assert.deepEqual([await er(1), await er(21), await er(22)], [true, true, false]);
+    }));
     await t.test('når en admin har avsluttet LANet', () => medSide(enhet, {}, async side => {
       await hopp(side, 'metter');
       await side.evaluate(() => AFK.api('avslutt', { kode: 'demo', vinnere: [] }));

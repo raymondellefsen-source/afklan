@@ -40,9 +40,16 @@ function phase() {
   if (!e || !e.fra || d > (e.til || e.fra)) return "ingen";
   return d >= e.fra ? "pagar" : "kommer";
 }
-// LANet som er over, til neste LAN får dato. Før en admin avslutter det, ligger det i S.ev, og etterpå i «Tidligere LAN»
-const ferdigLan = () => !S.ev || phase() !== "ingen" ? null : S.ev.fra ? S.ev : S.lan.filter(l => l.status === "tidligere" && l.fra && (l.til || l.fra) < today()).sort((a, b) => a.fra < b.fra ? 1 : -1)[0] || null;
 const daysTo = s => Math.round((at(s) - at(today())) / 864e5);
+// LANet som er over, i tre uker, like lenge som det går an å gi tilbakemelding (TILBAKE_DAGER i Code.gs). Neste LAN kan ha fått dato imens.
+// Før en admin avslutter LANet, ligger det i S.ev, og etterpå i «Tidligere LAN»
+function ferdigLan() {
+  if (!S.ev || phase() === "pagar") return null;
+  const l = [phase() === "ingen" && S.ev, ...S.lan.filter(l => l.status === "tidligere")].filter(l => l && l.fra && (l.til || l.fra) < today());
+  return l.sort((a, b) => a.fra < b.fra ? 1 : -1).find(l => daysTo(l.til || l.fra) >= -21) || null;
+}
+// Når neste LAN er, enten det er satt opp som neste LAN eller bare står i «Kommende LAN»
+const nesteDato = () => { const l = [phase() === "kommer" && S.ev, ...S.lan.filter(l => l.status === "kommende" && !l.plan?.skjult)].filter(l => l && l.fra > today()).sort((a, b) => a.fra < b.fra ? -1 : 1)[0]; return l ? span(l.fra, l.til) : ""; };
 
 // Ikke påmeldt før en admin har krysset av «Betalt». Samme regel som erPameldt() i Code.gs
 const erPameldt = p => !!p.betalt || !(+S.ev?.pris > 0);
@@ -200,11 +207,18 @@ const testRolle = () => { try { return localStorage.getItem("afk-test-rolle") ==
 // Flytter datoene, så admin kan se siden slik den er på ulike tidspunkt
 const FASER = { for: [9, 30, 40], apen: [null, 30, 40], siste: [null, 0, 10], stengt: [null, -2, 7], pagar: [null, -7, -1], etter: [null, -9, -4],
   // Som en som er påmeldt. Siste tall er klokkeslettet siden later som det er
-  mfor: [null, 30, 40], mdag: [null, -7, -1, "17:30"], mvask: [null, -7, -2, "14:30"], metter: [null, -9, -4] };
+  mfor: [null, 30, 40], mdag: [null, -7, -1, "17:30"], mvask: [null, -7, -2, "14:30"], metter: [null, -9, -4],
+  // LANet er avsluttet av en admin, og neste LAN er satt opp
+  neste: [20, 60, 80], nesteapen: [null, 60, 80], lenge: [null, -35, -25] };
 function testFase(f) {
   lesTest(); const [apner, frist, fra, kl] = FASER[f];
   demoData.skew = kl ? new Date(today() + "T" + kl) - new Date(oslo(Date.now()).replace(" ", "T")) : 0;
   Object.assign(demoEv, { navn: demoEv.navn || "AFK LAN Vår 2027", open: true, apner: apner == null ? "" : plus(apner), frist: plus(frist), fra: plus(fra), til: plus(fra + 2) });
+  demoLan = demoLan.filter(l => l.id !== "sist"); demoData.varMed = null;
+  if (f.startsWith("neste")) {
+    demoLan.push({ id: "sist", status: "tidligere", navn: "AFK LAN Høst 2026", periode: "", fra: plus(-4), til: plus(-2), sted: "Dal Gård", deltakere: 32, notat: "" }); demoData.varMed = ["gammel"];
+    lagreMine([{ navn: "Ola Nordmann", id: "gammel", lan: "AFK LAN Høst 2026", fra: plus(-4), pameldt: true }]);
+  }
   if (!demoEv.agenda || (f[0] === "m" && demoEv.agenda === AG_KORT)) demoEv.agenda = AG_STD;
   if (f[0] === "m") {
     const p = demoP.find(demoInne); if (p) lagreMine([{ navn: p.navn, id: p.id, lan: demoEv.navn, fra: demoEv.fra, pameldt: true }]);
@@ -333,7 +347,7 @@ const TEKSTER = [
   ["ingress", "Under overskriften", "Gaming, turneringer og god stemning hele helgen."],
   ["ingen", "Under overskriften når neste LAN ikke har dato", "Neste LAN har ikke fått dato ennå. Følg med her på siden."],
   ["ferdigt", "Overskrift når LANet er over", "LANet er ferdig!"],
-  ["ferdig", "Under overskriften når LANet er over", "Takk til alle som var med! Neste LAN har ikke fått dato ennå."],
+  ["ferdig", "Under overskriften når LANet er over", "Takk til alle som var med!"],
   ["pagar", "Under overskriften mens LANet pågår", "Velkommen! Her finner du program og turneringer."],
   ...[["stegt", "Overskrift over de tre stegene"], ["steg1t", "Steg 1, overskrift"], ["steg1", "Steg 1"], ["steg2t", "Steg 2, overskrift"], ["steg2", "Steg 2"], ["steg3t", "Steg 3, overskrift"], ["steg3", "Steg 3"], ["hvem", "Hvem kan bli med? (tomt felt: siden regner ut fødselsåret for neste LAN)"], ["vask", "Vask søndag"],
     ["foNy", "Jeg er foresatt: hva er LAN?"], ["foStart", "Jeg er foresatt: oppmøte"], ["foSov", "Jeg er foresatt: soving"], ["foMat", "Jeg er foresatt: mat"], ["foSlutt", "Jeg er foresatt: vask og henting"]]
@@ -519,6 +533,11 @@ function renderHome() {
   $("h-live").classList.toggle("hide", !live);
   $("h-title").innerHTML = live ? esc(e.navn) : fyll(tx("tittel")); $("h-title").dataset.rt = live ? "" : "tittel";
   const lead = $("h-lead").dataset.rt = live ? "pagar" : ph === "ingen" ? "ingen" : "ingress"; $("h-lead").innerHTML = fyll(tx(lead));
+  // Datoen for neste LAN når det ikke har sitt eget kort: når LANet er over, og når det bare står i «Kommende LAN»
+  const neste = nesteDato(), apen = over && statusInfo().st === "apen" && !minStatus();
+  $("h-lead").classList.toggle("hide", ph === "ingen" && !over && !!neste);
+  $("h-neste").textContent = neste ? "Neste LAN blir " + neste + "." : "Neste LAN har ikke fått dato ennå."; $("h-neste").classList.toggle("hide", !over && !(ph === "ingen" && neste));
+  $("h-neste-cta").classList.toggle("hide", !apen);
   $("h-card").classList.toggle("hide", ph === "ingen"); $("h-card").classList.remove("ferdig"); $("h-cta").href = "#pamelding";
   $("h-steps").classList.toggle("hide", live || minStatus() === "inne");
   if (ph === "ingen") return;
@@ -961,7 +980,7 @@ $("backup").addEventListener("click", async x => {
 
 window.AFK_apply = j => { apply(j); render(); };
 const lastScript = src => new Promise((ok, feil) => { if (window.qrcode) return ok(); const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => feil(new Error("Fikk ikke hentet QR-koden. Prøv igjen.")); document.head.append(s); });
-window.AFK = { ferdigLan, pill, fyll, turSynlig, sporBetalt, medSvar, sierBetalt, naa, fristTekst, hentAapent, erPameldt, tx, std, egen, PRAKTISK, FYLL, lesMine, lagreMine, mine, loadPublic, klar: () => klar, celle, huskKode, kort, hvemKan, TG, erRed, lanKontakt, genKontakt, tgPerson, samleInfo, PACK, daysTo, TEKSTER, RULES, rules, sortKey, renderTexts, dateTile, lastScript, at, api, S, $, esc, toast, ask, copy, renderAdmin, parseAgenda, AG_STD, SERVER, DEMO, apply, render, loadAdmin, phase, today, span, range, fd };
+window.AFK = { statusInfo, ferdigLan, pill, fyll, turSynlig, sporBetalt, medSvar, sierBetalt, naa, fristTekst, hentAapent, erPameldt, tx, std, egen, PRAKTISK, FYLL, lesMine, lagreMine, mine, loadPublic, klar: () => klar, celle, huskKode, kort, hvemKan, TG, erRed, lanKontakt, genKontakt, tgPerson, samleInfo, PACK, daysTo, TEKSTER, RULES, rules, sortKey, renderTexts, dateTile, lastScript, at, api, S, $, esc, toast, ask, copy, renderAdmin, parseAgenda, AG_STD, SERVER, DEMO, apply, render, loadAdmin, phase, today, span, range, fd };
 
 /* ---------- Oppstart ---------- */
 if (DEMO && !TEST) $("demo").classList.remove("hide");
