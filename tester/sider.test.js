@@ -116,6 +116,23 @@ describe('afklan.no', { concurrency: 4 }, () => { for (const enhet of Object.key
     }));
   });
 
+  // Linjen øverst på testsiden skal synes uansett hvor langt ned man er, uten å dekke det som ellers ligger fast
+  test(`linjen på testsiden på ${enhet}`, async t => {
+    for (const s of ['hjem', 'pamelding', 'admin']) await t.test(s, () => medSide(enhet, {}, async side => {
+      await side.goto(base + '/?test=1#' + s);
+      await vises(side, 'v-' + s);
+      if (s === 'admin') await side.waitForFunction(() => window.AFK?.S.adm, null, { timeout: VENT });
+      await side.evaluate(() => scrollTo(0, 700)); await side.waitForTimeout(300);
+      const m = await side.evaluate(() => {
+        const r = document.getElementById('test-fast').getBoundingClientRect(), n = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        const meny = [...document.querySelectorAll('.nav-valg,.admin-nav')].find(x => x.offsetHeight)?.getBoundingClientRect().top;
+        return { y: scrollY, topp: r.top, bunn: r.bottom, synlig: !!n?.closest('#testbar'), meny };
+      });
+      assert.ok(m.y > 100 && m.topp >= 0 && m.synlig, 'Linjen synes ikke: ' + JSON.stringify(m));
+      if (s === 'admin') assert.ok(m.meny >= m.bunn - 1, 'Linjen dekker menyen: ' + JSON.stringify(m));
+    }));
+  });
+
   test(`storskjermen på ${enhet}`, () => medSide(enhet, {}, async side => {
     await side.goto(base + '/?skjerm=eksempel#skjerm');
     await vises(side, 'v-skjerm');
