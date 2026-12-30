@@ -828,6 +828,9 @@ $("logout").addEventListener("click", async () => {
   glemKode(); S.kode = ""; dispatchEvent(new Event("afk-ut")); location.reload();
 });
 document.querySelector(".admin-nav").addEventListener("click", x => { const t = x.target.closest("[data-t]")?.dataset.t; if (t) { S.tab = t; const ned = nede(); renderAdmin(); if (ned) tilToppen(); } });
+// Knappene øverst: storskjermen åpner fanen med alt om den, og «Testsiden» viser forklaringen og lenken
+$("skjerm-topp").addEventListener("click", () => { document.querySelector('.admin-nav [data-t="prem"]').click(); if (navRad.offsetHeight) tilToppen(); });
+$("test-topp").addEventListener("click", () => $("test-topp").setAttribute("aria-expanded", !$("test-link").classList.toggle("hide")));
 // Mobil, lenger ned på siden: gruppene følger med, og et trykk viser fanene under raden uten å bytte side. Øverst ligger fanene fast.
 const navRad = document.querySelector(".nav-valg"), nede = () => $("nav-start").getBoundingClientRect().top < -8;
 let svev = "";
@@ -951,7 +954,7 @@ if (DEMO && !TEST) $("demo").classList.remove("hide");
 if (TEST) {
   document.body.classList.add("test"); document.title = "TEST – " + document.title;
   document.head.insertAdjacentHTML("beforeend", '<meta name="robots" content="noindex">');
-  $("testbar").classList.remove("hide"); $("test-link").classList.add("hide"); $("logout").classList.add("hide");
+  $("testbar").classList.remove("hide"); $("test-topp").classList.add("hide"); $("logout").classList.add("hide");
   const last = () => location.reload();
   $("test-fase").addEventListener("change", e => { testFase(e.target.value); last(); });
   $("test-ny").addEventListener("click", async () => { if (await ask("Starte testsiden på nytt?", "Alt du har prøvd her, byttes ut med eksempeldata. Den ekte siden endres ikke.")) { try { localStorage.removeItem(TESTLAGER); localStorage.removeItem("afk-test-spill"); localStorage.removeItem(MINE); localStorage.removeItem("afk-test-svart"); sessionStorage.removeItem(KODE); } catch {} last(); } });
