@@ -143,9 +143,9 @@ td input[type=checkbox]{width:22px;height:22px;min-height:22px;accent-color:var(
 .done{max-width:640px;margin:0 auto;text-align:center}
 .amount{font:400 56px/1.1 "Archivo Black",sans-serif}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;z-index:50;box-shadow:var(--shadow);max-width:calc(100% - 32px)}
-.testbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 18px;padding:10px 16px;background:repeating-linear-gradient(-45deg,#3b1d73 0 14px,#452488 14px 28px);color:#fff;font-size:14px}
+.testbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 18px;padding:10px 16px;background:repeating-linear-gradient(-45deg,#0b4264 0 14px,#0f5078 14px 28px);color:#fff;font-size:14px}
 .testbar .actions{display:flex;flex-wrap:wrap;gap:8px}.testbar select{width:auto;min-height:38px;padding:6px 30px 6px 10px;font-size:14px}
-body.test::after{content:"TEST";position:fixed;left:10px;bottom:10px;z-index:60;padding:4px 12px;border-radius:99px;background:#5b32b0;color:#fff;font:700 13px/1.5 Inter,sans-serif;pointer-events:none}
+body.test::after{content:"TEST";position:fixed;left:10px;bottom:10px;z-index:60;padding:4px 12px;border-radius:99px;background:#0f6496;color:#fff;font:700 13px/1.5 Inter,sans-serif;pointer-events:none}
 .demo{background:var(--sec);color:var(--mut);font-size:13px;text-align:center;padding:6px 12px}
 @media(max-width:600px){
   table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}
@@ -438,12 +438,10 @@ button.ktlf{display:inline;width:auto;min-height:0;padding:8px 0;border:0;backgr
 /* ---------- Admin ---------- */
 .admin-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
 .admin-top h2{margin:0}
-/* Lilla som linjen øverst på testsiden (.testbar), så de to hører sammen */
-.til-test{flex:1 0 100%;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:10px 16px;padding:10px 12px 10px 14px;border:1px solid var(--line);border-left:4px solid #8b6be0;border-radius:12px;background:var(--card);color:var(--mut);font-size:14px;line-height:1.4;text-decoration:none}
+/* Blå som knappen «Testsiden» og linjen øverst på testsiden (.testbar), så de hører sammen. Lilla er storskjermen */
+.til-test{flex:1 0 100%;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:10px 16px;padding:10px 12px 10px 14px;border:1px solid var(--line);border-left:4px solid oklch(76% .12 235);border-radius:12px;background:var(--card);color:var(--mut);font-size:14px;line-height:1.4;text-decoration:none}
 .til-test b{color:var(--ink)}
-.til-test .btn{flex:none;background:#5b35a8;border-color:#5b35a8;color:#fff}.til-test:hover .btn{background:#6a42bd}
-/* På PC er det plass til den i topplinjen, mellom rollen og knappene */
-@media(min-width:1100px){.til-test{flex:1 1 0;order:1;margin:0 8px;padding:8px 10px 8px 14px;font-size:13px}.til-test b{display:block;font-size:14px}.admin-top>.actions{order:2}.admin-top>.seen-key{order:3}}
+.til-test .btn{flex:none;background:#0f6496;border-color:#0f6496;color:#fff}.til-test:hover .btn{background:#1677b0}
 @media(max-width:600px){.til-test{font-size:13px}.til-test b{display:block;font-size:14px}}
 .admin-nav{position:sticky;top:0;z-index:9;display:flex;align-items:flex-end;gap:4px;margin:14px calc(50% - 50vw) 20px;padding:8px max(16px,calc(50vw - 50%));background:var(--bg);border-block:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
 .admin-nav::-webkit-scrollbar{display:none}
@@ -568,7 +566,14 @@ body.tvmode .adm-bar,body.tvmode .siste{display:none!important}
 .seen-key{align-items:center;color:var(--mut);font-size:14px}.seen-key .seen-tag{align-items:center}
 /* Samme lyse farge og hengelås som linjen «Bare for admin». Ingen strek, for det som er uten merke, har ingen */
 .seen-uten{--seen:#f3eeee}.seen-key .seen-uten{border-left-color:transparent}
-@media(min-width:1000px) and (max-width:1099px){.seen-key>span:first-child{display:none}}
+/* Merkene får plass på én linje på PC. På smalere skjermer står de i fulle rader, så «Uten merke» aldri blir stående alene */
+.seen-key{gap:6px 10px;font-size:13px}.seen-key .seen-tag{gap:5px;padding-left:7px;font-size:13px;white-space:nowrap}.seen-key .seen-tag svg{width:16px;height:16px}.seen-key .seen-tag b{padding-inline:8px}
+@media(min-width:700px) and (max-width:1099px){.seen-key>span:first-child{flex:1 1 100%}}
+@media(min-width:1100px) and (max-width:1279px){.redaktor .seen-key>span:first-child{flex:1 1 100%}}
+@media(min-width:355px) and (max-width:699px){.seen-key{display:grid;grid-template-columns:repeat(2,max-content)}.seen-key>span:first-child{grid-column:1/-1}}
+@media(min-width:355px) and (max-width:869px){.redaktor .seen-key>span:first-child{grid-column:auto;width:0;min-width:100%;line-height:1.3}}
+@media(min-width:600px) and (max-width:869px){.redaktor .seen-key{display:grid;grid-template-columns:180px repeat(2,max-content)}}
+@media(max-width:389px){.seen-key,.seen-key .seen-tag{font-size:12px}.seen-key{column-gap:6px}}
 .admin-top{margin-bottom:16px}
 .admin-nav{position:static;margin:0;padding:0;border:0;overflow:visible}
 .del-boks{padding:0}
@@ -730,9 +735,22 @@ body.rediger :is(#reg-form-wrap,#reg-done,#h-steps,#ti-stengt,#ti-form,#ti-takk,
 /* Merket på det bare redaktøren ser. LAN-Masters får ikke opp knappene det står på */
 .bare-red{display:inline-block;padding:2px 9px;border-radius:99px;background:#8f1018;color:#fff;font-size:12px;font-weight:700;line-height:1.5;white-space:nowrap}
 #rt-topp,#rt-start{gap:7px}#rt-topp svg,#rt-start svg{width:18px;height:18px;color:oklch(76% .15 25);vertical-align:-3px}#rt-start svg{color:#8f1018}
-/* Smal PC: redaktøren har én knapp mer øverst, så forklaringen til testsiden vises ikke. Ellers skyves menyen nedover */
-@media(min-width:1100px) and (max-width:1199px){body.redaktor .til-test>span:first-child{font-size:0}}
-@media(max-width:600px){.admin-top>.actions{gap:8px}.admin-top>.actions .sm{padding-inline:12px}}
+/* Storskjerm og Vis forsiden har samme farge og ikon som merkene «Storskjermen» og «Synlig for alle» */
+.admin-top>.actions .sm{gap:7px}.admin-top>.actions svg{width:18px;height:18px}
+#skjerm-topp,#test-topp,#vis-forside{background:var(--f);border-color:var(--f);color:#140d0e}#skjerm-topp:hover,#test-topp:hover,#vis-forside:hover{background:color-mix(in oklab,var(--f),#fff 18%)}
+#skjerm-topp{--f:oklch(76% .13 300)}#vis-forside{--f:oklch(76% .14 150)}#test-topp{--f:oklch(76% .12 235)}
+/* Mørkere kant under, så de ser ut som knapper. De løftes under musepekeren og går ned når de trykkes */
+#rt-topp{--f:#6b5559;background:#3a2b2e;border-color:#6b5559}#rt-topp:hover{background:#4a383c}
+.admin-top>.actions .sm:not(#logout){box-shadow:0 3px 0 color-mix(in oklab,var(--f),#000 42%);transition:transform .1s,box-shadow .1s,background .1s}
+.admin-top>.actions .sm:not(#logout):hover{transform:translateY(-1px);box-shadow:0 4px 0 color-mix(in oklab,var(--f),#000 42%)}
+.admin-top>.actions .sm:not(#logout):active{transform:translateY(3px);box-shadow:none}
+@media(prefers-reduced-motion:reduce){.admin-top>.actions .sm{transition:none!important}}
+#logout{border:2px solid #f3eeee}
+/* Pil som på gruppeknappene: den åpner noe under */
+#test-topp::after{content:"";flex:none;width:7px;height:7px;margin:-4px 2px 0;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}#test-topp[aria-expanded=true]::after{margin-top:4px;transform:rotate(-135deg)}
+/* Mobil: knappene fyller radene, tre og to for redaktøren og to og to for LAN-Masters */
+@media(max-width:760px){.admin-top>.actions{flex:1 1 100%;gap:9px 6px}.admin-top>.actions .sm{flex:1 1 calc(50% - 3px);gap:5px;padding-inline:8px;font-size:13px}.redaktor .admin-top>.actions .sm:not(#vis-forside,#logout){flex-basis:auto}.admin-top>.actions svg{width:16px;height:16px}}
+@media(max-width:389px){.admin-top>.actions .sm{padding-inline:5px}#test-topp::after{display:none}}
 
 /* Venter på betaling og påmeldt */
 .betal>div+div{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}.betal .pill{margin-bottom:10px}.betal>div:last-child>p:last-child{margin:0}
