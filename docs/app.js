@@ -834,7 +834,8 @@ document.querySelector(".admin-nav").addEventListener("click", x => { const t = 
 $("skjerm-topp").addEventListener("click", () => { document.querySelector('.admin-nav [data-t="prem"]').click(); if (navRad.offsetHeight) tilToppen(); });
 $("test-topp").addEventListener("click", () => $("test-topp").setAttribute("aria-expanded", !$("test-link").classList.toggle("hide")));
 // Mobil, lenger ned på siden: gruppene følger med, og et trykk viser fanene under raden uten å bytte side. Øverst ligger fanene fast.
-const navRad = document.querySelector(".nav-valg"), nede = () => $("nav-start").getBoundingClientRect().top < -8;
+let testH = 0; // høyden på linjen som ligger fast øverst på testsiden, 0 på den ekte siden
+const navRad = document.querySelector(".nav-valg"), nede = () => $("nav-start").getBoundingClientRect().top < testH - 8;
 let svev = "";
 function svevVis(g) {
   svev = g; const n = $("nav-svev"), kilde = g && document.querySelector(".nav-group.ng-" + g);
@@ -846,9 +847,9 @@ function svevVis(g) {
 // Til starten av fanen. På mobil rett under raden, så fanene ikke tar plass igjen
 function tilToppen() {
   const mobil = navRad.offsetHeight, n = mobil ? document.querySelector(".admin-main") : $("nav-start");
-  scrollTo(0, n.getBoundingClientRect().top + scrollY - (mobil ? mobil + 16 : 0));
+  scrollTo(0, n.getBoundingClientRect().top + scrollY - testH - (mobil ? mobil + 16 : 0));
 }
-new IntersectionObserver(() => svevVis("")).observe($("nav-start"));
+new IntersectionObserver(() => svevVis(""), { rootMargin: TEST ? "-38px 0px 0px" : "0px" }).observe($("nav-start"));
 document.addEventListener("click", e => { if (svev && !e.target.closest(".nav-valg")) svevVis(""); });
 document.addEventListener("keydown", e => { if (svev && e.key === "Escape") { navRad.querySelector('[data-g="' + svev + '"]').focus(); svevVis(""); } });
 // Mobil: gruppen åpner fanen som sist var i bruk der, ellers den første
@@ -956,7 +957,11 @@ if (DEMO && !TEST) $("demo").classList.remove("hide");
 if (TEST) {
   document.body.classList.add("test"); document.title = "TEST – " + document.title;
   document.head.insertAdjacentHTML("beforeend", '<meta name="robots" content="noindex">');
-  $("testbar").classList.remove("hide"); $("test-topp").classList.add("hide"); $("logout").classList.add("hide");
+  $("testbar").classList.remove("hide");
+  // Høyden på det som ligger fast øverst: hele linjen på PC, bare teksten på mindre skjermer. Storskjermen viser den ikke
+  const maal = () => { testH = $("testbar").offsetHeight || $("test-fast").offsetHeight; document.documentElement.style.setProperty("--test-h", testH + "px"); };
+  const ro = new ResizeObserver(maal); ro.observe($("testbar")); ro.observe($("test-fast")); maal();
+  $("test-topp").classList.add("hide"); $("logout").classList.add("hide");
   const last = () => location.reload();
   $("test-fase").addEventListener("change", e => { testFase(e.target.value); last(); });
   $("test-ny").addEventListener("click", async () => { if (await ask("Starte testsiden på nytt?", "Alt du har prøvd her, byttes ut med eksempeldata. Den ekte siden endres ikke.")) { try { localStorage.removeItem(TESTLAGER); localStorage.removeItem("afk-test-spill"); localStorage.removeItem(MINE); localStorage.removeItem("afk-test-svart"); sessionStorage.removeItem(KODE); } catch {} last(); } });
