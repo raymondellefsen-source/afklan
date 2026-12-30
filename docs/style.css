@@ -846,12 +846,3 @@ body.rediger :is(#reg-form-wrap,#reg-done,#h-steps,#ti-stengt,#ti-form,#ti-takk,
 .va-rad>div:first-child{flex:1 1 190px;display:grid;gap:2px;overflow-wrap:anywhere}.va-rad small{color:var(--mut)}.va-rad.feil small{color:var(--warn)}.va-rad .actions{margin:0;align-items:center}.va-steg{flex:1 1 100%;padding-top:12px;border-top:1px solid var(--line)}.va-steg .how{margin-bottom:14px}
 .va-merke{display:inline-block;margin-left:6px;padding:2px 9px;border-radius:99px;background:var(--warnbg);color:var(--warn);font-size:12px;font-weight:700}.va-merke.ok{background:var(--okbg);color:var(--ok)}#va-bytte{margin-bottom:14px}#va-bytte .how{margin-top:12px}
 #va-innhold>.how{margin-bottom:16px}#va-innhold>label+.actions{margin-top:12px}
-
-/* Når LANet er over, er de få knappene som er igjen små og rolige, så den store røde knappen skiller seg ut */
-.lan-over .tiles{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-.lan-over .tiles a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:99px;background:none;font-size:15px}
-.lan-over .tiles a b{font-weight:500;color:var(--mut)}
-.lan-over .tiles a:hover b{color:var(--ink)}
-.lan-over .tiles a::after,.lan-over .tiles .muted{display:none}
-.lan-over #foot .kknapp{min-height:44px;padding-block:8px;border-width:1px;border-color:var(--line);background:none;color:var(--mut);font-size:15px;font-weight:500;box-shadow:none}
-.lan-over #foot .kknapp:hover{color:var(--ink)}
