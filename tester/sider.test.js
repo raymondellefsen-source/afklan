@@ -243,6 +243,20 @@ describe('afklan.no', { concurrency: 4 }, () => { for (const enhet of Object.key
     assert.equal(await ulagret(), false, 'Ctrl+Z virker');
   }));
 
+  test(`turneringer på storskjermen på ${enhet}`, () => medSide(enhet, { 'afk-kode': 'demo' }, async side => {
+    const tur = (id, navn, mer) => ({ id, navn, type: 'utslag', names: ['Ola', 'Sara', 'Jonas', 'Emil'], res: { r0m0: 0, r0m1: 0, r1m0: 1 }, publisert: true, ...mer });
+    await side.goto(base + '/?test=1#admin');
+    await side.waitForFunction(() => window.AFK?.S.adm, null, { timeout: VENT });
+    await side.evaluate(async l => { await AFK.api('dataSet', { kode: 'demo', key: 'turneringer', verdi: l }); },
+      [tur('x1', 'Ferdig vist', { topp3: { id: 'q', tid: Date.now() - 100000 } }), tur('x2', 'Ikke vist')]);
+    const tv = await side.context().newPage();
+    await tv.goto(base + '/?test=1&skjerm=' + await side.evaluate(() => AFK.S.adm.skjermKode) + '#skjerm');
+    await tv.locator('#tv-slide:not(.hide)').waitFor({ timeout: 20000 });
+    assert.equal(await tv.locator('#tv-fit h2').innerText(), 'IKKE VIST', 'Turneringen skal bort fra storskjermen når topp 3 er vist');
+    assert.match(await tv.locator('#pub-tur').textContent(), /Ferdig vist/, 'Deltakerne skal fortsatt se turneringen');
+    await tv.locator('#tv-slide.hide').waitFor({ state: 'attached', timeout: 20000 });
+  }));
+
   test(`innloggingen til admin på ${enhet}`, () => medSide(enhet, {}, async side => {
     await side.goto(base + '/admin');
     await vises(side, 'v-admin');
