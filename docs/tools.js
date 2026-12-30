@@ -717,7 +717,35 @@ function renderPrem() {
   $("w-egen-wrap").classList.toggle("hide", $("w-kilde").value !== "egen");
   const c = candidates(); $("w-count").textContent = c.length + " navn er med i trekningen." + (P.skip.size ? " " + P.skip.size + " er tatt ut fordi de ikke var her." : "");
   if (!P.spinning) drawWheel($("w-canvas"), P.hjul || c, P.ang); // etter en trekning står hjulet på vinneren til noe endres
+  renderVis(c);
 }
+/* Hjulet på storskjermen før trekningen: en trekning uten vinner (widx -1). «forrige» er trekningen som sto der, og settes tilbake når hjulet tas bort. */
+const visNaa = () => P.d.trekning?.widx < 0, visPremie = () => P.d.liste.find(p => p.id === $("w-premie").value)?.navn || "";
+function visHjul(c) {
+  const t = P.d.trekning, forrige = visNaa() ? t.forrige : t;
+  P.visId = uid(); // ny id hver gang, så to admins som lagrer samtidig ikke får et hjul som er satt sammen av begge
+  P.d.trekning = { id: P.visId, premie: visPremie(), kandidater: c, vinner: "", widx: -1, ny: true, ...(forrige ? { forrige } : {}) };
+}
+function skjulHjul() { P.d.trekning = P.d.trekning.forrige || null; renderPrem(); savePrem(true, true); }
+/** Den som viste hjulet, får endringer i navn og premie rett på storskjermen. Andre må trykke på «Oppdater». */
+function renderVis(c) {
+  const t = P.d.trekning;
+  let ulik = visNaa() && !lik([t.premie, t.kandidater], [visPremie(), c]);
+  if (ulik && t.id === P.visId && !P.spinning && c.length > 1 && document.activeElement !== $("w-egen")) { visHjul(c); savePrem(false, true); ulik = false; }
+  const vis = visNaa();
+  $("w-vis").textContent = vis ? "Oppdater hjulet på storskjermen" : "Vis hjulet på storskjermen";
+  $("w-vis").classList.toggle("hide", vis && !ulik); $("w-vis").disabled = P.spinning || !!P.pause;
+  $("w-skjul").classList.toggle("hide", !vis);
+  $("w-visnaa").classList.toggle("hide", !vis);
+  $("w-visnaa").textContent = vis ? "Hjulet med " + P.d.trekning.kandidater.length + " navn står på storskjermen og venter. " + (ulik ? "Valgene her er ikke de samme som på storskjermen." : "Trykk på «Snurr hjulet» når dere er klare.") : "";
+}
+$("w-vis").addEventListener("click", () => {
+  const c = candidates(); if (c.length < 2) { toast("Det må være minst to navn i hjulet."); return; }
+  $("w-tv").checked = true; visHjul(c); renderPrem(); savePrem(true, true); toast("Hjulet kommer på storskjermen om noen sekunder.");
+});
+$("w-skjul").addEventListener("click", skjulHjul);
+$("w-tv").addEventListener("change", e => { if (!e.target.checked && visNaa() && !P.spinning) skjulHjul(); });
+$("w-egen").addEventListener("blur", () => { if (P.d) renderPrem(); }); // ikke halvskrevne navn på storskjermen
 $("p-add").addEventListener("submit", e => {
   e.preventDefault(); const n = $("p-navn").value.trim(); if (!n) return;
   P.d.liste.push({ id: uid(), navn: n.slice(0, 60), kilde: "hjul", vinner: "", vist: true }); $("p-navn").value = ""; renderPrem(); savePrem(true);
@@ -766,10 +794,12 @@ async function spin() {
   P.last = { vinner, prem: prem?.id || null };
   if (prem) { prem.vinner = vinner; prem.vist = true; }
   if ($("w-tv").checked) P.d.trekning = { id: uid(), premie: prem ? prem.navn : "", kandidater: names, vinner, widx: idx, ny: true };
+  renderVis(names);
   const save = savePrem(true, true);
   P.ang = await spinWheel($("w-canvas"), names, idx, 7000, P.ang);
   await save;
   P.hjul = names; P.spinning = false; $("w-spin").disabled = false;
+  P.pause = true; setTimeout(() => { P.pause = false; if (P.d) renderPrem(); }, 5000); // storskjermen må rekke å hente trekningen før et nytt hjul tar plassen
   $("w-win").innerHTML = "Vinneren er<b>" + esc(vinner) + "</b>" + (prem ? '<span class="muted">' + esc(prem.navn) + "</span>" : "");
   $("w-win").classList.remove("hide"); $("w-again").classList.remove("hide");
   renderPrem();
@@ -864,7 +894,7 @@ function renderTv() {
   $("tv-name").classList.toggle("long", (e.navn || "").length > 26);
   show("tv-msg", S.sperret ? "Åpne lenken til storskjermen fra admin." : pr.melding || (none ? "Ingen LAN akkurat nå. Følg med for neste LAN!" : ""));
   // Vinneren står ikke her før hjulet har stoppet.
-  const t = !none && !TV.busy && pr.trekning, last = t ? "Siste trekning" + (t.premie ? " – " + esc(t.premie) : "") + ": <b>" + esc(t.vinner) + "</b>" : "";
+  const t = !none && !TV.busy && !(pr.trekning?.widx < 0) && pr.trekning, last = t ? "Siste trekning" + (t.premie ? " – " + esc(t.premie) : "") + ": <b>" + esc(t.vinner) + "</b>" : "";
   if ($("tv-last").dataset.h !== last) { $("tv-last").innerHTML = last; $("tv-last").dataset.h = last; }
   $("tv-last").classList.toggle("hide", !last);
   if (none) { $("tv-slide").classList.add("hide"); $("tv-fit").dataset.h = ""; return; }
@@ -938,28 +968,55 @@ function tvConfetti() {
     requestAnimationFrame(step);
   });
 }
+/** Premien, antallet navn og feltene i hjulet, likt før og under trekningen. */
+function tvOppsett(t) {
+  const cv = $("tv-canvas"), h = $("tv-wprem");
+  h.textContent = t.premie || "Hvem blir trukket ut?";
+  h.style.fontSize = "min(clamp(30px,4.6vw,90px)," + (40 / Math.max(...h.textContent.split(/\s+/).map(w => w.length))).toFixed(1) + "vw)"; // lange ord skal ikke deles
+  $("tv-wcat").textContent = t.kandidater.length + " navn i hjulet";
+  cv.width = cv.height = Math.round((cv.clientWidth || 600) * Math.min(2, devicePixelRatio || 1));
+  return tvWheelImg(t.kandidater, cv.width);
+}
+const tvSkrift = () => document.fonts?.load("800 20px Inter").catch(() => {});
+/** Før trekningen: hjulet går sakte rundt til admin snurrer det. Tegnes på nytt når navnene, premien eller størrelsen på skjermen endres. */
+async function tvVent(t) {
+  const ov = $("tv-wheel"), cv = $("tv-canvas");
+  ov.classList.remove("hide", "won"); ov.classList.add("vent");
+  const key = JSON.stringify([t.premie, t.kandidater, cv.clientWidth, devicePixelRatio]);
+  if (TV.vent?.key === key) return;
+  const v = TV.vent = { key, rot: TV.vent?.rot || 0 };
+  $("tv-won").textContent = "Trekningen starter snart";
+  await tvSkrift(); if (TV.vent !== v) return;
+  const img = tvOppsett(t); let sist = performance.now();
+  requestAnimationFrame(function step(ts) {
+    if (TV.vent !== v) return;
+    v.rot = (v.rot + Math.min(100, Math.max(0, ts - sist)) * .00015) % (2 * Math.PI); sist = ts;
+    tvWheel(cv, img, v.rot, Math.floor(ts / 600), -1, 0, ts);
+    requestAnimationFrame(step);
+  });
+}
 async function tvDraw(now) {
   const t = S.prem?.trekning;
-  if (!t || TV.busy || !t.kandidater?.length) return;
+  if (TV.busy) return;
+  if (t?.widx < 0 && t.kandidater?.length) { tvVent(t); return; }
+  const vent = TV.vent; TV.vent = null;
+  if (vent) $("tv-wheel").classList.add("hide"); // vises igjen under hvis det er trukket
+  if (!t || !t.kandidater?.length) return;
   if (TV.seen === null) { TV.seen = now - t.tid > 90000 ? t.id : ""; }
   if (t.id === TV.seen) return;
   TV.seen = t.id; TV.busy = true;
   const ov = $("tv-wheel"), cv = $("tv-canvas"), names = t.kandidater, seg = 2 * Math.PI / names.length, idx = Math.min(t.widx, names.length - 1);
-  ov.classList.remove("hide", "won"); $("tv-won").textContent = "";
-  $("tv-wprem").textContent = t.premie || "Hvem blir trukket ut?";
-  $("tv-wprem").style.fontSize = "min(clamp(30px,4.6vw,90px)," + (40 / Math.max(...$("tv-wprem").textContent.split(/\s+/).map(w => w.length))).toFixed(1) + "vw)"; // lange ord skal ikke deles
-  $("tv-wcat").textContent = names.length + " navn i hjulet";
+  ov.classList.remove("hide", "won", "vent"); $("tv-won").textContent = "";
   $("tv-wwin").textContent = t.vinner;
-  cv.width = cv.height = Math.round((cv.clientWidth || 600) * Math.min(2, devicePixelRatio || 1));
-  await document.fonts?.load("800 20px Inter").catch(() => {});
-  const img = tvWheelImg(names, cv.width), ms = 9000, t0 = performance.now(), wait = 800;
+  await tvSkrift();
+  const img = tvOppsett(t), ms = 9000, t0 = performance.now(), wait = vent ? 0 : 800, fra = vent?.rot || 0; // står hjulet der fra før, snurrer det videre derfra
   const to = -Math.PI / 2 - (idx + .2 + Math.random() * .6) * seg + 2 * Math.PI * 9;
   let done = false;
   const stop = () => { if (done) return; done = true; ov.classList.add("won"); $("tv-won").textContent = "🏆 " + t.vinner; tvConfetti(); };
   requestAnimationFrame(function step(ts) {
     if (!TV.busy) return;
     const k = Math.min(1, Math.max(0, (ts - t0 - wait) / ms));
-    tvWheel(cv, img, to * (1 - Math.pow(1 - k, 4)), Math.floor(ts / (k > 0 && k < .8 ? 90 : 300)), k < 1 ? -1 : idx, seg, ts);
+    tvWheel(cv, img, fra + (to - fra) * (1 - Math.pow(1 - k, 4)), Math.floor(ts / (k > 0 && k < .8 ? 90 : 300)), k < 1 ? -1 : idx, seg, ts);
     if (k === 1) stop();
     requestAnimationFrame(step);
   });
