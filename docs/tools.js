@@ -453,7 +453,7 @@ function table(t) {
 }
 
 /* ---------- Topp 3 på storskjermen ---------- */
-const TOPPTID = { tre: 1500, to: 5000, spenning: 8500, en: 13000, slutt: 33000 }; // når plassene vises, i ms fra visningen starter
+const TOPPTID = { tre: 1500, to: 5000, spenning: 8500, opp: 11200, en: 13000, slutt: 33000 }; // når plassene vises, i ms fra visningen starter
 const tapere = t => t.type === "utslag" ? (bracket(t).rounds.at(-2) || []).map(m => m.w == null ? null : m.w === m.a ? m.b : m.a).filter(n => n != null) : [];
 /** Navnene på 1., 2. og 3. plass, eller null til alt er spilt. Er to like gode, deler de plassen. */
 function topp3(t) {
@@ -1014,6 +1014,7 @@ function tvTopp(now) {
   if (p[2].length) steg("vis3", p[2].length > 1 ? "Delt 3. plass" : "3. plass", TOPPTID.tre);
   if (p[1].length) steg("vis2", p[1].length > 1 ? "Delt 2. plass" : "2. plass", TOPPTID.to);
   steg("spent", p[0].length > 1 ? "Og vinnerne er …" : "Og vinneren er …", TOPPTID.spenning);
+  setTimeout(() => ov.classList.add("opp"), TOPPTID.opp); // pallplass 1 kommer rett før vinneren
   steg("vis1", p[0].length > 1 ? "Vi har flere vinnere!" : "Gratulerer!", TOPPTID.en);
   setTimeout(tvConfetti, TOPPTID.en);
   setTimeout(() => { ov.classList.add("hide"); TV.busy = false; renderTv(); }, TOPPTID.slutt);

@@ -137,6 +137,7 @@ describe('afklan.no', { concurrency: 4 }, () => { for (const enhet of Object.key
     await side.locator('#tu-topp').click();
     await tv.locator('#tv-topp.vis3').waitFor({ timeout: 20000 });
     assert.equal(await tv.locator('#tv-topp .p3 .tv-pnavn').innerText(), 'Sara\nEmil');
+    assert.equal(await tv.locator('#tv-topp .p1').evaluate(e => getComputedStyle(e).opacity), '0', 'Pallplass 1 kom for tidlig');
     assert.equal(await tv.locator('#tv-topp.vis1').count(), 0, 'Vinneren kom for tidlig');
     await tv.locator('#tv-topp.vis1').waitFor({ timeout: 20000 });
     assert.equal(await tv.locator('#tv-topp .p1 .tv-pnavn').innerText(), 'Jonas');
