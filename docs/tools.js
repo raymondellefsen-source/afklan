@@ -478,7 +478,7 @@ function apenTur(t) {
 }
 function topp3Boks(t) {
   const klar = !!topp3(t), l = tapere(t), valg = (v, n) => '<option value="' + esc(v) + '"' + (v === (l.includes(t.bronse) ? t.bronse : "") ? " selected" : "") + ">" + esc(n) + "</option>";
-  return '<div class="topp3-boks"><h4>Topp 3 på storskjermen</h4><p class="muted">Viser 3. plass, så 2. plass, og til slutt vinneren etter en liten pause.</p>' +
+  return '<div class="topp3-boks"><h4>Topp 3 på storskjermen</h4><p class="muted">Viser 3. plass, så 2. plass, og til slutt vinneren etter en liten pause. Etterpå tas turneringen bort fra storskjermen, men deltakerne ser den fortsatt på siden.</p>' +
     '<label class="switch-row"><span><strong>Hold vinneren hemmelig</strong><small>Deltakerne og storskjermen ser ikke hvem som vant før topp 3 er vist.</small></span><input type="checkbox" class="switch" id="tu-hem"' + (t.hemmelig ? " checked" : "") + "></label>" +
     (klar && l.length === 2 ? '<label>3. plass<select id="tu-bronse">' + valg("", "Delt mellom " + l.join(" og ")) + l.map(n => valg(n, n)).join("") + "</select></label>" : "") +
     '<div class="actions"><button type="button" class="sm red" id="tu-topp"' + (klar && t.publisert ? "" : " disabled") + ">" + (t.topp3 ? "Vis topp 3 på nytt" : "Vis topp 3 på storskjermen") + "</button></div>" +
@@ -778,7 +778,7 @@ $("w-again").addEventListener("click", () => {
 });
 
 /* =================== STORSKJERM =================== */
-const TV = { on: false, hentet: 0, ventFra: 0, poll: null, fail: 0, slide: 0, slideT: 0, seen: null, sett: null, busy: false, agenda: "", qr: "" };
+const TV = { on: false, hentet: 0, ventFra: 0, poll: null, fail: 0, slide: 0, slideT: 0, seen: null, sett: null, vist: "", bytter: false, busy: false, agenda: "", qr: "" };
 const hm = d => String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
 function timeline() {
   const e = S.ev || {}, days = parseAgenda(e.agenda);
@@ -801,25 +801,40 @@ function timeline() {
 const TVROW = 12; // premier per lysbilde
 function tvSlides() {
   const s = [], pr = S.prem?.liste || [];
-  for (const t of S.tur || []) { const v = apenTur(t); s.push("<h2>" + esc(t.navn) + '</h2><p class="tv-sub">' + v.sub + "</p>" + v.html); }
+  // Er topp 3 vist, er turneringen ferdig på storskjermen. Deltakerne ser den fortsatt på siden.
+  for (const t of S.tur || []) if (!t.topp3 || !topp3(t)) { const v = apenTur(t); s.push({ id: "t" + t.id, h: "<h2>" + esc(t.navn) + '</h2><p class="tv-sub">' + v.sub + "</p>" + v.html }); }
   for (let i = 0; i < pr.length; i += TVROW) {
     const l = pr.slice(i, i + TVROW);
-    s.push('<h2>Premievinnere</h2><ul class="tv-prizes' + (l.length > 6 ? " many" : "") + '">' + l.map(p => "<li><span>" + esc(p.navn) + "</span><b>" + esc(p.vinner) + "</b></li>").join("") + "</ul>");
+    s.push({ id: "p" + i, h: '<h2>Premievinnere</h2><ul class="tv-prizes' + (l.length > 6 ? " many" : "") + '">' + l.map(p => "<li><span>" + esc(p.navn) + "</span><b>" + esc(p.vinner) + "</b></li>").join("") + "</ul>" });
   }
   return s;
 }
 /** Logoen, så turneringer og premievinnere etter tur (15 sekunder på hver). Innholdet skaleres så alt får plass. */
 function tvSlide() {
+  if (TV.bytter || TV.busy) return; // midt i et bytte, eller dekket av hjulet eller topp 3
   const sl = tvSlides(), n = sl.length + 1, box = $("tv-slide"), fit = $("tv-fit");
   if (Date.now() - TV.slideT > 15000) { TV.slide++; TV.slideT = Date.now(); }
-  const h = sl[TV.slide % n - 1] || "", key = h + innerWidth + "x" + innerHeight;
-  if (fit.dataset.h === key) return;
-  fit.dataset.h = key; box.classList.toggle("hide", !h);
-  if (!h) return;
-  if (fit.dataset.html !== h) { fit.innerHTML = h; fit.dataset.html = h; box.style.animation = "none"; void box.offsetWidth; box.style.animation = ""; }
-  fit.style.zoom = 1;
-  fit.style.zoom = Math.min(box.clientWidth * .92 / fit.offsetWidth, box.clientHeight * .9 / fit.offsetHeight, innerWidth / 640);
+  const s = sl[TV.slide % n - 1], id = s?.id || "", key = id && s.h + innerWidth + "x" + innerHeight;
+  if (fit.dataset.h === key && TV.vist === id) return;
+  const for_ = TV.vist, vis = () => {
+    TV.bytter = false; TV.vist = id; fit.dataset.h = key;
+    box.classList.remove("ut"); fit.classList.remove("ut"); box.classList.toggle("hide", !id);
+    if (!id) return;
+    const nytt = for_ !== id, deler = () => [...fit.querySelectorAll(".b-slot,.b-champ,tbody tr,.tv-prizes li")], gamle = nytt ? [] : deler().map(x => x.outerHTML.replace(" ny", ""));
+    fit.classList.toggle("inn", nytt);
+    if (nytt || fit.dataset.html !== s.h) {
+      fit.innerHTML = s.h; fit.dataset.html = s.h;
+      if (!nytt) deler().forEach((x, i) => { if (x.outerHTML !== gamle[i]) x.classList.add("ny"); }); // resultatet som kom, lyser opp
+    }
+    fit.style.zoom = 1;
+    fit.style.zoom = Math.min(box.clientWidth * .92 / fit.offsetWidth, box.clientHeight * .9 / fit.offsetHeight, innerWidth / 640);
+  };
+  if (!for_ || for_ === id) return vis();
+  // Det som står der, toner ut først. Er det logoen som kommer, blir hele ruta borte.
+  TV.bytter = true; (id ? fit : box).classList.add("ut"); setTimeout(vis, 700);
 }
+/** Tilbake til logoen med en gang, og 15 sekunder til neste. */
+function tvTilLogo() { TV.slide = 0; TV.slideT = Date.now(); TV.vist = ""; $("tv-fit").dataset.h = ""; $("tv-slide").classList.add("hide"); }
 function tvLeft(ms) {
   const s = Math.max(0, Math.ceil(ms / 1000)), t = Math.floor(s / 3600), p = x => String(x).padStart(2, "0");
   if (t >= 48) return Math.floor(t / 24) + " dager";
@@ -862,7 +877,7 @@ function renderTv() {
   const t = !none && !TV.busy && !(pr.trekning?.widx < 0) && pr.trekning, last = t ? "Siste trekning" + (t.premie ? " – " + esc(t.premie) : "") + ": <b>" + esc(t.vinner) + "</b>" : "";
   if ($("tv-last").dataset.h !== last) { $("tv-last").innerHTML = last; $("tv-last").dataset.h = last; }
   $("tv-last").classList.toggle("hide", !last);
-  if (none) { $("tv-slide").classList.add("hide"); $("tv-fit").dataset.h = ""; return; }
+  if (none) { tvTilLogo(); return; }
 
   const tl = timeline(); let ci = -1; tl.forEach((x, i) => { if (x.at <= now) ci = i; });
   const nxt = tl[ci + 1], start = tl[0]?.at || at(e.fra);
@@ -1017,7 +1032,8 @@ function tvTopp(now) {
   setTimeout(() => ov.classList.add("opp"), TOPPTID.opp); // pallplass 1 kommer rett før vinneren
   steg("vis1", p[0].length > 1 ? "Vi har flere vinnere!" : "Gratulerer!", TOPPTID.en);
   setTimeout(tvConfetti, TOPPTID.en);
-  setTimeout(() => { ov.classList.add("hide"); TV.busy = false; renderTv(); }, TOPPTID.slutt);
+  setTimeout(() => { tvTilLogo(); ov.classList.add("ut"); }, TOPPTID.slutt);
+  setTimeout(() => { ov.classList.add("hide"); TV.busy = false; renderTv(); }, TOPPTID.slutt + 900);
 }
 async function tvPoll() {
   if (TV.henter) return; TV.henter = true; TV.hentet = Date.now(); // et tregt svar skal ikke komme etter et nyere
