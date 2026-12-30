@@ -25,14 +25,15 @@ const TIK = TIL + "-kode";
 const svarKode = () => { try { return S.tilbake?.kode || localStorage.getItem(TIK) || ""; } catch { return S.tilbake?.kode || ""; } };
 const kanSvare = () => !!S.tilbake && (S.versjon < 13 || !!svarKode());
 const svart = () => { try { return localStorage.getItem(TIL) || ""; } catch { return ""; } };
+const skalSvare = () => kanSvare() && svart() !== S.tilbake.navn;
 
 function renderPublic() {
   vis("tile-min", harMinSide()); vis("d-min", harValg() && !(+S.ev?.pris > 0 && S.versjon >= 10));
   const gjor = [S.avstemning?.spill.length && "Stem på spill", S.turpam?.some(t => t.apen) && "Meld deg på turnering"].filter(Boolean).join(" · ") || (harBarn() ? S.romVis ? "Program og rom" : "Program og det praktiske" : "Se rommet ditt");
-  $("tile-min-t").textContent = varMed() ? "Takk for at du var med" : phase() === "pagar" && S.inne ? "Dagens program, rom og turneringer" : gjor + (S.inne && S.versjon >= 11 ? "" : ". Også hvis du venter på betaling");
+  $("tile-min-t").textContent = varMed() ? "Takk for at du var med" + (skalSvare() ? ", si hva du syntes" : "") : phase() === "pagar" && S.inne ? "Dagens program, rom og turneringer" : gjor + (S.inne && S.versjon >= 11 ? "" : ". Også hvis du venter på betaling");
   vis("tile-foreldre", paa() && phase() !== "ingen");
   const h = hallLan(); vis("tile-hall", paa() && h.length);
-  vis("tile-tilbake", paa() && kanSvare() && svart() !== S.tilbake.navn);
+  vis("tile-tilbake", paa() && skalSvare());
   if (S.tilbake) $("tile-tilbake-t").textContent = "Svar anonymt om " + S.tilbake.navn;
   renderForeldre(); renderHall(h); renderTilbake(); renderMin();
 }
@@ -81,7 +82,7 @@ function renderFase() {
   if (!med) return;
   if (F.f === "vask") settHtml("mi-vask", "<h3>" + (vaskNaa(F) ? "Vasken er i gang" : "Snart er det vask") + "</h3>" + ruter([
     ["Du vasker", jeg.vask?.navn || "Spør en mentor", jeg.vask?.ansv ? "Ansvarlig: " + jeg.vask.ansv : jeg.vask ? "" : "Vaskelisten er ikke klar her"],
-    ["Vasken starter", F.vask.tid], F.hent && F.hent !== F.vask && ["Du kan bli hentet", F.hent.tid, "Når vasken er ferdig"]]) + '<p class="muted">Alle er med på vasken før de drar.</p>' + (kanSvare() && svart() !== S.tilbake.navn && F.hent && F.n >= F.hent.at ? '<div class="actions"><a class="btn red" href="#tilbakemelding">Hvordan var LANet?</a></div>' : ""));
+    ["Vasken starter", F.vask.tid], F.hent && F.hent !== F.vask && ["Du kan bli hentet", F.hent.tid, "Når vasken er ferdig"]]) + '<p class="muted">Alle er med på vasken før de drar.</p>' + (skalSvare() && F.hent && F.n >= F.hent.at ? '<div class="actions"><a class="btn red" href="#tilbakemelding">Hvordan var LANet?</a></div>' : ""));
   // Rett før vasken trengs bare det som skjer i tillegg til vask og henting
   const ekstra = F.f === "vask" ? F.dag.filter(x => x.at > F.n && x !== F.vask && x !== F.hent) : [];
   if (F.f === "vask") vis("mi-dag", ekstra.length);
@@ -93,7 +94,7 @@ function renderFase() {
 }
 function renderTakk(m) {
   vis("mi-takk", m); if (!m) return;
-  const t = kanSvare() && svart() !== S.tilbake.navn;
+  const t = skalSvare();
   settHtml("mi-takk", "<h3>Takk for at du var med!</h3><p>Vi håper du hadde det gøy på " + esc(m.lan) + ". " + (t ? "Fortell oss gjerne hvordan det var. Svaret er anonymt." : "Neste LAN kommer på forsiden.") + '</p><div class="actions">' + (t ? '<a class="btn red" href="#tilbakemelding">Hvordan var LANet?</a>' : "") + (hallLan().length ? '<a class="btn" href="#hall">Hall of fame</a>' : "") + "</div>");
 }
 // Siden kan stå åpen hele helgen. Klokken følges hvert halve minutt, og er programmet eller rommet endret, hentes det innen to minutter
