@@ -453,7 +453,7 @@ function table(t) {
 }
 
 /* ---------- Topp 3 på storskjermen ---------- */
-const TOPPTID = { tre: 1500, to: 5000, spenning: 8500, opp: 11200, en: 13000, slutt: 33000 }; // når plassene vises, i ms fra visningen starter
+const TOPPTID = { tre: 1500, to: 5000, spenning: 8500, opp: 11200, en: 13000 }; // når plassene vises, i ms fra visningen starter
 const tapere = t => t.type === "utslag" ? (bracket(t).rounds.at(-2) || []).map(m => m.w == null ? null : m.w === m.a ? m.b : m.a).filter(n => n != null) : [];
 /** Navnene på 1., 2. og 3. plass, eller null til alt er spilt. Er to like gode, deler de plassen. */
 function topp3(t) {
@@ -468,6 +468,23 @@ function topp3(t) {
   return ut;
 }
 const naaTid = () => Date.now() + (S.skew || 0);
+/* Når vinneren er kåret på storskjermen (vist), og når bildet forsvinner (borte), i ms etter at admin trykket. Regnes fra «tid» og ikke fra når storskjermen hentet det,
+   så nedtellingen i admin stemmer. Det er tatt høyde for at storskjermen kan bruke ti sekunder på å hente. */
+const TVTID = { hjul: { vist: 18000, borte: 38000 }, utdel: { vist: 16000, borte: 36000 }, topp: { vist: 22000, borte: 42000 } };
+/** Hvor lenge bildet skal stå fra nå, men minst så lenge som min. */
+const tvIgjen = (hva, tid, min) => Math.max(min, tid + TVTID[hva].borte - naaTid());
+/** Teller ned i admin til bildet forsvinner fra storskjermen. */
+function visBorte() {
+  const t = P.d?.trekning, tur = (T.list || []).find(x => x.id === T.cur);
+  const sett = (id, hva, tid) => {
+    const el = $(id); if (!el) return;
+    const s = tid ? Math.ceil((tid + TVTID[hva].borte - naaTid()) / 1000) : 0, kaaret = s * 1000 <= TVTID[hva].borte - TVTID[hva].vist;
+    const tekst = s <= 0 ? "" : kaaret ? "Bildet forsvinner fra storskjermen om " + s + (s === 1 ? " sekund." : " sekunder.") : hva === "topp" ? "Topp 3 vises på storskjermen nå." : "";
+    if (el.textContent !== tekst) el.textContent = tekst; el.classList.toggle("hide", !tekst);
+  };
+  sett("w-borte", "hjul", t?.widx >= 0 && !P.spinning && t.tid); sett("u-borte", "utdel", t?.widx === UT.siste && !P.utVent && t.tid); sett("tu-borte", "topp", tur?.topp3?.tid);
+}
+setInterval(() => { if (S.kode) visBorte(); }, 500);
 /** Turneringen slik deltakerne og storskjermen ser den. Er vinneren hemmelig, vises den først når topp 3 er vist. */
 function apenTur(t) {
   const type = t.type === "utslag" ? "Utslag" : "Gruppespill";
@@ -481,7 +498,7 @@ function topp3Boks(t) {
   return '<div class="topp3-boks"><h4>Topp 3 på storskjermen</h4><p class="muted">Viser 3. plass, så 2. plass, og til slutt vinneren etter en liten pause. Etterpå slås «Vis for deltakerne og på storskjermen» av, så turneringen vises bare her.</p>' +
     '<label class="switch-row"><span><strong>Hold vinneren hemmelig</strong><small>Deltakerne og storskjermen ser ikke hvem som vant før topp 3 er vist.</small></span><input type="checkbox" class="switch" id="tu-hem"' + (t.hemmelig ? " checked" : "") + "></label>" +
     (klar && l.length === 2 ? '<label>3. plass<select id="tu-bronse">' + valg("", "Delt mellom " + l.join(" og ")) + l.map(n => valg(n, n)).join("") + "</select></label>" : "") +
-    '<div class="actions"><button type="button" class="sm red" id="tu-topp"' + (klar && (t.publisert || t.topp3) ? "" : " disabled") + ">" + (t.topp3 ? "Vis topp 3 på nytt" : "Vis topp 3 på storskjermen") + "</button></div>" +
+    '<div class="actions"><button type="button" class="sm red" id="tu-topp"' + (klar && (t.publisert || t.topp3) ? "" : " disabled") + ">" + (t.topp3 ? "Vis topp 3 på nytt" : "Vis topp 3 på storskjermen") + '</button></div><p class="hint hide" id="tu-borte"></p>' +
     (klar && t.publisert ? "" : '<p class="hint">' + (klar && t.topp3 ? "Topp 3 er vist, så turneringen er tatt bort fra storskjermen og siden for deltakerne." : klar ? "Slå på «Vis for deltakerne og på storskjermen» først." : "Knappen virker når alle resultatene er lagt inn" + (t.publisert ? "." : ", og «Vis for deltakerne og på storskjermen» er på.")) + "</p>") + "</div>";
 }
 
@@ -650,12 +667,12 @@ async function loadPrem() {
   if (syncTour()) savePrem(true, true);
   renderPrem();
 }
-let sendtTrekning = null; // «ny» fjernes bare fra trekningen som faktisk ble sendt
+let sendtTrekning = null; // «ny» fjernes bare fra trekningen som faktisk ble sendt, og den får tiden, som serveren også setter
 const premLager = lagrer("premier", "t-prem", () => { sendtTrekning = P.d.trekning; return P.d; }, (for_, de) => {
   P.d = slaSammen(for_ || {}, P.d, de?.liste ? de : { liste: [], trekning: null, melding: "" });
   if (document.activeElement !== $("p-melding")) $("p-melding").value = P.d.melding || "";
   renderPrem();
-}, quiet => { if (sendtTrekning) delete sendtTrekning.ny; if (!quiet) toast("Lagret"); });
+}, quiet => { if (sendtTrekning?.ny) { delete sendtTrekning.ny; sendtTrekning.tid = naaTid(); } if (!quiet) toast("Lagret"); });
 const savePrem = premLager.save;
 const people = () => (S.adm?.deltakere || []);
 function candidates() {
@@ -1049,7 +1066,7 @@ async function tvDraw(now) {
     if (k === 1) stop();
     requestAnimationFrame(step);
   });
-  setTimeout(() => { stop(); setTimeout(() => { ov.classList.add("hide"); TV.busy = false; renderTv(); }, 20000); }, wait + ms + 300);
+  setTimeout(() => { stop(); setTimeout(() => { ov.classList.add("hide"); TV.busy = false; renderTv(); }, tvIgjen("hjul", t.tid, 10000)); }, wait + ms + 300);
 }
 /** Premieutdelingen: sier at vinnerne kommer, og viser dem én og én med litt spenning først. Kodene i widx står ved UT. */
 function tvUtdel(t, now) {
@@ -1074,7 +1091,7 @@ function tvUtdel(t, now) {
   TV.busy = true; si("Hvem har vunnet?");
   setTimeout(() => { ov.classList.add("spent"); si("Og vinneren er …"); }, 2500);
   setTimeout(() => { apne(); tvConfetti(); }, 7500);
-  setTimeout(() => { TV.busy = false; if (siste) TV.utVist = t.id; renderTv(); }, siste ? 27500 : 9500);
+  setTimeout(() => { TV.busy = false; if (siste) TV.utVist = t.id; renderTv(); }, siste ? tvIgjen("utdel", t.tid, 17500) : 9500);
 }
 /** Topp 3 i en turnering: 3. plass, 2. plass, en liten pause og så vinneren. */
 function tvTopp(now) {
@@ -1105,8 +1122,9 @@ function tvTopp(now) {
   setTimeout(() => ov.classList.add("opp"), TOPPTID.opp); // pallplass 1 kommer rett før vinneren
   steg("vis1", p[0].length > 1 ? "Vi har flere vinnere!" : "Gratulerer!", TOPPTID.en);
   setTimeout(tvConfetti, TOPPTID.en);
-  setTimeout(() => { tvTilLogo(); ov.classList.add("ut"); }, TOPPTID.slutt);
-  setTimeout(() => { ov.classList.add("hide"); TV.busy = false; renderTv(); }, TOPPTID.slutt + 900);
+  const slutt = tvIgjen("topp", t.topp3.tid, TOPPTID.en + 10000);
+  setTimeout(() => { tvTilLogo(); ov.classList.add("ut"); }, slutt);
+  setTimeout(() => { ov.classList.add("hide"); TV.busy = false; renderTv(); }, slutt + 900);
 }
 async function tvPoll() {
   if (TV.henter) return; TV.henter = true; TV.hentet = Date.now(); // et tregt svar skal ikke komme etter et nyere
