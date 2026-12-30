@@ -512,7 +512,10 @@ function renderEv() {
 // Forsiden har fire utgaver: neste LAN med påmelding, LANet som pågår, LANet som er over (renderFerdig() i mer.js), og velkomst når ingenting er planlagt
 function renderHome() {
   const e = S.ev, ph = phase(), live = ph === "pagar";
-  document.body.classList.toggle("live", live); document.body.classList.toggle("lan-over", !!ferdigLan());
+  document.body.classList.toggle("live", live); const over = !!ferdigLan(); document.body.classList.toggle("lan-over", over);
+  // Når LANet er over, står Regler og Hall of fame under «Kommende LAN» og «Tidligere LAN»
+  const kn = document.querySelector("nav.tiles"), boks = document.querySelector(".overview");
+  if (over !== !!(boks.compareDocumentPosition(kn) & 4)) boks[over ? "after" : "before"](kn);
   $("h-live").classList.toggle("hide", !live);
   $("h-title").innerHTML = live ? esc(e.navn) : fyll(tx("tittel")); $("h-title").dataset.rt = live ? "" : "tittel";
   const lead = $("h-lead").dataset.rt = live ? "pagar" : ph === "ingen" ? "ingen" : "ingress"; $("h-lead").innerHTML = fyll(tx(lead));

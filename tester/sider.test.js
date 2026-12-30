@@ -369,48 +369,51 @@ describe('afklan.no', { concurrency: 4 }, () => { for (const enhet of Object.key
       }
     }));
 
-  test(`forsiden når LANet er over på ${enhet}`, () => medSide(enhet, {}, async side => {
-    const hopp = async f => {
+  test(`forsiden når LANet er over på ${enhet}`, async t => {
+    const hopp = async (side, f) => {
       await side.goto(base + '/?test=1#hjem');
       await Promise.all([side.waitForEvent('load'), side.locator('#test-fase').selectOption(f)]);
       await vises(side, f[0] === 'm' ? 'v-min' : 'v-hjem');
       await side.evaluate(() => { location.hash = '#hjem'; });
       await vises(side, 'v-hjem');
     };
-    const knapper = () => side.$$eval('nav.tiles a:not(.hide)', l => l.map(a => a.hash));
-    // Også når en admin har avsluttet LANet
-    await hopp('metter');
-    await side.evaluate(() => AFK.api('avslutt', { kode: 'demo', vinnere: [] }));
-    await side.reload();
-    await vises(side, 'v-hjem');
-    assert.equal(await side.locator('#h-navn').textContent(), 'AFK LAN Vår 2027');
-    assert.equal(await side.locator('#h-cta').innerText(), 'Gi tilbakemelding');
-    await side.evaluate(() => localStorage.clear());
-    await side.reload();
-    await hopp('metter');
-    assert.equal(await side.locator('#h-title').textContent(), 'LANet er ferdig!');
-    assert.deepEqual(await knapper(), ['#info', '#hall'], 'Bare det som gjelder hele året');
-    assert.equal(await side.locator('#h-cta').innerText(), 'Gi tilbakemelding');
-    await side.locator('#h-cta').click();
-    await side.locator('[name=ti-k][value="5"]').check();
-    await side.locator('#ti-send').click();
-    await side.locator('#ti-takk').waitFor();
-    // Når svaret er sendt, spør ikke forsiden mer
-    await side.evaluate(() => { location.hash = '#hjem'; });
-    await vises(side, 'v-hjem');
-    assert.ok(await side.locator('#h-cta').isHidden());
-    assert.equal(await side.locator('#h-status').innerText(), 'Du har svart');
-    // Den som ikke var med, får ingen knapp
-    await side.evaluate(() => localStorage.clear());
-    await side.reload();
-    await hopp('etter');
-    assert.equal(await side.locator('#h-title').textContent(), 'LANet er ferdig!');
-    assert.ok(await side.locator('#h-cta').isHidden() && await side.locator('#h-pill').isHidden());
-    // Når neste LAN har fått dato, er alt tilbake
-    await hopp('apen');
-    assert.equal(await side.locator('#h-cta').getAttribute('href'), '#pamelding');
-    assert.ok((await knapper()).includes('#deltakere'));
-  }));
+    const knapper = side => side.$$eval('nav.tiles a:not(.hide)', l => l.map(a => a.hash));
+    const knappeneUnder = side => side.evaluate(() => document.querySelector('nav.tiles').getBoundingClientRect().top > document.querySelector('.overview').getBoundingClientRect().top);
+    await t.test('en som var med', () => medSide(enhet, {}, async side => {
+      await hopp(side, 'metter');
+      assert.equal(await side.locator('#h-title').textContent(), 'LANet er ferdig!');
+      assert.deepEqual(await knapper(side), ['#info', '#hall'], 'Bare det som gjelder hele året');
+      assert.ok(await knappeneUnder(side), 'Knappene skal stå under Kommende og Tidligere LAN');
+      assert.equal(await side.locator('#h-cta').innerText(), 'Gi tilbakemelding');
+      await side.locator('#h-cta').click();
+      await side.locator('[name=ti-k][value="5"]').check();
+      await side.locator('#ti-send').click();
+      await side.locator('#ti-takk').waitFor();
+      // Når svaret er sendt, spør ikke forsiden mer
+      await side.evaluate(() => { location.hash = '#hjem'; });
+      await vises(side, 'v-hjem');
+      assert.ok(await side.locator('#h-cta').isHidden());
+      assert.equal(await side.locator('#h-status').innerText(), 'Du har svart');
+    }));
+    await t.test('en som ikke var med', () => medSide(enhet, {}, async side => {
+      await hopp(side, 'etter');
+      assert.equal(await side.locator('#h-title').textContent(), 'LANet er ferdig!');
+      assert.ok(await side.locator('#h-cta').isHidden() && await side.locator('#h-pill').isHidden());
+      // Når neste LAN har fått dato, er alt tilbake
+      await hopp(side, 'apen');
+      assert.equal(await side.locator('#h-cta').getAttribute('href'), '#pamelding');
+      assert.ok((await knapper(side)).includes('#deltakere'));
+      assert.ok(!await knappeneUnder(side));
+    }));
+    await t.test('når en admin har avsluttet LANet', () => medSide(enhet, {}, async side => {
+      await hopp(side, 'metter');
+      await side.evaluate(() => AFK.api('avslutt', { kode: 'demo', vinnere: [] }));
+      await side.reload();
+      await vises(side, 'v-hjem');
+      assert.equal(await side.locator('#h-navn').textContent(), 'AFK LAN Vår 2027');
+      assert.equal(await side.locator('#h-cta').innerText(), 'Gi tilbakemelding');
+    }));
+  });
 
   test(`testsiden på ulike tidspunkt på ${enhet}`, () => medSide(enhet, {}, async side => {
     await side.goto(base + '/?test=1');
