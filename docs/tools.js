@@ -762,11 +762,11 @@ async function spin() {
   const names = candidates();
   if (names.length < 2) { toast("Det må være minst to navn i hjulet."); return; }
   const rnd = new Uint32Array(1); crypto.getRandomValues(rnd);
-  const idx = rnd[0] % names.length, vinner = names[idx], prem = P.d.liste.find(p => p.id === $("w-premie").value);
+  const idx = rnd[0] % names.length, vinner = names[idx], prem = P.d.liste.find(p => p.id === $("w-premie").value), tv = $("w-tv").checked;
   P.spinning = true; $("w-spin").disabled = true; $("w-again").classList.add("hide"); $("w-win").classList.add("hide");
   P.last = { vinner, prem: prem?.id || null };
-  if (prem) { prem.vinner = vinner; prem.vist = true; }
-  const tv = $("w-tv").checked, venter = visNaa();
+  if (prem) { prem.vinner = vinner; prem.vist = !tv; } // vises trekningen på storskjermen, trenger ikke vinneren stå på lista der etterpå
+  const venter = visNaa();
   if (tv) P.d.trekning = { id: uid(), premie: prem ? prem.navn : "", kandidater: names, vinner, widx: idx, ny: true };
   renderVis(names);
   const save = savePrem(true, true);
@@ -810,7 +810,7 @@ function timeline() {
 const TVROW = 12; // premier per lysbilde
 function tvSlides() {
   const s = [], pr = S.prem?.liste || [];
-  // Er topp 3 vist, er turneringen ferdig på storskjermen. Deltakerne ser den fortsatt på siden.
+  // Er topp 3 vist, er turneringen ferdig på storskjermen.
   for (const t of S.tur || []) if (!t.topp3 || !topp3(t)) { const v = apenTur(t); s.push({ id: "t" + t.id, h: "<h2>" + esc(t.navn) + '</h2><p class="tv-sub">' + v.sub + "</p>" + v.html }); }
   for (let i = 0; i < pr.length; i += TVROW) {
     const l = pr.slice(i, i + TVROW);
@@ -882,10 +882,6 @@ function renderTv() {
   $("tv-name").textContent = S.sperret ? "Storskjermen" : e.navn || "AFK LAN";
   $("tv-name").classList.toggle("long", (e.navn || "").length > 26);
   show("tv-msg", S.sperret ? "Åpne lenken til storskjermen fra admin." : pr.melding || (none ? "Ingen LAN akkurat nå. Følg med for neste LAN!" : ""));
-  // Vinneren står ikke her før hjulet har stoppet.
-  const t = !none && !TV.busy && !(pr.trekning?.widx < 0) && pr.trekning, last = t ? "Siste trekning" + (t.premie ? " – " + esc(t.premie) : "") + ": <b>" + esc(t.vinner) + "</b>" : "";
-  if ($("tv-last").dataset.h !== last) { $("tv-last").innerHTML = last; $("tv-last").dataset.h = last; }
-  $("tv-last").classList.toggle("hide", !last);
   if (none) { tvTilLogo(); return; }
 
   const tl = timeline(); let ci = -1; tl.forEach((x, i) => { if (x.at <= now) ci = i; });
