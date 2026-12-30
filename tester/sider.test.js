@@ -189,10 +189,19 @@ describe('afklan.no', { concurrency: 4 }, () => { for (const enhet of Object.key
     assert.ok(await sperret('#b-redo'));
     assert.equal(await ulagret(), false, 'Likt det som er lagret');
 
-    // Et bord er like stort på skjermen i alle rommene
-    const bredder = [];
-    for (const i of [0, 1, 2]) { await klikk(`[data-room="${i}"]`); const b = await side.locator('#b-svg .b-bord').first().boundingBox(); bredder.push(Math.max(b.width, b.height)); }
-    assert.ok(Math.max(...bredder) - Math.min(...bredder) < 1, 'Ulik målestokk: ' + bredder);
+    // Rommet fyller bredden, og objektene har samme størrelse i forhold til bordene i alle rommene
+    const forhold = [];
+    for (const i of [0, 1, 2]) {
+      await klikk(`[data-room="${i}"]`);
+      for (const k of ['bord', 'sopp', 'pant', 'strom']) await klikk(`[data-add="${k}"]`);
+      forhold.push(await side.evaluate(() => {
+        const px = k => [...document.querySelectorAll('#b-svg .b-' + k + '>rect')].at(-1).getBoundingClientRect().width;
+        return [document.getElementById('b-svg').clientWidth / document.getElementById('b-stage').clientWidth > 0.95, ...['sopp', 'pant', 'strom'].map(k => (px(k) / px('bord')).toFixed(2))].join();
+      }));
+      for (let n = 0; n < 4; n++) await klikk('#b-undo');
+    }
+    assert.deepEqual(new Set(forhold), new Set(['true,0.56,0.44,0.33']));
+    await klikk('[data-room="0"]');
 
     // Forkast alt går tilbake til det lagrede, og kan selv angres
     await klikk('[data-room="0"]'); await klikk('[data-add="sofa"]');

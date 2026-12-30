@@ -222,9 +222,7 @@ function settMal(it, w, h) {
   const grense = v => Math.max(0.2, Math.min(20, r1(v)));
   w = grense(w); h = grense(h); [it.w, it.h] = it.r % 180 ? [h, w] : [w, h];
 }
-/** Alle rommene vises i samme målestokk, så et bord er like stort i alle. Salen og Foajéen fyller bredden. */
-const MALESTOKK = Math.max(...Object.values(STD).map(s => m(s.w)));
-const pxPerM = () => ($("b-stage").clientWidth - 6) / Math.max(MALESTOKK, room().w) * B.zoom;
+const pxPerM = () => ($("b-stage").clientWidth - 6) / room().w * B.zoom; // rommet fyller bredden
 function sizeSvg() {
   const R = room(), svg = $("b-svg"), px = pxPerM();
   svg.style.width = R.w * px + "px"; svg.style.height = R.h * px + "px"; visHank();
