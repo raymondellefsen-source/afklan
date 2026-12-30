@@ -299,6 +299,45 @@ describe('afklan.no', { concurrency: 4 }, () => { for (const enhet of Object.key
     assert.equal(await side.locator('[data-p="g1"] [data-pf="vist"]').isChecked(), false);
   }));
 
+  // Premieutdeling: storskjermen sier fra først, og viser så de valgte vinnerne én og én
+  test(`premieutdeling på storskjermen på ${enhet}`, () => medSide(enhet, { 'afk-kode': 'demo' }, async side => {
+    const p = (id, navn, vinner, kilde = 'egen') => ({ id, navn, kilde, vinner, vist: true });
+    await side.goto(base + '/?test=1#admin');
+    await side.waitForFunction(() => window.AFK?.S.adm, null, { timeout: VENT });
+    await side.evaluate(async liste => {
+      await AFK.api('dataSet', { kode: 'demo', key: 'turneringer', verdi: [{ id: 'x1', navn: 'CS', type: 'utslag', names: ['Team Rocket', 'Team Blå'], res: { r0m0: 0 }, publisert: false }] });
+      await AFK.api('dataSet', { kode: 'demo', key: 'premier', verdi: { liste, trekning: null, melding: '' } });
+    }, [p('g1', 'Gavekort', 'Ola Nordmann'), p('g2', 'Mus', 'Sara Hansen'), p('g3', 'Pokal', 'Team Rocket', 't:x1:1'), p('g4', 'Uten vinner', '')]);
+    await side.locator('.admin-nav [data-t="prem"]').dispatchEvent('click');
+    await side.locator('[data-u="g1"]').waitFor({ timeout: VENT });
+    assert.equal(await side.locator('[data-u]').count(), 3, 'Bare premier med vinner kan vises');
+    await side.locator('[data-u="g2"]').uncheck();
+    const tv = await side.context().newPage(), sier = x => tv.locator('#tv-usier', { hasText: x }).waitFor({ timeout: 20000 });
+    await tv.goto(base + '/?test=1&skjerm=' + await side.evaluate(() => AFK.S.adm.skjermKode) + '#skjerm');
+    await side.locator('#u-snart').click();
+    await sier('Først ut: Gavekort');
+    const sendt = await tv.evaluate(async () => JSON.stringify((await AFK.hentAapent()).premier));
+    assert.doesNotMatch(sendt, /Ola/, 'Vinneren skal ikke sendes til storskjermen før den vises');
+    await side.locator('#u-neste').click();
+    await sier('Og vinneren er');
+    assert.equal(await tv.locator('#tv-unavn').isVisible(), false, 'Vinneren kom for tidlig');
+    await tv.locator('#tv-utdel.apen').waitFor({ timeout: 20000 });
+    assert.equal(await tv.locator('#tv-unavn').innerText(), 'Ola N.');
+    assert.equal(await side.locator('#u-neste').isDisabled(), true, 'Neste skal vente til vinneren er vist');
+    await side.locator('#u-neste:enabled', { hasText: 'Pokal' }).click({ timeout: 20000 });
+    await sier('Og vinneren er');
+    await tv.locator('#tv-utdel.apen').waitFor({ timeout: 20000 });
+    assert.equal(await tv.locator('#tv-unavn').innerText(), 'Team Rocket', 'Lagnavn skal ikke kortes ned');
+    await tv.locator('#tv-utdel').waitFor({ state: 'hidden', timeout: 30000 });
+    assert.deepEqual(await side.evaluate(async () => (await AFK.api('dataGet', { kode: 'demo', key: 'premier' })).verdi.liste.map(x => !!x.delt)), [true, false, true, false]);
+    // Kan tas bort før noen er vist
+    await side.locator('[data-u="g2"]').check({ timeout: 20000 });
+    await side.locator('#u-snart:enabled').click({ timeout: 20000 });
+    await sier('Først ut: Mus');
+    await side.locator('#u-skjul').click();
+    await tv.locator('#tv-utdel').waitFor({ state: 'hidden', timeout: 20000 });
+  }));
+
   test(`innloggingen til admin på ${enhet}`, () => medSide(enhet, {}, async side => {
     await side.goto(base + '/admin');
     await vises(side, 'v-admin');

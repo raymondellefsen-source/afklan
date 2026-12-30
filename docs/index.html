@@ -198,6 +198,13 @@
     <div class="tv-winfo"><p class="tv-brand">Loddtrekning</p><h2 id="tv-wprem"></h2><span class="tv-wcat" id="tv-wcat"></span><p class="tv-won" id="tv-won" aria-live="assertive"></p></div>
     <div class="tv-wstage"><canvas id="tv-canvas"></canvas><div class="tv-winner" id="tv-winner"><small>Vinner</small><strong id="tv-wwin"></strong></div></div>
   </div>
+  <div class="tv-utdel hide" id="tv-utdel">
+    <p class="tv-brand">Premieutdeling</p><h2 id="tv-uprem"></h2><p class="tv-usier" id="tv-usier" aria-live="assertive"></p>
+    <div class="tv-uscene">
+      <svg class="tv-gave" viewBox="0 0 200 200" aria-hidden="true"><g class="tv-boks"><path fill="#c8202b" d="M30 92h140v88a8 8 0 0 1-8 8H38a8 8 0 0 1-8-8z"/><path fill="#ffd166" d="M86 92h28v96H86z"/></g><g class="tv-lokk"><path fill="none" stroke="#ffd166" stroke-width="12" stroke-linejoin="round" d="M100 60C70 60 44 44 56 26s40 6 44 34c4-28 32-52 44-34s-14 34-44 34z"/><rect width="164" height="34" x="18" y="60" fill="#e0353f" rx="8"/><path fill="#ffd166" d="M86 60h28v34H86z"/></g></svg>
+      <strong class="tv-unavn" id="tv-unavn"></strong>
+    </div>
+  </div>
   <div class="tv-topp hide" id="tv-topp">
     <p class="tv-brand">Topp 3</p><h2 id="tv-tnavn"></h2><p class="tv-tsier" id="tv-tsier" aria-live="assertive"></p>
     <div class="tv-pall">
@@ -872,6 +879,14 @@
         <details class="fold"><summary>Legg til flere samtidig</summary><form id="p-bulk"><p class="muted">Én premie per linje. Tall først betyr antall.</p><textarea id="p-bulk-t" rows="4" aria-label="Premier, én per linje" placeholder="2 Gavekort 500 kr&#10;Gamingmus"></textarea><div class="actions"><button class="sm" type="submit">Legg til alle</button></div></form></details>
         <p class="hint" id="p-sum" style="margin:10px 0 0"></p>
         <datalist id="p-names"></datalist>
+      </div>
+
+      <div class="panel" data-seen="skjerm" data-where="viser vinneren når du trykker på den røde knappen.">
+        <h3>Premieutdeling</h3>
+        <p class="hint" style="margin-top:0">Vis vinnerne én og én, med litt spenning først. Huk av for dem du vil vise. De kommer i samme rekkefølge som her.</p>
+        <div id="u-rows" class="u-rows"></div>
+        <p class="hint" id="u-status" role="status"></p>
+        <div class="actions"><button type="button" id="u-snart">Si at vinnerne kommer snart</button><button type="button" class="red" id="u-neste">Vis vinneren</button><button type="button" class="sm hide" id="u-skjul">Ta bort fra storskjermen</button></div>
       </div>
 
       <div class="panel" data-seen="skjerm" data-where="viser trekningen når du huker av for det under.">

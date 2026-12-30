@@ -689,12 +689,12 @@ function renderPrem() {
   $("w-premie").value = open.some(p => p.id === cur) ? cur : P.noPrize ? "" : open[0]?.id || "";
   $("w-egen-wrap").classList.toggle("hide", $("w-kilde").value !== "egen");
   const c = candidates(); $("w-count").textContent = c.length + " navn er med i trekningen." + (P.skip.size ? " " + P.skip.size + " er tatt ut fordi de ikke var her." : "");
-  renderVis(c);
+  renderVis(c); renderUtdel();
 }
 /* Hjulet på storskjermen før trekningen: en trekning uten vinner (widx -1). «forrige» er trekningen som sto der, og settes tilbake når hjulet tas bort. */
-const visNaa = () => P.d.trekning?.widx < 0, visPremie = () => P.d.liste.find(p => p.id === $("w-premie").value)?.navn || "";
+const visNaa = () => P.d.trekning?.widx === -1, visPremie = () => P.d.liste.find(p => p.id === $("w-premie").value)?.navn || "";
 function visHjul(c) {
-  const t = P.d.trekning, forrige = visNaa() ? t.forrige : t;
+  const t = P.d.trekning, forrige = visNaa() ? t.forrige : t?.widx >= 0 ? t : null;
   P.visId = uid(); // ny id hver gang, så to admins som lagrer samtidig ikke får et hjul som er satt sammen av begge
   P.d.trekning = { id: P.visId, premie: visPremie(), kandidater: c, vinner: "", widx: -1, ny: true, ...(forrige ? { forrige } : {}) };
 }
@@ -712,6 +712,45 @@ function renderVis(c) {
   $("w-visnaa").classList.toggle("hide", !vis && !snurrer);
   $("w-visnaa").textContent = snurrer ? "Hjulet snurrer på storskjermen. Vinneren vises her etterpå." : vis ? "Hjulet med " + P.d.trekning.kandidater.length + " navn står på storskjermen og venter. " + (ulik ? "Valgene her er ikke de samme som på storskjermen." : "Trykk på «Snurr hjulet» når dere er klare.") : "";
 }
+/* Premieutdelingen: vinnere som er bestemt, vises én og én på storskjermen. Den ligger i «trekning» uten kandidater, så serveren sender den videre som den er:
+   widx -2 = vinnerne kommer snart (premie = den første ut, uten vinner), -3 = vis vinneren, flere kommer, -4 = vis den siste vinneren.
+   På premien er «valgt» haken i lista, og «delt» at vinneren er vist. */
+const UT = { snart: -2, flere: -3, siste: -4 }, utNaa = () => [UT.snart, UT.flere].includes(P.d.trekning?.widx);
+const erValgt = p => !!p.vinner && (p.valgt ?? !p.delt), utKo = () => P.d.liste.filter(erValgt);
+/** Navnet slik storskjermen skal vise det. Serveren korter ned alt med mellomrom, så de byttes ut her og tilbake i tvUtdel(). Lag i turneringer beholder hele navnet. */
+const utNavn = p => { const k = forkort([p.vinner])[0]; return (k !== p.vinner || p.kilde.startsWith("t:") ? k : kort(k)).replace(/\s+/g, "␣"); };
+function utSett(widx, p) {
+  for (const x of utKo()) x.vist = false; // ellers står vinnerne på lista på storskjermen før de er vist
+  P.utId = uid();
+  P.d.trekning = { id: P.utId, premie: p?.navn || "", kandidater: [], vinner: widx === UT.snart ? "" : utNavn(p), widx, ny: true };
+}
+function renderUtdel() {
+  const l = P.d.liste.filter(p => p.vinner), ko = utKo(), t = P.d.trekning, aktiv = utNaa(), snart = t?.widx === UT.snart, neste = ko[0];
+  if (snart && t.id === P.utId && t.premie !== (neste?.navn || "")) { utSett(UT.snart, neste); savePrem(false, true); }
+  $("u-rows").innerHTML = l.length ? l.map(p => '<label class="chk"><input type="checkbox" data-u="' + esc(p.id) + '"' + (erValgt(p) ? " checked" : "") + "><span><b>" + esc(p.navn) + "</b> – " + esc(p.vinner) + (p.delt ? ' <span class="muted">(vist)</span>' : "") + "</span></label>").join("") : '<p class="empty">Ingen premier har fått en vinner ennå.</p>';
+  $("u-snart").classList.toggle("hide", aktiv); $("u-snart").disabled = !ko.length || !!P.utVent;
+  $("u-neste").disabled = !ko.length || !!P.utVent || P.spinning; $("u-neste").textContent = neste ? "Vis vinneren av " + neste.navn : "Vis vinneren";
+  $("u-skjul").classList.toggle("hide", !aktiv);
+  const apne = ko.filter(p => p.vist).length;
+  $("u-status").textContent = P.utVent ? "Vinneren vises på storskjermen nå." :
+    snart ? "Storskjermen sier at vinnerne kommer snart. " + (ko.length ? "Trykk på den røde knappen når dere er klare." : "Huk av for minst én vinner.") :
+    aktiv ? "Vinneren står på storskjermen til du viser den neste eller tar den bort." :
+    apne ? (apne === 1 ? "Én av vinnerne står" : apne + " av vinnerne står") + " allerede på lista på storskjermen, og tas bort derfra når du starter. Skal de være hemmelige til da, slår du av «Vis vinneren på storskjermen» på premien." : "";
+}
+$("u-rows").addEventListener("change", e => {
+  const p = P.d.liste.find(x => x.id === e.target.dataset.u); if (!p) return;
+  p.valgt = e.target.checked; if (p.valgt && utNaa()) p.vist = false;
+  renderPrem(); savePrem(false, true);
+  [...$("u-rows").querySelectorAll("input")].find(x => x.dataset.u === p.id)?.focus();
+});
+$("u-snart").addEventListener("click", () => { utSett(UT.snart, utKo()[0]); renderPrem(); savePrem(true, true); toast("Storskjermen viser det om noen sekunder."); });
+$("u-neste").addEventListener("click", () => {
+  const ko = utKo(), p = ko[0]; if (!p || P.utVent) return;
+  utSett(ko.length > 1 ? UT.flere : UT.siste, p); p.valgt = false; p.delt = true;
+  P.utVent = setTimeout(() => { P.utVent = null; if (P.d) renderPrem(); }, 16000); // storskjermen skal rekke å hente og vise den før neste
+  renderPrem(); savePrem(true, true);
+});
+$("u-skjul").addEventListener("click", () => { P.d.trekning = null; renderPrem(); savePrem(true, true); });
 $("w-vis").addEventListener("click", () => {
   const c = candidates(); if (c.length < 2) { toast("Det må være minst to navn i hjulet."); return; }
   $("w-tv").checked = true; visHjul(c); renderPrem(); savePrem(true, true); toast("Hjulet kommer på storskjermen om noen sekunder.");
@@ -736,7 +775,7 @@ $("p-rows").addEventListener("change", e => {
   const row = e.target.closest("[data-p]"), f = e.target.dataset.pf; if (!row || !f) return;
   const p = P.d.liste.find(x => x.id === row.dataset.p);
   if (f === "verdi") p.verdi = Math.max(0, +e.target.value || 0);
-  else if (f === "vist") p.vist = e.target.checked; else if (f === "vinner") p.vinner = e.target.value.trim().slice(0, 60);
+  else if (f === "vist") p.vist = e.target.checked; else if (f === "vinner") { p.vinner = e.target.value.trim().slice(0, 60); delete p.delt; delete p.valgt; }
   else { p.kilde = e.target.value; if (!p.kilde.startsWith("t:") && p.vinner && p.kilde === "hjul") p.vinner = ""; syncTour(); }
   renderPrem(); savePrem();
 });
@@ -765,7 +804,7 @@ async function spin() {
   const idx = rnd[0] % names.length, vinner = names[idx], prem = P.d.liste.find(p => p.id === $("w-premie").value), tv = $("w-tv").checked;
   P.spinning = true; $("w-spin").disabled = true; $("w-again").classList.add("hide"); $("w-win").classList.add("hide");
   P.last = { vinner, prem: prem?.id || null };
-  if (prem) { prem.vinner = vinner; prem.vist = !tv; } // vises trekningen på storskjermen, trenger ikke vinneren stå på lista der etterpå
+  if (prem) { prem.vinner = vinner; delete prem.valgt; delete prem.delt; if (tv) { prem.vist = false; prem.delt = true; } } // vises trekningen på storskjermen, trenger ikke vinneren stå på lista der etterpå
   const venter = visNaa();
   if (tv) P.d.trekning = { id: uid(), premie: prem ? prem.navn : "", kandidater: names, vinner, widx: idx, ny: true };
   renderVis(names);
@@ -963,12 +1002,14 @@ function tvOppsett(t) {
   return tvWheelImg(t.kandidater, cv.width);
 }
 const tvSkrift = () => document.fonts?.load("800 20px Inter").catch(() => {});
+/** Hent oftere det første kvarteret, så det skjer noe raskt når admin trykker. */
+function tvOftere() { if (Date.now() - TV.hentet > 3000 && Date.now() - (TV.ventFra ||= Date.now()) < 9e5) tvPoll(); }
 /** Før trekningen: hjulet går sakte rundt til admin snurrer det. Tegnes på nytt når navnene, premien eller størrelsen på skjermen endres. */
 async function tvVent(t) {
   const ov = $("tv-wheel"), cv = $("tv-canvas");
   ov.classList.remove("hide", "won"); ov.classList.add("vent");
   const key = JSON.stringify([t.premie, t.kandidater, cv.clientWidth, devicePixelRatio]);
-  if (Date.now() - TV.hentet > 3000 && Date.now() - (TV.ventFra ||= Date.now()) < 9e5) tvPoll(); // hent oftere det første kvarteret, så hjulet snurrer raskt når admin trykker
+  tvOftere();
   if (TV.vent?.key === key) return;
   const v = TV.vent = { key, rot: TV.vent?.rot || 0 };
   $("tv-won").textContent = "Trekningen starter snart";
@@ -984,6 +1025,8 @@ async function tvVent(t) {
 async function tvDraw(now) {
   const t = S.prem?.trekning;
   if (TV.busy) return;
+  tvUtdel(t?.widx < -1 && t.id !== TV.utVist ? t : null, now);
+  if (t?.widx < -1) { TV.vent = null; $("tv-wheel").classList.add("hide"); return; }
   if (t?.widx < 0 && t.kandidater?.length) { tvVent(t); return; }
   const vent = TV.vent; TV.vent = null; TV.ventFra = 0;
   if (vent) $("tv-wheel").classList.add("hide"); // vises igjen under hvis det er trukket
@@ -1007,6 +1050,31 @@ async function tvDraw(now) {
     requestAnimationFrame(step);
   });
   setTimeout(() => { stop(); setTimeout(() => { ov.classList.add("hide"); TV.busy = false; renderTv(); }, 20000); }, wait + ms + 300);
+}
+/** Premieutdelingen: sier at vinnerne kommer, og viser dem én og én med litt spenning først. Kodene i widx står ved UT. */
+function tvUtdel(t, now) {
+  const ov = $("tv-utdel");
+  if (!t) {
+    if (!TV.ut) return;
+    TV.ut = ""; TV.ventFra = 0; tvTilLogo(); ov.classList.add("ut"); setTimeout(() => { if (!TV.ut) ov.classList.add("hide"); }, 900);
+    return;
+  }
+  const snart = t.widx === UT.snart, siste = t.widx === UT.siste, key = snart ? "snart" + t.premie : t.id, gammel = now - t.tid > 90000;
+  if (!siste) tvOftere();
+  if (TV.ut === key) return;
+  if (siste && gammel) { TV.utVist = t.id; tvUtdel(null); return; }
+  TV.ut = key; TV.ventFra = 0;
+  const si = x => { $("tv-usier").textContent = x; }, h = $("tv-uprem"), n = $("tv-unavn"), passer = (el, stor, vw) => { el.style.fontSize = "min(" + stor + "," + (vw / Math.max(...el.textContent.split(/\s+/).map(w => w.length))).toFixed(1) + "vw)"; }; // lange ord skal ikke deles
+  ov.className = "tv-utdel " + (snart ? "snart" : "");
+  h.textContent = snart ? "Snart viser vi vinnerne" : t.premie; passer(h, "clamp(30px,5vw,96px)", 110);
+  n.textContent = snart ? "" : t.vinner.replaceAll("␣", " "); passer(n, "clamp(34px,6.4vw,124px)", 100);
+  if (snart) { si(t.premie ? "Først ut: " + t.premie : "Følg med!"); return; }
+  const apne = () => { ov.classList.remove("spent"); ov.classList.add("apen"); si("Gratulerer!"); };
+  if (gammel) { apne(); return; } // siden er lastet på nytt mens vinneren står der
+  TV.busy = true; si("Hvem har vunnet?");
+  setTimeout(() => { ov.classList.add("spent"); si("Og vinneren er …"); }, 2500);
+  setTimeout(() => { apne(); tvConfetti(); }, 7500);
+  setTimeout(() => { TV.busy = false; if (siste) TV.utVist = t.id; renderTv(); }, siste ? 27500 : 9500);
 }
 /** Topp 3 i en turnering: 3. plass, 2. plass, en liten pause og så vinneren. */
 function tvTopp(now) {
