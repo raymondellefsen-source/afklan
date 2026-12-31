@@ -84,6 +84,12 @@ Regnearket har disse fanene:
 - Nedtellingen i admin til bildet forsvinner (`visBorte()`) og storskjermen regner begge fra `tid` med `TVTID`, så de må endres samlet.
 - Trekkes en premie på storskjermen, slås `vist` av på premien, så den ikke står under «Premievinnere» etterpå.
 - Når topp 3 er vist, hopper storskjermen over turneringen (`tvSlides()`). Etter et minutt vises den heller ikke for deltakerne (`turSynlig()`), og admin slår av `publisert` (`ventFerdig()`).
+- Turneringsformene ligger i `FORMER` i `docs/tools.js`, med navn, grenser og forklaringen man trykker seg inn på (i admin under valget, og på siden Turneringer). Alle resultatene ligger flatt i `res` på turneringen, så det krever ingen ny Code.gs:
+  - `utslag`: `r0m0` (runde og kamp) er 0 eller 1 for den som vant. `gruppe`: `0-2` er `a`, `b` eller `u`.
+  - `dobbel`: vinnertreet som utslag, «Andre sjanse» i `l0m0`, finalen i `f0` og omkampen i `f1` (`dobbel()`).
+  - `sluttspill`: gruppene som `gruppe` og sluttspillet som `utslag`. Står noen helt likt om en plass videre, ligger valget til admin i `q0` for gruppe A (`gruppe()`).
+  - `poeng`: `p0-3` er poengene til nummer 3 i første runde, og `runder` er antallet runder (`poengTab()`).
+  - `endre()` fjerner resultater i kamper som får andre spillere når et tidligere resultat endres.
 - Topp 3: admin trykker på «Vis topp 3 på storskjermen» i fanen Turnering. Da lagres `topp3: { id, tid }` på turneringen, og storskjermen viser 3., 2. og så 1. plass (`tvTopp()`). `hemmelig` skjuler vinneren på sidene til topp 3 er vist (`apenTur()`), men ikke i dataene som sendes. `bronse` er valgt 3. plass i utslag, ellers deles den. Alt ligger i turneringen, så det krever ingen ny Code.gs.
 - Storskjermen henter `?a=skjerm` uten innlogging, men fra `VERSJON` 13 med en kode som ligger i lenken fra admin (`skjermKode()`). Koden huskes i nettleseren (`afk-skjerm`), tas bort fra adressefeltet og byttes når LANet avsluttes. Uten riktig kode er svaret som `?a=public`. Det svaret har program, turneringer og premier, men ikke deltakerlisten eller Telegram-lenken.
 - «Finn meg» og «Se ditt barn»: nummeret må stemme helt, men én skrivefeil i fornavnet godtas, og to når det har minst seks bokstaver (`navnAvstand()`).

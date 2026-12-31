@@ -160,7 +160,7 @@ describe('afklan.no', { concurrency: 4 }, () => { for (const enhet of Object.key
     await tv.goto(base + '/?test=1&skjerm=' + await side.evaluate(() => AFK.S.adm.skjermKode) + '#skjerm');
     const tekst = await tv.evaluate(async () => { const f = AFK_T; await new Promise(r => setTimeout(r, 1500)); f.renderPublic(); return document.getElementById('pub-tur').textContent; });
     assert.match(tekst, /Vinneren vises snart/);
-    assert.match(tekst, /Vinner–$/, 'Vinneren skal være skjult før topp 3 er vist');
+    assert.match(tekst, /Vinner–Slik fungerer utslag/, 'Vinneren skal være skjult før topp 3 er vist');
     await side.locator('#tu-topp').click();
     await tv.locator('#tv-topp.vis3').waitFor({ timeout: 20000 });
     assert.equal(await tv.locator('#tv-topp .p3 .tv-pnavn').innerText(), 'Sara\nEmil');
@@ -291,6 +291,75 @@ describe('afklan.no', { concurrency: 4 }, () => { for (const enhet of Object.key
     await side.locator('#tu-topp').click();
     assert.equal(await side.locator('#tu-pub').isChecked(), true);
     await tv.locator('#tv-topp.vis3').waitFor({ timeout: 20000 });
+  }));
+
+  // Alle turneringsformene lages i admin og spilles ferdig med det første navnet som vinner. Deltakerne ser dem, med forklaring.
+  test(`turneringsformene på ${enhet}`, () => medSide(enhet, { 'afk-kode': 'demo' }, async side => {
+    await side.goto(base + '/?test=1#admin');
+    await side.waitForFunction(() => window.AFK?.S.adm, null, { timeout: VENT });
+    await side.locator('.admin-nav [data-t="turn"]').dispatchEvent('click');
+    await side.locator('#tu-new').waitFor({ timeout: VENT });
+    const trykk = (s, i = 0) => side.evaluate(([s, i]) => document.querySelectorAll('#tu-view ' + s)[i].click(), [s, i]);
+    const ny = async (type, antall) => {
+      if (await side.locator('[data-tu="ny"]').count()) await side.locator('[data-tu="ny"]').click();
+      await side.locator('#tu-navn').fill('Prøve ' + type);
+      await side.locator('#tu-type').selectOption(type);
+      await side.locator('#tu-names').fill(Array.from({ length: antall }, (_, i) => 'Lag ' + (i + 1)).join('\n'));
+      await side.locator('#tu-shuffle').uncheck();
+      await side.locator('#tu-new [type=submit]').click();
+      await side.locator('#tu-view h3', { hasText: 'Prøve ' + type }).waitFor({ timeout: VENT });
+    };
+    // Kamper der begge er klare, og ingen har vunnet
+    const spill = async (maks = 99) => { for (let i = 0; i < maks; i++) if (!await side.evaluate(() => { const m = [...document.querySelectorAll('#tu-view .b-match')].find(m => m.querySelectorAll('[data-m]').length === 2 && !m.querySelector('.win')); m?.querySelector('[data-m]').click(); return !!m; })) return; };
+    const klar = () => side.locator('#tu-topp3 .hint', { hasText: 'Slå på' }).waitFor({ timeout: VENT });
+
+    await side.locator('#tu-type').selectOption('dobbel');
+    await side.locator('#tu-form summary').click();
+    assert.match(await side.locator('#tu-form').innerText(), /Slik fungerer dobbel utslag[^]*tape to kamper/);
+
+    await ny('dobbel', 5);
+    await spill(); await klar();
+    assert.equal(await side.locator('.b-champ').innerText(), 'Lag 1');
+    await trykk('[data-m="f0"]', 1);
+    assert.equal(await side.locator('[data-m="f1"]').count(), 2, 'Taper den ubeseirede finalen, skal det bli omkamp');
+    await trykk('[data-m="f1"]', 1); await klar();
+    assert.notEqual(await side.locator('.b-champ').innerText(), 'Lag 1');
+    await trykk('#tu-pub');
+
+    await ny('sluttspill', 6);
+    for (const k of ['0-2', '0-4', '2-4', '1-3', '1-5']) await trykk(`[data-g="${k}"][data-v="${k === '2-4' ? 'u' : 'a'}"]`);
+    await trykk('[data-g="3-5"][data-v="a"]');
+    assert.equal(await side.locator('[data-lodd]').count(), 1, 'Lag 3 og Lag 5 står helt likt');
+    await trykk('[data-q="0"][data-hvem="4"]');
+    assert.equal(await side.locator('.tu-table .videre').count(), 4);
+    await spill(); await klar();
+    // Et nytt resultat i gruppa gir andre kamper i sluttspillet, og da må admin svare ja først
+    await trykk('[data-g="2-4"][data-v="a"]');
+    await side.locator('#modal:not(.hide)').waitFor({ timeout: VENT });
+    await side.locator('#modal button.red').click();
+    await side.waitForFunction(() => document.querySelector('#tu-view .b-champ').textContent === '–', null, { timeout: VENT });
+    assert.match(await side.locator('.tu-slutt').innerText(), /Lag 3/);
+    await trykk('#tu-pub');
+
+    await side.locator('[data-tu="ny"]').click();
+    await side.locator('#tu-type').selectOption('poeng'); await side.locator('#tu-runder').fill('2');
+    await ny('poeng', 3);
+    for (const [r, l] of [[10, 5, 0], [1, 8, 0]].entries()) {
+      await side.locator(`[data-runde="${r}"]`).click();
+      for (const [i, p] of l.entries()) await side.locator(`[data-poeng="p${r}-${i}"]`).fill(String(p));
+      await side.locator(`[data-poeng="p${r}-2"]`).press('Tab');
+    }
+    await klar();
+    assert.match((await side.locator('#tu-stilling tbody tr').first().innerText()).replace(/\s+/g, ' '), /^1 Lag 2 5 8 13/);
+    await trykk('#tu-pub');
+
+    await side.evaluate(() => { location.hash = '#turneringer'; });
+    await vises(side, 'v-turneringer');
+    await side.locator('#pub-tur .panel').nth(2).waitFor({ timeout: VENT });
+    assert.equal(await side.locator('#former details').count(), 5);
+    const f = side.locator('#pub-tur details').first();
+    await f.locator('summary').click();
+    assert.match(await f.innerText(), /omkamp/);
   }));
 
   test(`trekning av en premie på storskjermen på ${enhet}`, () => medSide(enhet, { 'afk-kode': 'demo' }, async side => {
