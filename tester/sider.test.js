@@ -419,6 +419,37 @@ describe('afklan.no', { concurrency: 4 }, () => { for (const enhet of Object.key
     await tv.locator('#tv-utdel').waitFor({ state: 'hidden', timeout: 20000 });
   }));
 
+  // Beskjeden: står til den fjernes, eller forsvinner av seg selv når tiden er ute
+  test(`beskjed på storskjermen på ${enhet}`, () => medSide(enhet, { 'afk-kode': 'demo' }, async side => {
+    await side.goto(base + '/?test=1#admin');
+    await side.waitForFunction(() => window.AFK?.S.adm, null, { timeout: VENT });
+    await side.locator('.admin-nav [data-t="prem"]').dispatchEvent('click');
+    await side.locator('#p-rows > *').first().waitFor({ timeout: VENT });
+    const tv = await side.context().newPage(), status = x => side.locator('#p-mstatus', { hasText: x }).waitFor({ timeout: 5000 });
+    await tv.goto(base + '/?test=1&skjerm=' + await side.evaluate(() => AFK.S.adm.skjermKode) + '#skjerm');
+    const sier = async x => { await tv.locator('#tv-msg', { hasText: x }).waitFor({ timeout: 20000 }); assert.equal(await tv.locator('#tv-msg').innerText(), x); };
+    await side.locator('#p-melding').fill('Pizzaen er klar!');
+    await side.locator('#p-msave').click();
+    await status('til du fjerner den'); await sier('Pizzaen er klar!');
+    const str = id => tv.evaluate(id => parseFloat(getComputedStyle(document.getElementById(id)).fontSize), id);
+    assert.ok(await str('tv-msg') > 1.5 * await str('tv-name'), 'Beskjeden skal være det tydeligste i feltet');
+    await side.locator('#p-melding').fill('Turneringen starter');
+    await side.locator('#p-mtid').selectOption('5');
+    await side.locator('#p-msave').click();
+    await status('om 5 minutter'); await sier('Turneringen starter');
+    // Klokka på begge stilles fem minutter fram
+    for (const s of [side, tv]) await s.evaluate(() => { const n = Date.now; Date.now = () => n() + 301000; });
+    await tv.locator('#tv-msg').waitFor({ state: 'hidden', timeout: 5000 });
+    assert.equal(await tv.locator('#tv-hero.beskjed').count(), 0, 'Det gule feltet skal bort med beskjeden');
+    await status('Tiden er ute');
+    assert.equal(await side.locator('#p-melding').inputValue(), 'Turneringen starter', 'Teksten skal stå, så den kan vises igjen');
+    await side.locator('#p-msave').click();
+    await status('om 5 minutter'); await sier('Turneringen starter');
+    await side.locator('#p-mclear').click();
+    await tv.locator('#tv-msg').waitFor({ state: 'hidden', timeout: 20000 });
+    await side.locator('#p-mstatus').waitFor({ state: 'hidden', timeout: 5000 });
+  }));
+
   test(`innloggingen til admin på ${enhet}`, () => medSide(enhet, {}, async side => {
     await side.goto(base + '/admin');
     await vises(side, 'v-admin');

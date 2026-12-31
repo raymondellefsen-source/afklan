@@ -576,6 +576,19 @@ const naaTid = () => Date.now() + (S.skew || 0);
 const TVTID = { hjul: { vist: 18000, borte: 38000 }, utdel: { vist: 16000, borte: 36000 }, topp: { vist: 22000, borte: 42000 } };
 /** Hvor lenge bildet skal stå fra nå, men minst så lenge som min. */
 const tvIgjen = (hva, tid, min) => Math.max(min, tid + TVTID[hva].borte - naaTid());
+/* Beskjeden på storskjermen kan ha en slutt. Den ligger bakerst i teksten som «␞» og sekunder i base 36, fordi serveren bare sender selve teksten videre.
+   Storskjermen tar den bort selv, så admin trenger ikke være åpen. */
+const medSlutt = (tekst, min) => tekst && min ? tekst + "␞" + Math.round(naaTid() / 1000 + min * 60).toString(36) : tekst;
+function beskjed(m) { const [, tekst, slutt] = /^([^]*?)(?:␞([0-9a-z]+))?$/.exec(m || ""), til = slutt ? parseInt(slutt, 36) * 1000 : 0; return { tekst, til, vises: !!tekst && (!til || naaTid() < til) }; }
+/** Sier i admin om beskjeden står på storskjermen, og hvor lenge. */
+function visBeskjed() {
+  const b = beskjed(P.d?.melding), s = Math.ceil((b.til - naaTid()) / 1000), min = Math.ceil(s / 60), el = $("p-mstatus");
+  const tekst = !b.tekst ? "" : !b.vises ? "Tiden er ute, så beskjeden er borte fra storskjermen. Trykk på «Vis beskjeden» for å vise den igjen." :
+    !b.til ? "Beskjeden står på storskjermen til du fjerner den." :
+    "Beskjeden forsvinner fra storskjermen om " + (s < 60 ? s + (s === 1 ? " sekund" : " sekunder") : min + (min === 1 ? " minutt" : " minutter")) + ", kl. " + hm(new Date(b.til)) + ".";
+  if (el.textContent !== tekst) el.textContent = tekst; el.classList.toggle("hide", !tekst);
+}
+function fyllBeskjed() { $("p-melding").value = beskjed(P.d.melding).tekst; $("p-mtid").value = P.d.meldingMin || ""; visBeskjed(); }
 /** Teller ned i admin til bildet forsvinner fra storskjermen. */
 function visBorte() {
   const t = P.d?.trekning, tur = (T.list || []).find(x => x.id === T.cur);
@@ -587,7 +600,7 @@ function visBorte() {
   };
   sett("w-borte", "hjul", t?.widx >= 0 && !P.spinning && t.tid); sett("u-borte", "utdel", t?.widx === UT.siste && !P.utVent && t.tid); sett("tu-borte", "topp", tur?.topp3?.tid);
 }
-setInterval(() => { if (S.kode) visBorte(); }, 500);
+setInterval(() => { if (S.kode) { visBorte(); visBeskjed(); } }, 500);
 /** Turneringen slik deltakerne og storskjermen ser den. Er vinneren hemmelig, vises den først når topp 3 er vist. */
 function apenTur(t) {
   const type = form(t).navn;
@@ -838,14 +851,14 @@ async function loadPrem() {
   await premLager.ferdig();
   const n = premLager.nr(), [a] = await Promise.all([api("dataGet", { kode: S.kode, key: "premier" }), hentTur()]);
   if (n === premLager.nr() || !P.d) { P.d = a.verdi && a.verdi.liste ? a.verdi : { liste: [], trekning: null, melding: "" }; premLager.hentet(a); }
-  $("p-melding").value = P.d.melding || "";
+  fyllBeskjed();
   if (syncTour()) savePrem(true, true);
   renderPrem();
 }
 let sendtTrekning = null; // «ny» fjernes bare fra trekningen som faktisk ble sendt, og den får tiden, som serveren også setter
 const premLager = lagrer("premier", "t-prem", () => { sendtTrekning = P.d.trekning; return P.d; }, (for_, de) => {
   P.d = slaSammen(for_ || {}, P.d, de?.liste ? de : { liste: [], trekning: null, melding: "" });
-  if (document.activeElement !== $("p-melding")) $("p-melding").value = P.d.melding || "";
+  if (![$("p-melding"), $("p-mtid")].includes(document.activeElement)) fyllBeskjed();
   renderPrem();
 }, quiet => { if (sendtTrekning?.ny) { delete sendtTrekning.ny; sendtTrekning.tid = naaTid(); } if (!quiet) toast("Lagret"); });
 const savePrem = premLager.save;
@@ -984,8 +997,12 @@ $("p-nylenke").addEventListener("click", async e => {
   try { S.adm.skjermKode = (await api("skjermNy", { kode: S.kode })).skjermKode; renderPrem(); toast("Den nye lenken er klar."); } catch (err) { toast(err.message); }
   b.disabled = false;
 });
-$("p-msave").addEventListener("click", () => { P.d.melding = $("p-melding").value.trim().slice(0, 300); savePrem(true); });
-$("p-mclear").addEventListener("click", () => { $("p-melding").value = ""; P.d.melding = ""; savePrem(true); });
+$("p-msave").addEventListener("click", () => {
+  const min = +$("p-mtid").value;
+  P.d.melding = medSlutt($("p-melding").value.trim().slice(0, 290), min); P.d.meldingMin = min; // serveren tar med 300 tegn, og slutten må få plass
+  visBeskjed(); savePrem(true);
+});
+$("p-mclear").addEventListener("click", () => { $("p-melding").value = ""; P.d.melding = ""; visBeskjed(); savePrem(true); });
 for (const id of ["w-kilde", "w-uten", "w-premie"]) $(id).addEventListener("change", () => { P.skip.clear(); P.noPrize = $("w-premie").value === ""; renderPrem(); });
 $("w-egen").addEventListener("input", renderPrem);
 async function spin() {
@@ -1054,7 +1071,7 @@ function tvSlide() {
   if (TV.bytter || TV.busy) return; // midt i et bytte, eller dekket av hjulet eller topp 3
   const sl = tvSlides(), n = sl.length + 1, box = $("tv-slide"), fit = $("tv-fit");
   if (Date.now() - TV.slideT > 15000) { TV.slide++; TV.slideT = Date.now(); }
-  const s = sl[TV.slide % n - 1], id = s?.id || "", key = id && s.h + innerWidth + "x" + innerHeight;
+  const s = sl[TV.slide % n - 1], id = s?.id || "", key = id && s.h + innerWidth + "x" + innerHeight + "x" + box.parentElement.clientHeight; // feltet under blir høyere når det kommer en beskjed
   if (fit.dataset.h === key && TV.vist === id) return;
   const for_ = TV.vist, vis = () => {
     TV.bytter = false; TV.vist = id; fit.dataset.h = key;
@@ -1112,7 +1129,12 @@ function renderTv() {
   $("tv").classList.toggle("none", none);
   $("tv-name").textContent = S.sperret ? "Storskjermen" : e.navn || "AFK LAN";
   $("tv-name").classList.toggle("long", (e.navn || "").length > 26);
-  show("tv-msg", S.sperret ? "Åpne lenken til storskjermen fra admin." : pr.melding || (none ? "Ingen LAN akkurat nå. Følg med for neste LAN!" : ""));
+  const b = beskjed(pr.melding), msg = b.vises ? b.tekst : "", ny = msg && $("tv-msg").textContent !== msg;
+  // En beskjed fra admin får hele feltet i gult og stor skrift, som blir mindre når teksten er lang
+  const felt = $("tv-text"); $("tv-hero").classList.toggle("beskjed", !!msg);
+  $("tv-msg").classList.toggle("middels", msg.length > 45 && msg.length <= 110); $("tv-msg").classList.toggle("lang", msg.length > 110);
+  if (ny) { felt.classList.remove("ny"); void felt.offsetWidth; felt.classList.add("ny"); }
+  show("tv-msg", S.sperret ? "Åpne lenken til storskjermen fra admin." : msg || (none ? "Ingen LAN akkurat nå. Følg med for neste LAN!" : ""));
   if (none) { tvTilLogo(); return; }
 
   const tl = timeline(); let ci = -1; tl.forEach((x, i) => { if (x.at <= now) ci = i; });
