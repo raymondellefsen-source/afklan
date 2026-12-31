@@ -396,7 +396,29 @@ addEventListener("keydown", e => {
 addEventListener("resize", () => { if (S.tab === "bord") renderBord(); });
 
 /* =================== TURNERING =================== */
-const T = { list: null, cur: null };
+const T = { list: null, cur: null, runde: 0 };
+/* Turneringsformene. navn vises overalt, resten er forklaringen man trykker seg inn på. min og maks er antall deltakere eller lag. */
+const FORMER = {
+  utslag: { navn: "Utslag", valg: "Utslag (taper ryker ut)", min: 2, maks: 64, hva: "Taper du én kamp, er du ute. Den siste som står igjen, vinner.",
+    slik: ["Alle settes opp to og to.", "Vinneren går videre til neste runde, og taperen er ferdig.", "Går det ikke opp, får noen gå rett til neste runde. Det kalles walkover."],
+    passer: "Når det er mange med og kort tid. Ulempen er at halvparten er ferdige etter én kamp.", kamper: "8 lag gir 7 kamper." },
+  dobbel: { navn: "Dobbel utslag", valg: "Dobbel utslag (ute etter to tap)", min: 3, maks: 32, hva: "Du må tape to kamper før du er ute.",
+    slik: ["Alle starter i vinnertreet.", "Taper du der, flyttes du til «Andre sjanse». Taper du der også, er du ute.", "De som vinner hver sin del, møtes i finalen.", "Den som kommer fra vinnertreet, har ikke tapt ennå. Taper den finalen, spilles det en omkamp som avgjør."],
+    passer: "Når alle skal få minst to kamper, og én uheldig kamp ikke skal avgjøre alt. Mye brukt i Rocket League, Counter-Strike og Super Smash Bros.", kamper: "8 lag gir 14 eller 15 kamper." },
+  gruppe: { navn: "Gruppespill", valg: "Gruppespill (alle mot alle)", min: 2, maks: 16, hva: "Alle møter alle én gang, og den med flest poeng vinner.",
+    slik: ["Seier gir 3 poeng, uavgjort gir 1 og tap gir 0.", "Tabellen viser hvem som leder.", "Ingen ryker ut, så alle spiller like mange kamper."],
+    passer: "Når dere er få, helst 3 til 6 lag, og alle skal få spille mye.", kamper: "4 lag gir 6 kamper, men 8 lag gir 28." },
+  sluttspill: { navn: "Grupper og sluttspill", valg: "Grupper og sluttspill (som i fotball-VM)", min: 6, maks: 48, hva: "Først små grupper der alle møter alle, så utslag for de beste.",
+    slik: ["Deltakerne fordeles på 2, 4 eller 8 grupper, etter hvor mange som er med.", "Seier gir 3 poeng, uavgjort gir 1 og tap gir 0.", "De to beste i hver gruppe går videre. Står to likt, teller kampen mellom dem.", "I sluttspillet er du ute når du taper."],
+    passer: "Når alle skal få flere kamper, og dere vil ha en skikkelig finale. Fint for hovedturneringen.", kamper: "8 lag gir 15 kamper." },
+  poeng: { navn: "Poeng per runde", valg: "Poeng per runde (alle spiller samtidig)", min: 2, maks: 64, hva: "Alle spiller samtidig i flere runder. Den med flest poeng til sammen, vinner.",
+    slik: ["Dere avtaler på forhånd hvor mange runder det blir, og hva som gir poeng.", "Etter hver runde legges poengene inn, og tabellen viser hvem som leder.", "Mangler dere et poengsystem, kan dere bruke 10, 8, 6, 5, 4, 3, 2 og 1 poeng fra første til åttende plass."],
+    passer: "Spill der alle kan være med på én gang, som Fortnite, TrackMania og Mario Kart.", kamper: "Dere velger selv, og 3 til 5 runder er vanlig." }
+};
+const form = t => FORMER[t.type] || FORMER.gruppe;
+const formTekst = f => "<p>" + f.hva + "</p><ul>" + f.slik.map(x => "<li>" + x + "</li>").join("") + "</ul><p><b>Passer best:</b> " + f.passer + "</p><p><b>Antall kamper:</b> " + f.kamper + "</p>";
+const formFold = (f, tittel, id) => '<details class="fold form-info"' + (id ? ' data-f="' + esc(id) + '"' : "") + "><summary>" + tittel + "</summary>" + formTekst(f) + "</details>";
+const harTre = t => t.type === "utslag" || t.type === "sluttspill"; // har et vanlig utslagstre til slutt
 
 function bracket(t) {
   const n = t.names.length, size = Math.max(2, 2 ** Math.ceil(Math.log2(Math.max(2, n))));
@@ -431,21 +453,92 @@ function bracket(t) {
 }
 const roundName = (r, n) => { const left = n - r; return left === 1 ? "Finale" : left === 2 ? "Semifinale" : left === 3 ? "Kvartfinale" : "Runde " + (r + 1); };
 
+/* ---------- Dobbel utslag ----------
+   Vinnertreet er et vanlig utslagstre (r0m0). Taperne går til «Andre sjanse» (l0m0), der annenhver runde får inn nye tapere fra vinnertreet.
+   Finalen er f0. Vinner den som kommer fra «Andre sjanse», har begge tapt én gang, og f1 avgjør. */
+function dobbel(t) {
+  const { rounds: vinn, champ: a } = bracket(t), k = vinn.length;
+  const taper = m => m.a === null || m.b === null ? null : m.w === undefined ? undefined : m.w === m.a ? m.b : m.a;
+  const kamp = (id, a, b) => {
+    const res = t.res[id], w = a === null && b === null ? null : a === undefined || b === undefined ? undefined : a === null ? b : b === null ? a : res === 0 ? a : res === 1 ? b : undefined;
+    return { id, a, b, w, res };
+  };
+  const andre = [];
+  for (let r = 0; r < 2 * (k - 1); r++) {
+    const for_ = andre[r - 1], inn = vinn[(r + 1) / 2], ut = [];
+    if (r === 0) for (let m = 0; m < vinn[0].length; m += 2) ut.push([taper(vinn[0][m]), taper(vinn[0][m + 1])]);
+    else if (r % 2) for (let m = 0; m < inn.length; m++) ut.push([for_[m].w, taper(inn[inn.length - 1 - m])]); // motsatt rekkefølge, så de samme ikke møtes igjen med en gang
+    else for (let m = 0; m < for_.length; m += 2) ut.push([for_[m].w, for_[m + 1].w]);
+    andre.push(ut.map(([a, b], m) => kamp("l" + r + "m" + m, a, b)));
+  }
+  const f0 = kamp("f0", a, andre.at(-1)[0].w), finaler = [f0];
+  if (f0.w !== undefined && f0.w === f0.b) finaler.push(kamp("f1", f0.a, f0.b));
+  return { vinn, andre, finaler, champ: finaler.at(-1).w };
+}
+
+/* ---------- Grupper og sluttspill ----------
+   Kampene i gruppene ligger som i gruppespill («0-2»), og sluttspillet som i utslag (r0m0).
+   Er noen helt like om en plass videre, velger admin (eller trekker lodd), og rekkefølgen ligger i «q» og gruppenummeret. */
+const antGrupper = n => n < 12 ? 2 : n < 24 ? 4 : 8, VIDERE = 2;
+const bokstav = g => String.fromCharCode(65 + g);
+const iGruppe = (t, g) => { const G = antGrupper(t.names.length); return t.names.map((_, i) => i).filter(i => i % G === g); };
+function gruppe(t, g) {
+  const med = iGruppe(t, g), rows = table(t, med), ferdig = rows.every(x => x.k === med.length - 1), likePoeng = (x, y) => x.p === y.p && x.v === y.v;
+  // Like mange poeng: kampene mellom dem teller
+  for (const x of rows) x.inn = table(t, rows.filter(y => likePoeng(x, y)).map(y => y.i)).find(y => y.i === x.i).p;
+  const valgt = t.res["q" + g] || [], nr = x => { const i = valgt.indexOf(x.i); return i < 0 ? 99 : i; };
+  const lik = (x, y) => likePoeng(x, y) && x.inn === y.inn;
+  rows.sort((a, b) => b.p - a.p || b.v - a.v || b.inn - a.inn || (lik(a, b) ? nr(a) - nr(b) : 0) || a.n.localeCompare(b.n, "no"));
+  const videre = [], uavklart = [];
+  if (ferdig) for (let n = 0; n < VIDERE; n++) {
+    const like = rows.filter(y => lik(rows[n], y)), igjen = like.filter(y => nr(y) === 99);
+    if (like.length > 1 && nr(rows[n]) === 99 && igjen.length > 1) { uavklart.push(...igjen); break; }
+    videre.push(rows[n]);
+  }
+  return { rows, ferdig, videre, uavklart };
+}
+function sluttspill(t) {
+  const G = antGrupper(t.names.length), grupper = Array.from({ length: G }, (_, g) => gruppe(t, g)), names = [];
+  // Vinneren av en gruppe møter toeren i en annen, og de to fra samme gruppe kan ikke møtes før finalen
+  for (const [a, b] of [[0, 1], [1, 0]]) for (let g = 0; g < G; g += 2) names.push(grupper[g + a].videre[0]?.n, grupper[g + b].videre[1]?.n);
+  return { grupper, ...bracket({ names, res: t.res }) };
+}
+const tre = t => t.type === "sluttspill" ? sluttspill(t) : bracket(t);
+
+/** Alle kampene i trærne, i rekkefølgen de avhenger av hverandre. */
+function treKamper(t) {
+  if (harTre(t)) return tre(t).rounds.flat();
+  if (t.type !== "dobbel") return [];
+  const d = dobbel(t); return [...d.vinn.flat(), ...d.andre.flat(), ...d.finaler];
+}
+
 /** Setter vinneren i en kamp, og fjerner resultatene i senere kamper som nå har andre spillere. Ellers arver den nye vinneren seire den ikke har spilt. */
 function settVinner(t, id, s) {
-  const for_ = bracket(t).rounds.flat(); let fjernet = 0;
-  if (t.res[id] === s) delete t.res[id]; else t.res[id] = s;
-  for (let r = 1; ; r++) {
-    const ms = bracket(t).rounds[r]; if (!ms) return fjernet;
-    for (const m of ms) { const f = for_.find(x => x.id === m.id); if (m.res != null && (m.a !== f.a || m.b !== f.b)) { delete t.res[m.id]; fjernet++; } }
+  return endre(t, () => { if (t.res[id] === s) delete t.res[id]; else t.res[id] = s; });
+}
+/** Gjør en endring, og fjerner resultatene i kamper som har fått andre spillere eller ikke finnes lenger. Svarer med hvor mange. */
+function endre(t, gjor) {
+  const for_ = new Map(treKamper(t).map(m => [m.id, m])); gjor();
+  for (let fjernet = 0; ; fjernet++) {
+    const na = treKamper(t), m = na.find(m => { const f = for_.get(m.id); return f && m.res != null && (m.a !== f.a || m.b !== f.b); });
+    const id = m ? m.id : [...for_.keys()].find(id => t.res[id] != null && !na.some(m => m.id === id));
+    if (!id) return fjernet;
+    delete t.res[id];
   }
 }
 
-function table(t) {
-  const rows = t.names.map((n, i) => ({ i, n, k: 0, v: 0, u: 0, t: 0, p: 0 }));
-  for (let i = 0; i < t.names.length; i++) for (let j = i + 1; j < t.names.length; j++) {
-    const r = t.res[i + "-" + j]; if (!r) continue;
-    const A = rows[i], Bn = rows[j]; A.k++; Bn.k++;
+/* ---------- Poeng per runde: «p0-3» er poengene til nummer 3 i første runde ---------- */
+function poengTab(t) {
+  const rows = t.names.map((n, i) => { const r = Array.from({ length: t.runder }, (_, k) => t.res["p" + k + "-" + i]); return { i, n, r, p: Math.round(r.reduce((a, x) => a + (x || 0), 0) * 100) / 100 }; });
+  for (const x of rows) x.nr = 1 + rows.filter(y => y.p > x.p).length;
+  return rows.sort((a, b) => a.nr - b.nr || a.n.localeCompare(b.n, "no"));
+}
+
+function table(t, med = t.names.map((_, i) => i)) {
+  const rows = med.map(i => ({ i, n: t.names[i], k: 0, v: 0, u: 0, t: 0, p: 0 }));
+  for (let x = 0; x < rows.length; x++) for (let y = x + 1; y < rows.length; y++) {
+    const A = rows[x], Bn = rows[y], r = t.res[A.i + "-" + Bn.i]; if (!r) continue;
+    A.k++; Bn.k++;
     if (r === "u") { A.u++; Bn.u++; A.p++; Bn.p++; }
     else { const [w, l] = r === "a" ? [A, Bn] : [Bn, A]; w.v++; w.p += 3; l.t++; }
   }
@@ -454,13 +547,23 @@ function table(t) {
 
 /* ---------- Topp 3 på storskjermen ---------- */
 const TOPPTID = { tre: 1500, to: 5000, spenning: 8500, opp: 11200, en: 13000 }; // når plassene vises, i ms fra visningen starter
-const tapere = t => t.type === "utslag" ? (bracket(t).rounds.at(-2) || []).map(m => m.w == null ? null : m.w === m.a ? m.b : m.a).filter(n => n != null) : [];
+const tapere = t => harTre(t) ? (tre(t).rounds.at(-2) || []).map(m => m.w == null ? null : m.w === m.a ? m.b : m.a).filter(n => n != null) : [];
 /** Navnene på 1., 2. og 3. plass, eller null til alt er spilt. Er to like gode, deler de plassen. */
 function topp3(t) {
-  if (t.type === "utslag") {
-    const { rounds, champ } = bracket(t); if (!champ) return null;
-    const f = rounds.at(-1)[0], to = f.a === champ ? f.b : f.a, tre = tapere(t);
-    return [[champ], to ? [to] : [], tre.includes(t.bronse) ? [t.bronse] : tre];
+  const andre = (m, w) => m.a === w ? m.b : m.a;
+  if (harTre(t)) {
+    const { rounds, champ } = tre(t); if (!champ) return null;
+    const to = andre(rounds.at(-1)[0], champ), l = tapere(t);
+    return [[champ], to ? [to] : [], l.includes(t.bronse) ? [t.bronse] : l];
+  }
+  if (t.type === "dobbel") {
+    const d = dobbel(t); if (!d.champ) return null;
+    const siste = d.andre.at(-1)[0], nr3 = andre(siste, siste.w);
+    return [[d.champ], [andre(d.finaler[0], d.champ)], nr3 ? [nr3] : []];
+  }
+  if (t.type === "poeng") {
+    const rows = poengTab(t); if (rows.some(x => x.r.some(p => p == null))) return null;
+    return [1, 2, 3].map(nr => rows.filter(x => x.nr === nr).map(x => x.n));
   }
   if (Object.keys(t.res).length < t.names.length * (t.names.length - 1) / 2) return null;
   const rows = table(t), ut = [[], [], []];
@@ -487,10 +590,10 @@ function visBorte() {
 setInterval(() => { if (S.kode) visBorte(); }, 500);
 /** Turneringen slik deltakerne og storskjermen ser den. Er vinneren hemmelig, vises den først når topp 3 er vist. */
 function apenTur(t) {
-  const type = t.type === "utslag" ? "Utslag" : "Gruppespill";
+  const type = form(t).navn;
   if (!t.hemmelig || t.topp3 && naaTid() > t.topp3.tid + 30000 || !topp3(t)) return { sub: type, html: tourHtml(t, false) };
-  if (t.type !== "utslag") return { sub: type, html: "<p>Alle kampene er spilt. Vinneren vises snart på storskjermen!</p>" };
-  const res = { ...t.res }; delete res["r" + (bracket(t).rounds.length - 1) + "m0"];
+  if (!harTre(t) && t.type !== "dobbel") return { sub: type, html: "<p>Alle " + (t.type === "poeng" ? "rundene" : "kampene") + " er spilt. Vinneren vises snart på storskjermen!</p>" };
+  const res = { ...t.res }; delete res[t.type === "dobbel" ? dobbel(t).finaler.at(-1).id : tre(t).rounds.at(-1)[0].id];
   return { sub: type + " · Vinneren vises snart på storskjermen!", html: tourHtml({ ...t, res }, false) };
 }
 function topp3Boks(t) {
@@ -526,33 +629,67 @@ function passerKort(k, fullt) {
 }
 function forkort(names) { const k = korteNavn(); return names.map(n => k.get(n) || n); }
 
+const runde = (navn, ms, edit) => '<div class="b-round"><p class="b-rname">' + navn + "</p>" + ms.map(m => {
+  const slot = (who, s) => {
+    const name = who === null ? "Walkover" : who === undefined ? "–" : who;
+    const win = m.w !== undefined && m.w !== null && who === m.w && who != null;
+    const can = edit && m.a != null && m.b != null;
+    return '<button type="button" class="b-slot' + (win ? " win" : "") + (who == null ? " empty" : "") + '"' + (can ? ' data-m="' + m.id + '" data-s="' + s + '"' : " disabled") + ">" + esc(name) + "</button>";
+  };
+  return '<div class="b-match">' + slot(m.a, 0) + slot(m.b, 1) + "</div>";
+}).join("") + "</div>";
+const vinnerRute = champ => '<div class="b-round"><p class="b-rname">Vinner</p><div class="b-champ">' + (champ ? esc(champ) : "–") + "</div></div>";
+const treHtml = ({ rounds, champ }, edit) => '<div class="bracket">' + rounds.map((ms, r) => runde(roundName(r, rounds.length), ms, edit)).join("") + vinnerRute(champ) + "</div>";
+const tabell = (rows, videre = []) => '<div class="scroll"><table class="tu-table"><thead><tr><th>#</th><th>Navn</th><th>K</th><th>V</th><th>U</th><th>T</th><th>P</th></tr></thead><tbody>' +
+  rows.map((r, i) => "<tr" + (videre.includes(r) ? ' class="videre"' : "") + "><td>" + (i + 1) + "</td><td><b>" + esc(r.n) + "</b></td><td>" + r.k + "</td><td>" + r.v + "</td><td>" + r.u + "</td><td>" + r.t + "</td><td><b>" + r.p + "</b></td></tr>").join("") + "</tbody></table></div>";
+const TABELLHINT = "K = kamper, V = vunnet, U = uavgjort, T = tapt, P = poeng (3 for seier, 1 for uavgjort).";
+function gruppeKamper(t, med, edit) {
+  const games = [];
+  for (let x = 0; x < med.length; x++) for (let y = x + 1; y < med.length; y++) games.push([med[x], med[y]]);
+  return '<div class="g-games">' + games.map(([i, j]) => {
+    const r = t.res[i + "-" + j], id = i + "-" + j;
+    const b = (v, txt) => '<button type="button" class="sm' + (r === v ? " on" : "") + '" data-g="' + id + '" data-v="' + v + '">' + txt + "</button>";
+    return '<div class="g-game"><span>' + esc(t.names[i]) + ' <span class="muted">mot</span> ' + esc(t.names[j]) + '</span><span class="actions">' + (edit ? b("a", esc(t.names[i])) + b("u", "Uavgjort") + b("b", esc(t.names[j])) : r ? (r === "u" ? "Uavgjort" : "Vinner: " + esc(r === "a" ? t.names[i] : t.names[j])) : '<span class="muted">Ikke spilt</span>') + "</span></div>";
+  }).join("") + "</div>";
+}
+function sluttspillHtml(t, edit) {
+  const s = sluttspill(t), ferdig = s.grupper.every(g => g.ferdig && !g.uavklart.length);
+  // Storskjermen viser gruppene til det er klart hvem som går videre, og så sluttspillet
+  return '<div class="tu-grupper' + (ferdig ? " ikke-tv" : "") + '">' + s.grupper.map((g, i) => {
+    const valgt = t.res["q" + i], knapp = x => '<button type="button" class="sm" data-q="' + i + '" data-hvem="' + x.i + '">' + esc(x.n) + "</button>";
+    return '<section><h4>Gruppe ' + bokstav(i) + "</h4>" + tabell(g.rows, g.videre) +
+      (g.uavklart.length ? '<div class="note"><p>' + esc(g.uavklart.map(x => x.n).join(", ").replace(/, ([^,]*)$/, " og $1")) + " står helt likt." + (edit ? " Spill en omkamp og trykk på den som skal stå øverst, eller trekk lodd." : " De ansvarlige avgjør hvem som går videre.") + "</p>" +
+        (edit ? '<div class="actions">' + g.uavklart.map(knapp).join("") + '<button type="button" class="sm red" data-lodd="' + i + '">Trekk lodd</button></div>' : "") + "</div>" : "") +
+      (edit && valgt?.length ? '<p><button type="button" class="sm" data-qangre="' + i + '">Angre valget i gruppe ' + bokstav(i) + "</button></p>" : "") + gruppeKamper(t, iGruppe(t, i), edit) + "</section>";
+  }).join("") + '</div><p class="hint">De to beste i hver gruppe går videre, og er grønne når det er klart. ' + TABELLHINT + '</p><div class="tu-slutt' + (ferdig ? "" : " ikke-tv") + '"><h4>Sluttspill</h4>' + treHtml(s, edit) + "</div>";
+}
+function dobbelHtml(t, edit) {
+  const d = dobbel(t), n = d.vinn.length;
+  const andre = d.andre.map(ms => ms.filter(m => m.a !== null && m.b !== null)).filter(ms => ms.length); // kamper uten motstander er ikke noe å vise
+  return '<div class="dobbel"><section><h4>Vinnertreet</h4>' + '<div class="bracket">' + d.vinn.map((ms, r) => runde(r === n - 1 ? "Siste runde" : "Runde " + (r + 1), ms, edit)).join("") + "</div>" +
+    "</section><section><h4>Andre sjanse</h4>" + '<div class="bracket">' + andre.map((ms, r) => runde(r === andre.length - 1 ? "Siste runde" : "Runde " + (r + 1), ms, edit)).join("") + "</div>" +
+    '</section><section class="finale"><div class="bracket">' + d.finaler.map((m, i) => runde(i ? "Omkamp" : "Finale", [m], edit)).join("") + vinnerRute(d.champ) + "</div></section></div>";
+}
+const tall = n => n == null ? "–" : String(n).replace(".", ",");
+const TVPOENG = 16; // så mange får plass på storskjermen
+function poengHtml(t) {
+  return '<div class="scroll"><table class="tu-table poeng"><thead><tr><th>#</th><th>Navn</th>' + Array.from({ length: t.runder }, (_, r) => "<th>R" + (r + 1) + "</th>").join("") + "<th>Sum</th></tr></thead><tbody>" +
+    poengTab(t).map(x => "<tr><td>" + x.nr + "</td><td><b>" + esc(x.n) + "</b></td>" + x.r.map(p => "<td>" + tall(p) + "</td>").join("") + "<td><b>" + tall(x.p) + "</b></td></tr>").join("") + "</tbody></table></div>" +
+    (t.names.length > TVPOENG ? '<p class="bare-tv">De ' + TVPOENG + " øverste av " + t.names.length + "</p>" : "") + '<p class="hint">R1 er første runde. Sum er poengene til sammen.</p>';
+}
+function poengSkjema(t) {
+  const r = T.runde = Math.min(T.runde, t.runder - 1), fylt = k => t.names.every((_, i) => t.res["p" + k + "-" + i] != null);
+  return '<h4>Legg inn poeng</h4><div class="chips">' + Array.from({ length: t.runder }, (_, k) => '<button type="button" class="sm' + (k === r ? " on" : "") + '" data-runde="' + k + '">Runde ' + (k + 1) + '<span class="fylt">' + (fylt(k) ? " ✓" : "") + "</span></button>").join("") + "</div>" +
+    '<div class="p-inn">' + t.names.map((n, i) => "<label><span>" + esc(n) + '</span><input type="number" step="any" inputmode="decimal" data-poeng="p' + r + "-" + i + '" value="' + (t.res["p" + r + "-" + i] ?? "") + '"></label>').join("") + "</div>" +
+    '<p class="hint">Skriv 0 til dem som ikke fikk poeng eller ikke var med. Resultatet er klart når alle feltene i alle rundene er fylt ut.</p><div class="actions">' + (t.runder < 10 ? '<button type="button" class="sm" id="tu-runde-til">Legg til en runde</button>' : "") + (t.runder > 1 ? '<button type="button" class="sm" id="tu-runde-bort">Fjern runde ' + t.runder + "</button>" : "") + "</div>";
+}
+
 function tourHtml(t, edit) {
-  let h = "";
-  if (t.type === "utslag") {
-    const { rounds, champ } = bracket(t);
-    h += '<div class="bracket">' + rounds.map((ms, r) => '<div class="b-round"><p class="b-rname">' + roundName(r, rounds.length) + "</p>" + ms.map(m => {
-      const slot = (who, s) => {
-        const name = who === null ? "Walkover" : who === undefined ? "–" : who;
-        const win = m.w !== undefined && m.w !== null && who === m.w && who != null;
-        const can = edit && m.a != null && m.b != null;
-        return '<button type="button" class="b-slot' + (win ? " win" : "") + (who == null ? " empty" : "") + '"' + (can ? ' data-m="' + m.id + '" data-s="' + s + '"' : " disabled") + ">" + esc(name) + "</button>";
-      };
-      return '<div class="b-match">' + slot(m.a, 0) + slot(m.b, 1) + "</div>";
-    }).join("") + "</div>").join("") + '<div class="b-round"><p class="b-rname">Vinner</p><div class="b-champ">' + (champ ? esc(champ) : "–") + "</div></div></div>";
-  } else {
-    const rows = table(t);
-    h += '<div class="scroll"><table class="tu-table"><thead><tr><th>#</th><th>Navn</th><th>K</th><th>V</th><th>U</th><th>T</th><th>P</th></tr></thead><tbody>' +
-      rows.map((r, i) => "<tr><td>" + (i + 1) + "</td><td><b>" + esc(r.n) + "</b></td><td>" + r.k + "</td><td>" + r.v + "</td><td>" + r.u + "</td><td>" + r.t + "</td><td><b>" + r.p + "</b></td></tr>").join("") + "</tbody></table></div>" +
-      '<p class="hint">K = kamper, V = vunnet, U = uavgjort, T = tapt, P = poeng (3 for seier, 1 for uavgjort).</p>';
-    const games = [];
-    for (let i = 0; i < t.names.length; i++) for (let j = i + 1; j < t.names.length; j++) games.push([i, j]);
-    h += '<div class="g-games">' + games.map(([i, j]) => {
-      const r = t.res[i + "-" + j], id = i + "-" + j;
-      const b = (v, txt) => edit ? '<button type="button" class="sm' + (r === v ? " on" : "") + '" data-g="' + id + '" data-v="' + v + '">' + txt + "</button>" : (r === v ? "<b>" + txt + "</b>" : "");
-      return '<div class="g-game"><span>' + esc(t.names[i]) + ' <span class="muted">mot</span> ' + esc(t.names[j]) + '</span><span class="actions">' + (edit ? b("a", esc(t.names[i])) + b("u", "Uavgjort") + b("b", esc(t.names[j])) : r ? (r === "u" ? "Uavgjort" : "Vinner: " + esc(r === "a" ? t.names[i] : t.names[j])) : '<span class="muted">Ikke spilt</span>') + "</span></div>";
-    }).join("") + "</div>";
-  }
-  return h;
+  if (t.type === "utslag") return treHtml(bracket(t), edit);
+  if (t.type === "dobbel") return dobbelHtml(t, edit);
+  if (t.type === "sluttspill") return sluttspillHtml(t, edit);
+  if (t.type === "poeng") return edit ? '<div id="tu-stilling">' + poengHtml(t) + "</div>" + poengSkjema(t) : poengHtml(t);
+  return tabell(table(t)) + '<p class="hint">' + TABELLHINT + "</p>" + gruppeKamper(t, t.names.map((_, i) => i), edit);
 }
 
 async function hentTur() {
@@ -582,12 +719,20 @@ function renderTur() {
   const t = T.list.find(x => x.id === T.cur);
   $("tu-new").classList.toggle("hide", !!t);
   if (!t) { $("tu-view").innerHTML = ""; return; }
-  $("tu-view").innerHTML = '<div class="panel"><div class="actions" style="justify-content:space-between"><div><h3 style="margin:0">' + esc(t.navn) + '</h3><p class="muted" style="margin:2px 0 0">' + (t.type === "utslag" ? "Utslag" : "Gruppespill") + " · " + t.names.length + " deltakere</p></div>" +
+  $("tu-view").innerHTML = '<div class="panel"><div class="actions" style="justify-content:space-between"><div><h3 style="margin:0">' + esc(t.navn) + '</h3><p class="muted" style="margin:2px 0 0">' + form(t).navn + " · " + t.names.length + " deltakere</p></div>" +
     '<label class="switch-row" style="padding:8px 12px"><span><strong>Vis for deltakerne og på storskjermen</strong></span><input type="checkbox" class="switch" id="tu-pub"' + (t.publisert ? " checked" : "") + "></label></div>" +
-    '<p class="hint">' + (t.type === "utslag" ? "Trykk på navnet som vant kampen. Trykk igjen for å angre." : "Velg resultat for hver kamp.") + "</p>" + tourHtml(t, true) + topp3Boks(t) +
+    '<p class="hint">' + ({ gruppe: "Velg resultat for hver kamp.", sluttspill: "Velg resultat for hver kamp i gruppene. I sluttspillet trykker du på navnet som vant. Trykk igjen for å angre.", poeng: "Velg runde, og skriv inn poengene." }[t.type] || "Trykk på navnet som vant kampen. Trykk igjen for å angre.") + "</p>" + tourHtml(t, true) + '<div id="tu-topp3">' + topp3Boks(t) + "</div>" +
     '<div class="actions" style="margin-top:16px"><button class="sm" id="tu-reset">Nullstill resultater</button><button class="sm danger" id="tu-del">Slett turneringen</button></div></div>';
 }
 
+/** Forklaringen under valget følger typen som er valgt. */
+function visForm() {
+  const v = $("tu-type").value; $("tu-runder-l").classList.toggle("hide", v !== "poeng");
+  $("tu-form-t").textContent = "Slik fungerer " + FORMER[v].navn.toLowerCase(); $("tu-form-i").innerHTML = formTekst(FORMER[v]);
+}
+$("tu-type").innerHTML = Object.entries(FORMER).map(([k, f]) => '<option value="' + k + '">' + f.valg + "</option>").join("");
+$("tu-type").addEventListener("change", visForm); visForm();
+$("former").innerHTML = "<h3>Turneringsformene</h3>" + '<p class="muted">Trykk på en av dem for å se hvordan den fungerer.</p>' + Object.values(FORMER).map(f => formFold(f, f.navn)).join("");
 $("tu-fill").addEventListener("click", () => {
   const n = forkort((S.adm?.deltakere || []).filter(window.AFK.erPameldt).map(p => p.navn));
   $("tu-names").value = n.join("\n"); if (!n.length) toast("Ingen påmeldte ennå.");
@@ -600,23 +745,57 @@ $("tu-new").addEventListener("submit", e => {
   if (!navn) { $("tu-msg").textContent = "Skriv inn navnet på spillet."; return; }
   if (names.length < 2) { $("tu-msg").textContent = "Det må være minst to deltakere eller lag."; return; }
   if (dobbel) { $("tu-msg").textContent = "«" + dobbel + "» står to ganger. Fjern den ene, eller skriv noe som skiller dem."; return; }
-  if ($("tu-type").value === "gruppe" && names.length > 16) { $("tu-msg").textContent = "Gruppespill passer for opptil 16. Bruk utslag for flere."; return; }
+  const type = $("tu-type").value, f = FORMER[type], runder = Math.round(+$("tu-runder").value);
+  if (names.length < f.min) { $("tu-msg").textContent = f.navn + " trenger minst " + f.min + " deltakere eller lag."; return; }
+  if (names.length > f.maks) { $("tu-msg").textContent = f.navn + " passer for opptil " + f.maks + ". Bruk utslag for flere."; return; }
+  if (type === "poeng" && !(runder >= 1 && runder <= 10)) { $("tu-msg").textContent = "Velg mellom 1 og 10 runder."; return; }
   if ($("tu-shuffle").checked) for (let i = names.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [names[i], names[j]] = [names[j], names[i]]; }
-  const t = { id: uid(), navn: navn.slice(0, 60), type: $("tu-type").value, names, res: {}, publisert: false };
-  T.list.push(t); T.cur = t.id; $("tu-new").reset(); $("tu-msg").textContent = ""; renderTur(); saveTur(true);
+  const t = { id: uid(), navn: navn.slice(0, 60), type, names, res: {}, publisert: false, ...(type === "poeng" ? { runder } : {}) };
+  T.list.push(t); T.cur = t.id; T.runde = 0; $("tu-new").reset(); visForm(); $("tu-msg").textContent = ""; renderTur(); saveTur(true);
 });
-$("tu-list").addEventListener("click", e => { const id = e.target.dataset.tu; if (!id) return; T.cur = id === "ny" ? null : id; renderTur(); });
+$("tu-list").addEventListener("click", e => { const id = e.target.dataset.tu; if (!id) return; T.cur = id === "ny" ? null : id; T.runde = 0; renderTur(); });
 $("tu-view").addEventListener("click", async e => {
   const t = T.list.find(x => x.id === T.cur); if (!t) return;
   const m = e.target.closest("[data-m]"), g = e.target.closest("[data-g]");
   if (m) { const s = +m.dataset.s; if (settVinner(t, m.dataset.m, s)) toast("Senere kamper er nullstilt, fordi spillerne er endret."); renderTur(); saveTur(); }
-  if (g) { const v = g.dataset.v; if (t.res[g.dataset.g] === v) delete t.res[g.dataset.g]; else t.res[g.dataset.g] = v; renderTur(); saveTur(); }
+  // I grupper og sluttspill kan en endring i gruppene gi andre kamper i sluttspillet. Da spør vi før resultatene der forsvinner.
+  const iGruppene = async gjor => {
+    const prove = clone(t), n = endre(prove, () => gjor(prove.res));
+    if (n && !await ask("Endre gruppene?", "Da får sluttspillet andre kamper, og " + (n === 1 ? "ett resultat" : n + " resultater") + " der slettes.")) return;
+    endre(t, () => gjor(t.res)); renderTur(); saveTur();
+  };
+  if (g) await iGruppene(res => {
+    const k = g.dataset.g, v = g.dataset.v; if (res[k] === v) delete res[k]; else res[k] = v;
+    if (t.type === "sluttspill") delete res["q" + k.split("-")[0] % antGrupper(t.names.length)]; // resultatet er nytt, så valget mellom dem som sto likt, gjelder ikke
+  });
+  const { q, hvem, lodd, qangre, runde: r } = e.target.closest("button")?.dataset || {};
+  if (q) await iGruppene(res => { res["q" + q] = [...res["q" + q] || [], +hvem]; });
+  if (lodd) {
+    const l = gruppe(t, +lodd).uavklart.map(x => x.i); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }
+    await iGruppene(res => { res["q" + lodd] = [...res["q" + lodd] || [], ...l]; });
+  }
+  if (qangre) await iGruppene(res => { delete res["q" + qangre]; });
+  if (r) { T.runde = +r; renderTur(); }
+  if (e.target.id === "tu-runde-til") { T.runde = t.runder++; renderTur(); saveTur(); }
+  if (e.target.id === "tu-runde-bort") {
+    const siste = Object.keys(t.res).filter(k => k.startsWith("p" + (t.runder - 1) + "-"));
+    if (siste.length && !await ask("Fjerne runde " + t.runder + "?", "Poengene i runden slettes.")) return;
+    for (const k of siste) delete t.res[k]; t.runder--; renderTur(); saveTur();
+  }
   if (e.target.id === "tu-topp") { t.topp3 = { id: uid(), tid: naaTid() }; t.publisert = true; renderTur(); ventFerdig(); toast("Topp 3 vises på storskjermen om noen sekunder."); saveTur(true, true); }
   if (e.target.id === "tu-reset" && await ask("Nullstille resultatene?", "Alle vinnere i " + t.navn + " fjernes.")) { t.res = {}; delete t.topp3; delete t.bronse; renderTur(); saveTur(true); }
   if (e.target.id === "tu-del" && await ask("Slette " + t.navn + "?", "Turneringen og alle resultater slettes.")) { T.list = T.list.filter(x => x !== t); T.cur = T.list[0]?.id || null; renderTur(); saveTur(true); }
 });
 $("tu-view").addEventListener("change", e => {
   const t = T.list.find(x => x.id === T.cur); if (!t) return;
+  const pk = e.target.dataset.poeng;
+  if (pk) { // bare tabellen tegnes på nytt, så man kan gå rett videre til neste felt
+    const v = e.target.value.trim() === "" ? NaN : Math.max(-1e6, Math.min(1e6, Math.round(+e.target.value * 100) / 100));
+    if (Number.isNaN(v)) { delete t.res[pk]; e.target.value = ""; } else e.target.value = t.res[pk] = v;
+    $("tu-stilling").innerHTML = poengHtml(t); $("tu-topp3").innerHTML = topp3Boks(t);
+    $("tu-view").querySelector('[data-runde="' + T.runde + '"] .fylt').textContent = t.names.every((_, i) => t.res["p" + T.runde + "-" + i] != null) ? " ✓" : "";
+    saveTur();
+  }
   if (e.target.id === "tu-hem") { t.hemmelig = e.target.checked; if (t.hemmelig) delete t.topp3; renderTur(); saveTur(true); }
   if (e.target.id === "tu-bronse") { t.bronse = e.target.value; renderTur(); saveTur(true); }
 });
@@ -638,17 +817,13 @@ function hjulNavn(c, navn, seg, { ute, inne, maks, min, vekt }) {
 const P = { d: null, spinning: false, last: null, skip: new Set() };
 const plass = (t, n) => {
   if (!t) return "";
-  if (t.type === "utslag") {
-    const { rounds, champ } = bracket(t); if (n === 1) return champ || "";
-    const f = rounds[rounds.length - 1][0]; if (n === 2 && champ) return f.a === champ ? f.b || "" : f.a || "";
-    return "";
-  }
+  if (t.type !== "gruppe") return (topp3(t)?.[n - 1] || []).join(" og ");
   const done = t.names.length * (t.names.length - 1) / 2 === Object.keys(t.res).length;
   return done ? (table(t)[n - 1]?.n || "") : "";
 };
 function prizeSources() {
   const o = [["egen", "Jeg skriver inn vinneren"], ["hjul", "Lykkehjulet"]];
-  for (const t of T.list || []) { o.push(["t:" + t.id + ":1", "1. plass i " + t.navn], ["t:" + t.id + ":2", "2. plass i " + t.navn]); if (t.type === "gruppe") o.push(["t:" + t.id + ":3", "3. plass i " + t.navn]); }
+  for (const t of T.list || []) { o.push(["t:" + t.id + ":1", "1. plass i " + t.navn], ["t:" + t.id + ":2", "2. plass i " + t.navn]); if (!harTre(t)) o.push(["t:" + t.id + ":3", "3. plass i " + t.navn]); }
   return o;
 }
 function syncTour() {
@@ -1167,10 +1342,15 @@ function holdVaken() { if (TV.on && TV.vaken && !document.hidden) navigator.wake
 document.addEventListener("visibilitychange", holdVaken);
 
 /* =================== Offentlig visning =================== */
+let pubHtml = null;
 function renderPublic() {
   const L = S.tur || [];
   $("tile-tur").classList.toggle("hide", window.AFK.phase() === "ingen" || !!window.AFK.ferdigLan() || !L.length && !(S.harTur && !S.inne)); $("pub-tur").classList.toggle("hide", !S.inne);
-  $("pub-tur").innerHTML = L.length ? L.map(t => { const v = apenTur(t); return '<div class="panel"><h3>' + esc(t.navn) + '</h3><p class="muted" style="margin-top:0">' + v.sub + "</p>" + v.html + "</div>"; }).join("") : '<p class="empty">Ingen turneringer ennå.</p>';
+  $("former").classList.toggle("hide", !S.inne);
+  const boks = $("pub-tur"), html = L.length ? L.map(t => { const v = apenTur(t); return '<div class="panel"><h3>' + esc(t.navn) + '</h3><p class="muted" style="margin-top:0">' + v.sub + "</p>" + v.html + formFold(form(t), "Slik fungerer " + form(t).navn.toLowerCase(), t.id) + "</div>"; }).join("") : '<p class="empty">Ingen turneringer ennå.</p>';
+  if (html === pubHtml) return;
+  const apne = [...boks.querySelectorAll("details[open]")].map(d => d.dataset.f); // forklaringen skal ikke lukke seg når det kommer nye resultater
+  boks.innerHTML = pubHtml = html; for (const d of boks.querySelectorAll("details")) d.open = apne.includes(d.dataset.f);
 }
 
 // Last data når admin åpner fanene

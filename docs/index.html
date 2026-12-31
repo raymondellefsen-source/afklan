@@ -224,6 +224,7 @@
   <h2 data-text="tTur">Turneringer</h2>
   <div class="card laas hide"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3z"/></svg><div><h3 data-text="laasTu">Turneringene vises når du er påmeldt</h3><p class="muted" data-text="laas">Er betalingen bekreftet, finner du deg selv under «Jeg er påmeldt». Foresatte bruker «Jeg er foresatt».</p><div class="actions"><a class="btn" href="#min">Jeg er påmeldt</a><a class="btn" href="#foreldre">Jeg er foresatt</a></div></div></div>
   <div id="pub-tur"></div>
+  <div id="former" class="hide"></div>
 </div></section></div>
 
 <!-- PÅMELDING -->
@@ -830,15 +831,17 @@
     </div>
 
     <div id="t-turn" class="hide">
-      <div class="page-head"><h3>Turnering</h3><p>Lag turneringer med utslag eller gruppespill. Trykk på vinneren i hver kamp. </p></div>
+      <div class="page-head"><h3>Turnering</h3><p>Lag en turnering, og legg inn resultatene her etter hvert.</p></div>
       <p data-seen="inne"><b>Bare påmeldte</b> og storskjermen viser turneringen når «Vis for deltakerne og på storskjermen» er slått på. Ellers ser bare admin den.</p>
       <div class="actions" style="margin-bottom:12px" id="tu-list"></div>
       <form id="tu-new" class="panel">
         <h3>Ny turnering</h3>
         <div class="f2">
           <label>Spill / navn<input id="tu-navn" maxlength="60" placeholder="F.eks. Counter-Strike"></label>
-          <label>Type<select id="tu-type"><option value="utslag">Utslag (taper ryker ut)</option><option value="gruppe">Gruppespill (alle mot alle)</option></select></label>
+          <label>Type<select id="tu-type"></select></label>
+          <label id="tu-runder-l" class="hide">Antall runder<input id="tu-runder" type="number" min="1" max="10" value="3" inputmode="numeric"></label>
         </div>
+        <details class="fold form-info" id="tu-form"><summary id="tu-form-t"></summary><div id="tu-form-i"></div></details>
         <label>Deltakere eller lag (én per linje)<textarea id="tu-names" rows="6" placeholder="Lag 1&#10;Lag 2&#10;Lag 3&#10;Lag 4"></textarea></label>
         <div class="actions"><button type="button" class="sm" id="tu-fill">Fyll inn alle påmeldte</button><label class="chk" style="margin-left:6px"><input type="checkbox" id="tu-shuffle" checked><span>Bland rekkefølgen</span></label></div>
         <p class="hint" style="margin:0">Påmeldte får fornavn og forbokstav, som på deltakerlista, for turneringen kan vises for de påmeldte og på storskjermen.</p>
