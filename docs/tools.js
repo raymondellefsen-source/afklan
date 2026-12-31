@@ -1114,7 +1114,7 @@ function tvAgenda(tl, ci, now) {
 }
 async function tvQr(url) {
   if (TV.qr === url) return;
-  TV.qr = url;
+  TV.qr = $("tv-qr").dataset.url = url;
   try {
     await lastScript("vendor/qrcode.js");
     const q = window.qrcode(0, "M"); q.addData(url); q.make();
@@ -1146,9 +1146,10 @@ function renderTv() {
   $("tv-time").textContent = now.toLocaleDateString("nb-NO", { weekday: "long" }) + (val === hm(now) ? "" : " " + hm(now));
   $("tv-clabel").textContent = label; $("tv-clock").textContent = val; $("tv-clock").className = txt ? "text" : "";
   const meld = ph === "kommer" && S.status === "apen", n = S.antall || 0;
-  $("tv-jtext").textContent = meld ? "Skann og meld deg på!" : "Skann og følg med!";
+  const under = window.AFK_N?.skjermQr(); // mens LANet varer, er alle påmeldt
+  $("tv-jtext").textContent = under || (meld ? "Skann og meld deg på!" : "Skann og følg med!");
   $("tv-count").textContent = n === 1 ? "1 påmeldt" : n + " påmeldte";
-  tvQr(AFK_RUTE.url(meld ? "pamelding" : ""));
+  tvQr(AFK_RUTE.url(under ? "min" : meld ? "pamelding" : ""));
   tvAgenda(tl, ci, now); // etter klokken, som avgjør hvor mye plass programmet får
   tvSlide();
 }

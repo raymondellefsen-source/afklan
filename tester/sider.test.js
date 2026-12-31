@@ -535,6 +535,19 @@ describe('afklan.no', { concurrency: 4 }, () => { for (const enhet of Object.key
     }));
   });
 
+  // Før LANet går QR-koden til påmeldingen, og mens det varer, til «Jeg er påmeldt»
+  test(`QR-koden på storskjermen på ${enhet}`, () => medSide(enhet, {}, async side => {
+    for (const [fase, tekst, til] of [['apen', /^Skann og meld deg på!$/, '#pamelding'], ['mdag', /^Skann og se program.*!$/, '#min'], ['mvask', /^Skann og se (vasken|hva du skal vaske).*!$/, '#min']]) {
+      await side.goto(base + '/?test=1#hjem');
+      await Promise.all([side.waitForEvent('load'), side.locator('#test-fase').selectOption(fase)]);
+      await side.goto(base + '/?test=1&skjerm=' + await side.evaluate(async () => (await AFK.api('admin', { kode: 'demo' })).skjermKode) + '#skjerm');
+      await side.locator('#tv-qr svg').waitFor({ timeout: VENT });
+      assert.match(await side.locator('#tv-jtext').innerText(), tekst);
+      assert.equal(new URL(await side.locator('#tv-qr').getAttribute('data-url')).hash, til);
+      if (process.env.BILDER) await side.screenshot({ path: `${process.env.BILDER}/${enhet.toLowerCase()}-${fase}.png` });
+    }
+  }));
+
   test(`testsiden på ulike tidspunkt på ${enhet}`, () => medSide(enhet, {}, async side => {
     await side.goto(base + '/?test=1');
     const faser = await side.$$eval('#test-fase option:not([disabled])', l => l.map(o => o.value));
