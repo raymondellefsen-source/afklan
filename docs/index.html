@@ -873,8 +873,10 @@
         <h3>Storskjerm</h3>
         <p class="hint" style="margin-top:0">Åpne lenken på PC-en som står koblet til skjermen eller prosjektoren. Den trenger ingen innlogging og oppdaterer seg selv. Trykk på skjermen for fullskjerm. Lenken er hemmelig, for den viser programmet. Er den kommet på avveie, lager du en ny. Det skjer av seg selv når LANet avsluttes.</p>
         <div class="actions"><input id="p-link" readonly style="flex:1;min-width:200px"><button class="sm" id="p-copy">Kopier lenke</button><a class="btn sm" id="p-open" target="_blank" rel="noopener">Åpne</a><button type="button" class="sm hide" id="p-nylenke">Lag ny lenke</button></div>
-        <label style="margin-top:12px">Beskjed på storskjermen (valgfritt)<textarea id="p-melding" rows="2" maxlength="300" placeholder="F.eks. Pizzaen er klar i kjøkkenet!"></textarea></label>
-        <div class="actions"><button class="sm" id="p-msave">Vis beskjeden</button><button class="sm" id="p-mclear">Fjern beskjeden</button></div>
+        <label style="margin-top:12px">Beskjed på storskjermen (valgfritt)<textarea id="p-melding" rows="2" maxlength="290" placeholder="F.eks. Pizzaen er klar i kjøkkenet!"></textarea></label>
+        <label style="margin-top:12px;max-width:320px">Hvor lenge skal den vises?<select id="p-mtid"><option value="">Til jeg fjerner den</option><option value="5">5 minutter</option><option value="10">10 minutter</option><option value="15">15 minutter</option><option value="30">30 minutter</option><option value="60">1 time</option><option value="120">2 timer</option></select></label>
+        <div class="actions" style="margin-top:12px"><button class="sm" id="p-msave">Vis beskjeden</button><button class="sm" id="p-mclear">Fjern beskjeden</button></div>
+        <p class="hint hide" id="p-mstatus" role="status"></p>
       </div>
 
       <div class="panel" data-seen="skjerm" data-where="viser vinnerne du huker av for. Resten ser bare admin.">
