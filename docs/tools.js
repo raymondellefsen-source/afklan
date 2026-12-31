@@ -1071,7 +1071,7 @@ function tvSlide() {
   if (TV.bytter || TV.busy) return; // midt i et bytte, eller dekket av hjulet eller topp 3
   const sl = tvSlides(), n = sl.length + 1, box = $("tv-slide"), fit = $("tv-fit");
   if (Date.now() - TV.slideT > 15000) { TV.slide++; TV.slideT = Date.now(); }
-  const s = sl[TV.slide % n - 1], id = s?.id || "", key = id && s.h + innerWidth + "x" + innerHeight;
+  const s = sl[TV.slide % n - 1], id = s?.id || "", key = id && s.h + innerWidth + "x" + innerHeight + "x" + box.parentElement.clientHeight; // feltet under blir høyere når det kommer en beskjed
   if (fit.dataset.h === key && TV.vist === id) return;
   const for_ = TV.vist, vis = () => {
     TV.bytter = false; TV.vist = id; fit.dataset.h = key;
@@ -1129,7 +1129,12 @@ function renderTv() {
   $("tv").classList.toggle("none", none);
   $("tv-name").textContent = S.sperret ? "Storskjermen" : e.navn || "AFK LAN";
   $("tv-name").classList.toggle("long", (e.navn || "").length > 26);
-  show("tv-msg", S.sperret ? "Åpne lenken til storskjermen fra admin." : (beskjed(pr.melding).vises && beskjed(pr.melding).tekst) || (none ? "Ingen LAN akkurat nå. Følg med for neste LAN!" : ""));
+  const b = beskjed(pr.melding), msg = b.vises ? b.tekst : "", ny = msg && $("tv-msg").textContent !== msg;
+  // En beskjed fra admin får hele feltet i gult og stor skrift, som blir mindre når teksten er lang
+  const felt = $("tv-text"); $("tv-hero").classList.toggle("beskjed", !!msg);
+  $("tv-msg").classList.toggle("middels", msg.length > 45 && msg.length <= 110); $("tv-msg").classList.toggle("lang", msg.length > 110);
+  if (ny) { felt.classList.remove("ny"); void felt.offsetWidth; felt.classList.add("ny"); }
+  show("tv-msg", S.sperret ? "Åpne lenken til storskjermen fra admin." : msg || (none ? "Ingen LAN akkurat nå. Følg med for neste LAN!" : ""));
   if (none) { tvTilLogo(); return; }
 
   const tl = timeline(); let ci = -1; tl.forEach((x, i) => { if (x.at <= now) ci = i; });

@@ -431,6 +431,8 @@ describe('afklan.no', { concurrency: 4 }, () => { for (const enhet of Object.key
     await side.locator('#p-melding').fill('Pizzaen er klar!');
     await side.locator('#p-msave').click();
     await status('til du fjerner den'); await sier('Pizzaen er klar!');
+    const str = id => tv.evaluate(id => parseFloat(getComputedStyle(document.getElementById(id)).fontSize), id);
+    assert.ok(await str('tv-msg') > 1.5 * await str('tv-name'), 'Beskjeden skal være det tydeligste i feltet');
     await side.locator('#p-melding').fill('Turneringen starter');
     await side.locator('#p-mtid').selectOption('5');
     await side.locator('#p-msave').click();
@@ -438,6 +440,7 @@ describe('afklan.no', { concurrency: 4 }, () => { for (const enhet of Object.key
     // Klokka på begge stilles fem minutter fram
     for (const s of [side, tv]) await s.evaluate(() => { const n = Date.now; Date.now = () => n() + 301000; });
     await tv.locator('#tv-msg').waitFor({ state: 'hidden', timeout: 5000 });
+    assert.equal(await tv.locator('#tv-hero.beskjed').count(), 0, 'Det gule feltet skal bort med beskjeden');
     await status('Tiden er ute');
     assert.equal(await side.locator('#p-melding').inputValue(), 'Turneringen starter', 'Teksten skal stå, så den kan vises igjen');
     await side.locator('#p-msave').click();
