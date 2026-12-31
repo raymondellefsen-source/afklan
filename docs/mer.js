@@ -512,6 +512,13 @@ addEventListener("afk-ut", () => lagrere.forEach(l => l.glem()));
 window.AFK_N = {
   ansvarlig: id => A.d?.find(o => o.id === id)?.hvem || "",
   MER, paa, renderPublic, renderFerdig,
+  /** Teksten ved QR-koden på storskjermen mens LANet varer, ellers null. Koden går til «Jeg er påmeldt», som følger programmet på samme måte. */
+  skjermQr() {
+    if (phase() !== "pagar" || !harBarn()) return null;
+    const F = lanFase(), l = ["program", S.romVis && "rom", (S.tur.length || S.harTur) && "turneringer"].filter(Boolean);
+    if (F.f === "vask") return F.hent && F.n >= F.hent.at && S.tilbake ? "Skann og si hva du syntes om LANet!" : vaskNaa(F) ? "Skann og se hva du skal vaske!" : "Skann og se vasken og når du kan bli hentet!";
+    return "Skann og se " + (l.length > 1 ? l.slice(0, -1).join(", ") + " og " + l.at(-1) : "programmet") + "!";
+  },
   /** Vinnerne som sendes med når LANet avsluttes. */
   async vinnere() { if (!paa()) return undefined; await lastVinnere(); return linjer($("vinnere").value).map(fraLinje); },
   glem() { lagrere.forEach(l => l.glem()); for (const L of [V, TP, R, A]) L.d = null; stemmer = {}; vinnereHentet = false; $("vinnere").value = ""; },
