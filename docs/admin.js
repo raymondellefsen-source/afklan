@@ -361,7 +361,7 @@ function renderErf() {
     return '<details class="panel lesson" data-id="' + esc(l.id) + '"' + ((open ? open === l.id : !i) ? " open" : "") + "><summary><b>" + esc(l.navn) + '</b><span class="muted">' + esc(span(l.fra, l.til, l.periode)) + (l.deltakere ? " · " + esc(l.deltakere) + " deltakere" : "") + (x.bra || x.endre ? " · Har notater" : "") + "</span></summary>" +
       '<form id="ef-' + i + '">' + NOTAT.map(([k, t]) => "<label>" + t + '<textarea rows="4" maxlength="1500" id="e-' + k + "-" + i + '"></textarea></label>').join("") + '<div class="actions"><button type="submit" class="red">Lagre notater</button></div></form>' +
       "<h4>Slik var LANet</h4><dl>" + d.filter(v => v[1] || v[1] === 0).map(v => "<dt>" + v[0] + "</dt><dd>" + esc(v[1]) + "</dd>").join("") + "</dl>" +
-      (f ? li("Program", linjer(f.agenda)) + li("Turneringer", f.turneringer) + li("Premier", f.premier) + li("Sjekkliste", f.sjekkliste) + li("Ansvar", f.ansvar) + '<div class="actions" style="margin-top:14px"><button type="button" data-mal="' + esc(l.id) + '">Bruk som mal for neste LAN</button></div>' : "") + "</details>";
+      (f ? li("Program", linjer(f.agenda)) + li("Turneringer", f.turneringer) + li("Premier", f.premier?.filter(Boolean)) + li("Sjekkliste", f.sjekkliste) + li("Ansvar", f.ansvar) + '<div class="actions" style="margin-top:14px"><button type="button" data-mal="' + esc(l.id) + '">Bruk som mal for neste LAN</button></div>' : "") + "</details>";
   }).join("") : '<p class="empty">Ingen LAN er avsluttet ennå.</p>';
   L.forEach((l, i) => {
     const ids = NOTAT.map(([k]) => "e-" + k + "-" + i);
