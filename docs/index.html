@@ -433,7 +433,7 @@
     </div>
     <div id="private-left" class="note warn red-only hide" role="status">
       <strong>LANet er over, men ikke avsluttet</strong>
-      <p>Foresatte og allergier ligger fortsatt i regnearket. De slettes når LANet avsluttes, eller du kan slette dem nå. Bare du som redaktør ser denne beskjeden.</p>
+      <p data-fb="Foresatte og allergier er fortsatt lagret. De slettes når LANet avsluttes, eller du kan slette dem nå. Bare du som redaktør ser denne beskjeden.">Foresatte og allergier ligger fortsatt i regnearket. De slettes når LANet avsluttes, eller du kan slette dem nå. Bare du som redaktør ser denne beskjeden.</p>
       <div class="actions"><button type="button" class="sm" id="private-go">Gå til «Avslutt LANet»</button><button type="button" class="sm danger" id="private-clear">Slett opplysningene nå</button></div>
     </div>
     <div id="sagt-boks" class="sagt-boks hide" role="status"><b id="sagt-n"></b><span id="sagt-t"></span><button type="button" class="sm" id="sagt-vis">Vis hvem</button></div>
@@ -668,9 +668,9 @@
       <div class="panel">
         <h3>Dette skjer</h3>
         <ol class="how">
-          <li><span>Det tas en sikkerhetskopi av regnearket. Den har fortsatt telefonnumre, foresatte og allergier.</span></li>
+          <li><span data-fb="Det tas en sikkerhetskopi av alt. Den har fortsatt telefonnumre, foresatte og allergier.">Det tas en sikkerhetskopi av regnearket. Den har fortsatt telefonnumre, foresatte og allergier.</span></li>
           <li><span>LANet flyttes til «Tidligere LAN» med antall deltakere, og program, pris og sjekkliste lagres under Erfaringer.</span></li>
-          <li><span>Deltakerlista flyttes til fanen «Arkiv» i regnearket, uten telefonnumre, foresatte og allergier.</span></li>
+          <li><span data-fb="Deltakerlista flyttes til arkivet, uten telefonnumre, foresatte og allergier. Den er med i Excel-filen når du laster ned en kopi.">Deltakerlista flyttes til fanen «Arkiv» i regnearket, uten telefonnumre, foresatte og allergier.</span></li>
           <li><span>Påmeldingen stenges, og turneringer, premier, stemmer, romlister og ansvar tømmes. Vinnerne over blir stående i Hall of fame. Så legger du inn neste LAN.</span></li>
         </ol>
         <div class="actions" style="margin-top:18px"><button type="button" class="danger" id="avslutt">Avslutt LANet</button><span class="muted small" id="avslutt-msg" role="status"></span></div>
@@ -680,7 +680,7 @@
     <div id="t-erf" class="hide">
       <div class="page-head"><h3>Erfaringer</h3><p>Slik var de tidligere LANene, og hva dere lærte. Nyttig når du skal lage det neste.</p></div>
       <p class="muted">Ikke skriv navn på deltakere i notatene.</p>
-      <div class="panel" id="svar-boks"><h3>Svar fra deltakerne</h3><p class="muted">Anonyme svar fra siden «Hvordan var LANet?». Bare admin ser dem. Et svar slettes i fanen «Tilbakemeldinger» i regnearket.</p><div id="svar-liste"></div></div>
+      <div class="panel" id="svar-boks"><h3>Svar fra deltakerne</h3><p class="muted" data-fb="Anonyme svar fra siden «Hvordan var LANet?». Bare admin ser dem.">Anonyme svar fra siden «Hvordan var LANet?». Bare admin ser dem. Et svar slettes i fanen «Tilbakemeldinger» i regnearket.</p><div id="svar-liste"></div></div>
       <div id="erf-list"></div>
     </div>
 
@@ -729,7 +729,7 @@
           <label>Ny admin-kode (LAN-Masters)<input id="k-admin" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
           <label>Ny redaktørkode (bare deg)<input id="k-red" type="password" maxlength="40" autocomplete="new-password"></label>
           <div class="actions"><button class="red" type="submit">Bytt kode</button><span class="muted small" id="k-msg" role="status"></span></div>
-          <p class="hint" style="margin:0">Begge kodene står i fanen «Innstillinger» i regnearket. Den som kan åpne regnearket, kan også lese redaktørkoden.</p>
+          <p class="hint" style="margin:0" data-fb="Mister du redaktørkoden, finner du den i Firebase: Firestore Database → lan → innstillinger → redaktor_kode.">Begge kodene står i fanen «Innstillinger» i regnearket. Den som kan åpne regnearket, kan også lese redaktørkoden.</p>
         </form>
       </div>
       <div class="panel">
@@ -746,7 +746,7 @@
       <p data-seen="redaktor"><b>Bare du som redaktør</b> ser denne fanen.</p>
       <div class="panel">
         <h3>Sikkerhetskopier</h3>
-        <p class="muted">Kopiene har navn, telefonnumre, foresatte og allergier fra da de ble tatt. Trenger du en lenger, laster du den ned fra Drive. Slett dem gjerne før. En slettet kopi ligger 30 dager i papirkurven i Drive.</p>
+        <p class="muted" data-fb="Kopiene har navn, telefonnumre, foresatte og allergier fra da de ble tatt. Det tas en ny hver natt når noe er endret. Trykk på en kopi for å laste den ned som Excel-fil. En kopi du sletter, er borte for godt.">Kopiene har navn, telefonnumre, foresatte og allergier fra da de ble tatt. Trenger du en lenger, laster du den ned fra Drive. Slett dem gjerne før. En slettet kopi ligger 30 dager i papirkurven i Drive.</p>
         <ul class="files" id="kopier"></ul>
       </div>
       <p class="muted">Tidligere LAN sletter du under <button type="button" class="sm" id="til-lan">Alle LAN</button></p>
@@ -790,7 +790,7 @@
       <div class="panel scroll" data-seen="alle" data-where="på forsiden"><table class="stack"><thead><tr><th>Navn</th><th>Når</th><th>Sted</th><th>Deltakere</th><th></th></tr></thead><tbody id="l-rows"></tbody></table></div>
       <div class="panel">
         <h3>Sikkerhetskopi</h3>
-        <p class="muted">Lager en kopi av hele regnearket. Det tas også en kopi når LANet avsluttes. Bare redaktøren kan åpne og slette kopiene her.</p>
+        <p class="muted" data-fb="Lager en kopi av alt. Det tas også en kopi hver natt når noe er endret, og når LANet avsluttes. Bare redaktøren kan åpne og slette kopiene her.">Lager en kopi av hele regnearket. Det tas også en kopi når LANet avsluttes. Bare redaktøren kan åpne og slette kopiene her.</p>
         <div class="actions"><button type="button" class="sm" id="backup">Ta sikkerhetskopi nå</button><span class="muted small" id="b-msg" aria-live="polite"></span></div>
       </div>
     </div>

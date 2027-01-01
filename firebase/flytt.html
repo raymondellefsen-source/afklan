@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<title>Flytt til Firebase – AFK LAN</title>
+<style>html{background:#0c0808;color:#f5eeee;font:17px/1.5 system-ui,sans-serif}body{max-width:34em;margin:0 auto;padding:24px 18px 60px}label{display:block;margin:0 0 14px}input{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:12px;font:inherit;color:inherit;background:#1c1212;border:1px solid #5a3a3a;border-radius:10px}button{padding:12px 18px;font:inherit;font-weight:700;color:#fff;background:#a01c1c;border:0;border-radius:10px;margin:0 8px 8px 0}button:disabled{opacity:.45}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:6px 4px;border-bottom:1px solid #3a2525}#status{min-height:1.5em;font-weight:600}</style>
+</head>
+<body>
+<h1>Flytt til Firebase</h1>
+<p>Henter alt fra Google-arket og legger det i Firebase. Arket endres ikke. Det som ligger i Firebase fra før, byttes ut, og det tas en kopi av det først.</p>
+<label>Redaktørkoden i dag (Google-arket)<input id="gammel" type="password" autocomplete="off"></label>
+<label>Redaktørkoden i Firebase<input id="ny" type="password" autocomplete="off"></label>
+<button id="se" type="button">1. Sammenlign</button><button id="flytt" type="button" disabled>2. Flytt</button>
+<p id="status" role="status"></p>
+<table id="tabell"></table>
+<p>Dette flyttes ikke: Telegram-boten (legges inn på nytt i admin), besøkstallene, og fremgangen i Kabelkaos (kommer tilbake når hver admin åpner spillet).</p>
+<script src="flytt-fra.js"></script>
+<script src="flytt.js"></script>
+</body>
+</html>

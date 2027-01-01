@@ -114,7 +114,7 @@ function renderBryter() {
   const n = $("s-status"); n.classList.toggle("ok", !ute && (pa || senere));
   n.innerHTML = phase() === "ingen" && S.ev.fra ? "<b>Stengt:</b> LANet er over."
     : ute ? "<b>Stengt:</b> Fristen var " + fd(frist) + "."
-    : pa && S.status === "fullt" ? "<b>Fullt:</b> Alle plassene er tatt. Grensen står som «maks» i fanen «Innstillinger» i regnearket."
+    : pa && S.status === "fullt" ? "<b>Fullt:</b> Alle plassene er tatt." + (paFirebase() ? "" : " Grensen står som «maks» i fanen «Innstillinger» i regnearket.")
     : pa ? "<b>" + (S.status === "apen" ? "Åpen nå" : "Åpner med en gang du lagrer") + "</b>" + (frist ? ", til og med " + fd(frist) : "") + "." + (senere ? " Datoen " + fd(apner) + " brukes ikke." : "")
     : senere ? "<b>Åpner av seg selv " + fd(apner) + ".</b> Ingen kan melde seg på før det. Fjern datoen hvis den ikke skal åpne."
     : S.status === "apen" ? "<b>Stenger med en gang du lagrer.</b>" : "<b>Ikke åpen.</b> Velg en dato, eller slå på bryteren.";
@@ -482,7 +482,7 @@ $("til-lan").addEventListener("click", () => go("lan"));
 $("codes").addEventListener("submit", async e => {
   e.preventDefault(); const a = $("k-admin").value.trim(), r = $("k-red").value.trim();
   if (!a && !r) { $("k-msg").textContent = "Skriv inn en ny kode først."; return; }
-  if (!await ask("Bytte " + (a && r ? "begge kodene" : a ? "admin-koden" : "redaktørkoden") + "?", (a ? "LAN-Masters må logge inn med den nye admin-koden. " : "") + (r ? "Skriv ned redaktørkoden. Mister du den, finner du den i fanen «Innstillinger» i regnearket." : ""))) return;
+  if (!await ask("Bytte " + (a && r ? "begge kodene" : a ? "admin-koden" : "redaktørkoden") + "?", (a ? "LAN-Masters må logge inn med den nye admin-koden. " : "") + (r ? "Skriv ned redaktørkoden. Mister du den, finner du den " + (paFirebase() ? "i Firebase." : "i fanen «Innstillinger» i regnearket.") : ""))) return;
   try {
     await api("koder", { kode: S.kode, admin: a, redaktor: r });
     if (r) { S.kode = r; huskKode(r); }
@@ -490,17 +490,29 @@ $("codes").addEventListener("submit", async e => {
     $("codes").reset(); $("k-msg").textContent = "Koden er byttet.";
   } catch (err) { $("k-msg").textContent = err.message; }
 });
+// Fra VERSJON 14 ligger dataene i Firebase, og tekster som viser til regnearket, byttes ut (data-fb i index.html)
+const paFirebase = () => S.versjon >= 14;
 function visKode() {
   const k = S.adm?.adminKode || "";
   $("admin-kode").value = k; $("copy-kode").disabled = $("copy-begge").disabled = !k;
   $("kode-hint").textContent = k ? "Bare du ser koden her. Ikke legg den i gruppa for deltakere." : "Koden vises her når den nye Code.gs er lagt inn i regnearket.";
 }
 function visKopier(l) {
-  $("kopier").innerHTML = l.length ? l.map(k => '<li><a href="' + esc(k.url) + '" target="_blank" rel="noopener">' + esc(k.navn) + '</a><button type="button" class="sm danger" data-kopi="' + esc(k.id) + '">Slett</button></li>').join("") : '<li class="muted">Ingen kopier ennå.</li>';
+  $("kopier").innerHTML = l.length ? l.map(k => '<li><a ' + (k.url ? 'href="' + esc(k.url) + '" target="_blank" rel="noopener"' : 'href="#" data-last="' + esc(k.id) + '"') + '>' + esc(k.navn) + '</a><button type="button" class="sm danger" data-kopi="' + esc(k.id) + '">Slett</button></li>').join("") : '<li class="muted">Ingen kopier ennå.</li>';
 }
 $("kopier").addEventListener("click", async e => {
+  const last = e.target.dataset.last;
+  if (last) {
+    e.preventDefault(); toast("Henter …");
+    try {
+      const j = await api("kopiFil", { kode: S.kode, id: last }), a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([Uint8Array.from(atob(j.fil), c => c.charCodeAt(0))], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+      a.download = j.navn; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4);
+    } catch (err) { toast(err.message); }
+    return;
+  }
   const id = e.target.dataset.kopi; if (!id) return;
-  if (!await ask("Slette kopien?", "Den legges i papirkurven i Drive og forsvinner helt etter 30 dager.")) return;
+  if (!await ask("Slette kopien?", paFirebase() ? "Den forsvinner for godt." : "Den legges i papirkurven i Drive og forsvinner helt etter 30 dager.")) return;
   try { visKopier((await api("kopiSlett", { kode: S.kode, id })).kopier); toast("Slettet"); } catch (err) { toast(err.message); }
 });
 function visBesok(d, idag) {
@@ -541,7 +553,8 @@ window.AFK_A = {
   render() {
     const e = S.ev;
     for (const k of Object.keys(FELT)) fill(k, k === "site" ? [...FELT.site.map(f => e[f]), ...GEN.map(f => S.tx[f] || "")] : FELT[k].map(f => f === "open" ? bryterPa(e) : e[f]));
-    $("arkiv-info").textContent = S.versjon >= 8 ? "Sikkerhetskopier av regnearket. De legges i papirkurven av seg selv etter 30 dager." : "Sikkerhetskopier av regnearket. Ingenting her slettes av seg selv.";
+    if (paFirebase()) for (const n of document.querySelectorAll("[data-fb]")) n.textContent = n.dataset.fb;
+    $("arkiv-info").textContent = paFirebase() ? "Sikkerhetskopier. De slettes av seg selv etter 30 dager." : S.versjon >= 8 ? "Sikkerhetskopier av regnearket. De legges i papirkurven av seg selv etter 30 dager." : "Sikkerhetskopier av regnearket. Ingenting her slettes av seg selv.";
     $("admin-link").value = AFK_RUTE.url("admin"); visKode();
     for (const k of PRAKTISK) { $("tx-" + k).placeholder = stdTekst(k); $("txl-" + k).classList.toggle("hide", S.versjon < 11); }
     fill("texts", TXK.map(egen));

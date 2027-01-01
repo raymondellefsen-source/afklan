@@ -1,0 +1,9 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Ingen kan lese eller skrive rett i databasen fra nettleseren. Alt går gjennom serveren (functions/), som sjekker hvem som får se hva.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
