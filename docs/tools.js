@@ -1,6 +1,6 @@
 // Bordoppsett og turneringer (admin), og visning av publiserte turneringer.
 (() => {
-const { celle, api, S, $, esc, toast, ask, copy, parseAgenda, phase, at, lastScript, kort } = window.AFK;
+const { celle, api, S, $, esc, toast, ask, copy, parseAgenda, phase, at, lastScript, kort, oslo } = window.AFK;
 const uid = () => Math.random().toString(36).slice(2, 9);
 const clone = o => JSON.parse(JSON.stringify(o));
 const r1 = n => Math.round(n * 10) / 10;
@@ -580,10 +580,36 @@ const tvIgjen = (hva, tid, min) => Math.max(min, tid + TVTID[hva].borte - naaTid
    Storskjermen tar den bort selv, så admin trenger ikke være åpen. */
 const medSlutt = (tekst, min) => tekst && min ? tekst + "␞" + Math.round(naaTid() / 1000 + min * 60).toString(36) : tekst;
 function beskjed(m) { const [, tekst, slutt] = /^([^]*?)(?:␞([0-9a-z]+))?$/.exec(m || ""), til = slutt ? parseInt(slutt, 36) * 1000 : 0; return { tekst, til, vises: !!tekst && (!til || naaTid() < til) }; }
+/* ---------- Planlagte beskjeder, nedtelling og avstemning på storskjermen ----------
+   Serveren slipper bare gjennom feltene den kjenner. Derfor ligger dette som én «premie» uten navn, der vinneren er «␞» og JSON uten mellomrom (serveren korter ned alt med mellomrom).
+   pakk() legger den inn når premiene lagres, og pakkUt() tar den ut igjen, så resten av koden bare ser P.d.skjerm. Krever ingen ny Code.gs.
+   plan = planlagte beskjeder { id, tekst, tid, min }, ned = nedtellingen { id, tekst, til }, avst = vis avstemningen, mtid = når beskjeden uten plan ble vist. */
+const erSk = p => String(p?.vinner || "").startsWith("␞");
+const lesSk = p => { let d = {}; try { d = JSON.parse(p.vinner.slice(1).replaceAll("␣", " ")); } catch {} return { plan: [], ned: null, avst: false, mtid: 0, ...d }; };
+function pakk(d) {
+  const { skjerm: s, ...ut } = d;
+  if (!s || !s.plan.length && !s.ned && !s.avst && !s.mtid) return ut;
+  return { ...ut, liste: [...ut.liste, { id: "skjerm", navn: "", kilde: "hjul", vist: true, vinner: "␞" + JSON.stringify(s).replace(/\s/g, "␣") }] };
+}
+const pakkUt = d => d?.liste ? { ...d, liste: d.liste.filter(p => !erSk(p)), skjerm: lesSk(d.liste.find(erSk)) } : d;
+const MAKSPLAN = 40, NEDSLUTT = 60000; // så lenge står «… nå!» etter at nedtellingen er ferdig
+const planVises = (p, naa) => p.tid <= naa && naa < p.tid + p.min * 6e4;
+/** Beskjeden som skal stå på storskjermen nå. Er det flere, vises den som startet sist. */
+function beskjedNaa(melding, sk, naa) {
+  const b = beskjed(melding), l = sk.plan.filter(p => planVises(p, naa)).map(p => ({ tekst: p.tekst, fra: p.tid, plan: p.id }));
+  if (b.vises) l.push({ tekst: b.tekst, fra: sk.mtid });
+  return l.sort((x, y) => y.fra - x.fra)[0] || null;
+}
+/** Klokkeslett i Norge («2027-04-09T17:00») til ms, også når enheten står på en annen tidssone. */
+function osloMs(t) { const mal = Date.parse(t + ":00Z"), avvik = u => Date.parse(oslo(u).replace(" ", "T") + "Z") - u; return mal - avvik(mal - avvik(mal)); }
+const osloKl = ms => oslo(ms).slice(11, 16);
+const osloDag = iso => new Date(iso + "T12:00:00Z").toLocaleDateString("nb-NO", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+
 /** Sier i admin om beskjeden står på storskjermen, og hvor lenge. */
 function visBeskjed() {
   const b = beskjed(P.d?.melding), s = Math.ceil((b.til - naaTid()) / 1000), min = Math.ceil(s / 60), el = $("p-mstatus");
-  const tekst = !b.tekst ? "" : !b.vises ? "Tiden er ute, så beskjeden er borte fra storskjermen. Trykk på «Vis beskjeden» for å vise den igjen." :
+  const foran = b.vises && beskjedNaa(P.d.melding, P.d.skjerm, naaTid())?.plan;
+  const tekst = !b.tekst ? "" : foran ? "En planlagt beskjed vises på storskjermen nå. Denne kommer tilbake etterpå, hvis tiden ikke er ute." : !b.vises ? "Tiden er ute, så beskjeden er borte fra storskjermen. Trykk på «Vis beskjeden» for å vise den igjen." :
     !b.til ? "Beskjeden står på storskjermen til du fjerner den." :
     "Beskjeden forsvinner fra storskjermen om " + (s < 60 ? s + (s === 1 ? " sekund" : " sekunder") : min + (min === 1 ? " minutt" : " minutter")) + ", kl. " + hm(new Date(b.til)) + ".";
   if (el.textContent !== tekst) el.textContent = tekst; el.classList.toggle("hide", !tekst);
@@ -600,7 +626,7 @@ function visBorte() {
   };
   sett("w-borte", "hjul", t?.widx >= 0 && !P.spinning && t.tid); sett("u-borte", "utdel", t?.widx === UT.siste && !P.utVent && t.tid); sett("tu-borte", "topp", tur?.topp3?.tid);
 }
-setInterval(() => { if (S.kode) { visBorte(); visBeskjed(); } }, 500);
+setInterval(() => { if (S.kode) { visBorte(); visBeskjed(); visSkjerm(); } }, 500);
 /** Turneringen slik deltakerne og storskjermen ser den. Er vinneren hemmelig, vises den først når topp 3 er vist. */
 function apenTur(t) {
   const type = form(t).navn;
@@ -616,6 +642,44 @@ function topp3Boks(t) {
     (klar && l.length === 2 ? '<label>3. plass<select id="tu-bronse">' + valg("", "Delt mellom " + l.join(" og ")) + l.map(n => valg(n, n)).join("") + "</select></label>" : "") +
     '<div class="actions"><button type="button" class="sm red" id="tu-topp"' + (klar && (t.publisert || t.topp3) ? "" : " disabled") + ">" + (t.topp3 ? "Vis topp 3 på nytt" : "Vis topp 3 på storskjermen") + '</button></div><p class="hint hide" id="tu-borte"></p>' +
     (klar && t.publisert ? "" : '<p class="hint">' + (klar && t.topp3 ? "Topp 3 er vist, så turneringen er tatt bort fra storskjermen og siden for deltakerne." : klar ? "Slå på «Vis for deltakerne og på storskjermen» først." : "Knappen virker når alle resultatene er lagt inn" + (t.publisert ? "." : ", og «Vis for deltakerne og på storskjermen» er på.")) + "</p>") + "</div>";
+}
+
+/* ---------- Neste kamp på storskjermen ----------
+   «rop» på turneringen: { id, tid, naa: [kamper], klar: [kamper] }. Kampen faller bort av seg selv når resultatet er lagt inn. */
+/** Kampene der begge er klare, og ingen har vunnet ennå. */
+function klareKamper(t) {
+  const fra = (ms, navn) => ms.filter(m => m.a != null && m.b != null && m.w === undefined).map(m => ({ id: m.id, a: m.a, b: m.b, runde: navn }));
+  const iTre = rs => rs.flatMap((ms, r) => fra(ms, roundName(r, rs.length)));
+  const grupper = (med, navn) => med.flatMap((i, x) => med.slice(x + 1).map(j => ({ id: i + "-" + j, a: t.names[i], b: t.names[j], runde: navn }))).filter(k => !t.res[k.id]);
+  if (t.type === "poeng") return [];
+  if (t.type === "utslag") return iTre(bracket(t).rounds);
+  if (t.type === "dobbel") { const d = dobbel(t); return [...d.vinn.flatMap((ms, r) => fra(ms, "Vinnertreet, runde " + (r + 1))), ...d.andre.flatMap(ms => fra(ms, "Andre sjanse")), ...d.finaler.flatMap((m, i) => fra([m], i ? "Omkamp" : "Finale"))]; }
+  if (t.type === "sluttspill") { const s = sluttspill(t); return [...s.grupper.flatMap((_, g) => grupper(iGruppe(t, g), "Gruppe " + bokstav(g))), ...iTre(s.rounds)]; }
+  return grupper(t.names.map((_, i) => i), "");
+}
+/** Kampene som er ropt opp og ikke ferdige, eller null. */
+function ropt(t) {
+  if (!t.rop) return null;
+  const l = klareKamper(t), finn = ids => (ids || []).map(id => l.find(k => k.id === id)).filter(Boolean), naa = finn(t.rop.naa), klar = finn(t.rop.klar);
+  return naa.length || klar.length ? { naa, klar } : null;
+}
+/** Det som er valgt i admin. Forslaget er de som skulle gjøre seg klare sist, og så første kamp uten noen av de samme spillerne. */
+function ropValg(t) {
+  const l = klareKamper(t), key = JSON.stringify([t.id, l.map(k => k.id), t.rop?.id]);
+  if (T.rop?.key === key) return T.rop;
+  const r = ropt(t); let naa = r?.naa || [], klar = r?.klar || [];
+  if (!naa.length) { naa = klar.length ? klar : l.slice(0, 1); klar = []; }
+  if (!klar.length) { const opptatt = naa.flatMap(k => [k.a, k.b]), rest = l.filter(k => !naa.includes(k)); klar = [rest.find(k => !opptatt.includes(k.a) && !opptatt.includes(k.b)) || rest[0]].filter(Boolean); }
+  return T.rop = { key, naa: naa.map(k => k.id), klar: klar.map(k => k.id) };
+}
+const MAKSROP = 4; // så mange av hver får plass på storskjermen
+function ropBoks(t) {
+  const l = klareKamper(t), r = ropt(t); if (t.type === "poeng" || !l.length) return "";
+  const v = ropValg(t), knapp = (k, hva, tekst) => '<button type="button" class="sm' + (v[hva].includes(k.id) ? " on" : "") + '" aria-pressed="' + v[hva].includes(k.id) + '" data-rop="' + hva + '" data-k="' + k.id + '">' + tekst + "</button>";
+  return '<div class="topp3-boks"><h4>Neste kamp på storskjermen</h4><p class="muted">Velg hvem som skal spille nå, og hvem som må gjøre seg klare. Oppropet fyller skjermen i et halvt minutt. Etterpå vises kampene innimellom til du har lagt inn resultatet.</p>' +
+    '<div class="g-games rop-liste">' + l.map(k => '<div class="g-game"><span>' + esc(k.a) + ' <span class="muted">mot</span> ' + esc(k.b) + (k.runde ? '<br><small class="muted">' + k.runde + "</small>" : "") + '</span><span class="actions">' + knapp(k, "naa", "Spiller nå") + knapp(k, "klar", "Gjør seg klare") + "</span></div>").join("") + "</div>" +
+    '<div class="actions"><button type="button" class="sm red" id="tu-rop"' + (t.publisert && v.naa.length + v.klar.length ? "" : " disabled") + ">" + (r ? "Rop opp på nytt" : "Rop opp på storskjermen") + "</button>" + (r ? '<button type="button" class="sm" id="tu-ropbort">Ta bort fra storskjermen</button>' : "") + "</div>" +
+    (!t.publisert ? '<p class="hint">Slå på «Vis for deltakerne og på storskjermen» først.</p>' : r ? '<p class="hint">Ropt opp kl. ' + osloKl(t.rop.tid) + ".</p>" : "") + "</div>";
 }
 
 const deler = n => n.split(/\s+/).filter(Boolean);
@@ -734,7 +798,7 @@ function renderTur() {
   if (!t) { $("tu-view").innerHTML = ""; return; }
   $("tu-view").innerHTML = '<div class="panel"><div class="actions" style="justify-content:space-between"><div><h3 style="margin:0">' + esc(t.navn) + '</h3><p class="muted" style="margin:2px 0 0">' + form(t).navn + " · " + t.names.length + " deltakere</p></div>" +
     '<label class="switch-row" style="padding:8px 12px"><span><strong>Vis for deltakerne og på storskjermen</strong></span><input type="checkbox" class="switch" id="tu-pub"' + (t.publisert ? " checked" : "") + "></label></div>" +
-    '<p class="hint">' + ({ gruppe: "Velg resultat for hver kamp.", sluttspill: "Velg resultat for hver kamp i gruppene. I sluttspillet trykker du på navnet som vant. Trykk igjen for å angre.", poeng: "Velg runde, og skriv inn poengene." }[t.type] || "Trykk på navnet som vant kampen. Trykk igjen for å angre.") + "</p>" + tourHtml(t, true) + '<div id="tu-topp3">' + topp3Boks(t) + "</div>" +
+    '<p class="hint">' + ({ gruppe: "Velg resultat for hver kamp.", sluttspill: "Velg resultat for hver kamp i gruppene. I sluttspillet trykker du på navnet som vant. Trykk igjen for å angre.", poeng: "Velg runde, og skriv inn poengene." }[t.type] || "Trykk på navnet som vant kampen. Trykk igjen for å angre.") + "</p>" + tourHtml(t, true) + ropBoks(t) + '<div id="tu-topp3">' + topp3Boks(t) + "</div>" +
     '<div class="actions" style="margin-top:16px"><button class="sm" id="tu-reset">Nullstill resultater</button><button class="sm danger" id="tu-del">Slett turneringen</button></div></div>';
 }
 
@@ -795,8 +859,18 @@ $("tu-view").addEventListener("click", async e => {
     if (siste.length && !await ask("Fjerne runde " + t.runder + "?", "Poengene i runden slettes.")) return;
     for (const k of siste) delete t.res[k]; t.runder--; renderTur(); saveTur();
   }
+  const { rop, k } = e.target.dataset;
+  if (rop) {
+    const v = ropValg(t), annen = rop === "naa" ? "klar" : "naa", med = v[rop].includes(k);
+    if (!med && v[rop].length >= MAKSROP) { toast("Det er plass til " + MAKSROP + " kamper av hver på storskjermen."); return; }
+    v[rop] = med ? v[rop].filter(x => x !== k) : [...v[rop], k]; v[annen] = v[annen].filter(x => x !== k);
+    const rull = $("tu-view").querySelector(".rop-liste").scrollTop; renderTur(); $("tu-view").querySelector(".rop-liste").scrollTop = rull;
+    $("tu-view").querySelector('[data-rop="' + rop + '"][data-k="' + k + '"]')?.focus({ preventScroll: true });
+  }
+  if (e.target.id === "tu-rop") { const v = ropValg(t); t.rop = { id: uid(), tid: naaTid(), naa: v.naa, klar: v.klar }; renderTur(); toast("Oppropet kommer på storskjermen om noen sekunder."); saveTur(true, true); }
+  if (e.target.id === "tu-ropbort") { delete t.rop; renderTur(); saveTur(true, true); }
   if (e.target.id === "tu-topp") { t.topp3 = { id: uid(), tid: naaTid() }; t.publisert = true; renderTur(); ventFerdig(); toast("Topp 3 vises på storskjermen om noen sekunder."); saveTur(true, true); }
-  if (e.target.id === "tu-reset" && await ask("Nullstille resultatene?", "Alle vinnere i " + t.navn + " fjernes.")) { t.res = {}; delete t.topp3; delete t.bronse; renderTur(); saveTur(true); }
+  if (e.target.id === "tu-reset" && await ask("Nullstille resultatene?", "Alle vinnere i " + t.navn + " fjernes.")) { t.res = {}; delete t.topp3; delete t.bronse; delete t.rop; renderTur(); saveTur(true); }
   if (e.target.id === "tu-del" && await ask("Slette " + t.navn + "?", "Turneringen og alle resultater slettes.")) { T.list = T.list.filter(x => x !== t); T.cur = T.list[0]?.id || null; renderTur(); saveTur(true); }
 });
 $("tu-view").addEventListener("change", e => {
@@ -850,14 +924,14 @@ function syncTour() {
 async function loadPrem() {
   await premLager.ferdig();
   const n = premLager.nr(), [a] = await Promise.all([api("dataGet", { kode: S.kode, key: "premier" }), hentTur()]);
-  if (n === premLager.nr() || !P.d) { P.d = a.verdi && a.verdi.liste ? a.verdi : { liste: [], trekning: null, melding: "" }; premLager.hentet(a); }
+  if (n === premLager.nr() || !P.d) { P.d = pakkUt(a.verdi?.liste ? a.verdi : { liste: [], trekning: null, melding: "" }); premLager.hentet(a); }
   fyllBeskjed();
   if (syncTour()) savePrem(true, true);
   renderPrem();
 }
 let sendtTrekning = null; // «ny» fjernes bare fra trekningen som faktisk ble sendt, og den får tiden, som serveren også setter
-const premLager = lagrer("premier", "t-prem", () => { sendtTrekning = P.d.trekning; return P.d; }, (for_, de) => {
-  P.d = slaSammen(for_ || {}, P.d, de?.liste ? de : { liste: [], trekning: null, melding: "" });
+const premLager = lagrer("premier", "t-prem", () => { sendtTrekning = P.d.trekning; return pakk(P.d); }, (for_, de) => {
+  P.d = slaSammen(pakkUt(for_) || {}, P.d, pakkUt(de?.liste ? de : { liste: [], trekning: null, melding: "" }));
   if (![$("p-melding"), $("p-mtid")].includes(document.activeElement)) fyllBeskjed();
   renderPrem();
 }, quiet => { if (sendtTrekning?.ny) { delete sendtTrekning.ny; sendtTrekning.tid = naaTid(); } if (!quiet) toast("Lagret"); });
@@ -894,7 +968,7 @@ function renderPrem() {
   $("w-premie").value = open.some(p => p.id === cur) ? cur : P.noPrize ? "" : open[0]?.id || "";
   $("w-egen-wrap").classList.toggle("hide", $("w-kilde").value !== "egen");
   const c = candidates(); $("w-count").textContent = c.length + " navn er med i trekningen." + (P.skip.size ? " " + P.skip.size + " er tatt ut fordi de ikke var her." : "");
-  renderVis(c); renderUtdel();
+  renderVis(c); renderUtdel(); renderPlan(); visSkjerm();
 }
 /* Hjulet på storskjermen før trekningen: en trekning uten vinner (widx -1). «forrige» er trekningen som sto der, og settes tilbake når hjulet tas bort. */
 const visNaa = () => P.d.trekning?.widx === -1, visPremie = () => P.d.liste.find(p => p.id === $("w-premie").value)?.navn || "";
@@ -999,10 +1073,81 @@ $("p-nylenke").addEventListener("click", async e => {
 });
 $("p-msave").addEventListener("click", () => {
   const min = +$("p-mtid").value;
-  P.d.melding = medSlutt($("p-melding").value.trim().slice(0, 290), min); P.d.meldingMin = min; // serveren tar med 300 tegn, og slutten må få plass
+  P.d.melding = medSlutt($("p-melding").value.trim().slice(0, 290), min); P.d.meldingMin = min; P.d.skjerm.mtid = P.d.melding ? naaTid() : 0; // serveren tar med 300 tegn, og slutten må få plass
   visBeskjed(); savePrem(true);
 });
-$("p-mclear").addEventListener("click", () => { $("p-melding").value = ""; P.d.melding = ""; visBeskjed(); savePrem(true); });
+$("p-mclear").addEventListener("click", () => { $("p-melding").value = ""; P.d.melding = ""; P.d.skjerm.mtid = 0; visBeskjed(); savePrem(true); });
+/* Planlagte beskjeder */
+const minTekst = n => n < 60 ? n + " minutter" : n === 60 ? "1 time" : n / 60 + " timer";
+/** Dagene i LANet, og i dag hvis det ikke har startet, så det går an å prøve. */
+function planDager() {
+  const e = S.ev || {}, idag = oslo(naaTid()).slice(0, 10), ut = [];
+  if (e.fra) for (let t = Date.parse(e.fra + "T12:00:00Z"), slutt = Date.parse((e.til || e.fra) + "T12:00:00Z"); t <= slutt && ut.length < 10; t += 864e5) ut.push(new Date(t).toISOString().slice(0, 10));
+  if (!ut.includes(idag)) ut.unshift(idag);
+  return ut.filter(d => d >= idag);
+}
+function fyllDager(valgt) {
+  const l = planDager(), idag = oslo(naaTid()).slice(0, 10); if (valgt && !l.includes(valgt)) l.unshift(valgt);
+  const html = l.map(d => '<option value="' + d + '">' + esc(osloDag(d)) + (d === idag ? " (i dag)" : "") + "</option>").join(""), s = $("pl-dag");
+  const for_ = valgt || s.value; if (s.dataset.html !== html) { s.innerHTML = html; s.dataset.html = html; }
+  s.value = l.includes(for_) ? for_ : S.ev?.fra >= idag ? S.ev.fra : l[0];
+}
+function renderPlan() {
+  const naa = naaTid(), l = [...P.d.skjerm.plan].sort((a, b) => a.tid - b.tid), vises = beskjedNaa(P.d.melding, P.d.skjerm, naa)?.plan;
+  const status = p => p.id === vises ? "Vises nå, til kl. " + osloKl(p.tid + p.min * 6e4) : planVises(p, naa) ? "Venter bak en nyere beskjed" : p.tid > naa ? "Skal stå i " + minTekst(p.min) : "Er vist";
+  const html = l.map(p => '<li class="' + (p.id === vises ? "naa" : p.tid + p.min * 6e4 <= naa ? "vist" : "") + '"><span><b>' + esc(osloDag(oslo(p.tid).slice(0, 10)).replace(/^./, c => c.toUpperCase())) + " kl. " + osloKl(p.tid) + "</b><br>" + esc(p.tekst) + '<br><small class="muted">' + status(p) + '</small></span><span class="actions"><button type="button" class="sm" data-pl="endre" data-id="' + esc(p.id) + '">Endre</button><button type="button" class="sm" data-pl="slett" data-id="' + esc(p.id) + '">Slett</button></span></li>').join("") || '<li class="muted">Ingen planlagte beskjeder ennå.</li>';
+  if ($("pl-liste").dataset.html !== html) $("pl-liste").innerHTML = $("pl-liste").dataset.html = html;
+  const igjen = l.filter(p => p.tid > naa), tekst = vises ? "Vises nå" : igjen.length ? igjen.length + " venter" + ", neste kl. " + osloKl(igjen[0].tid) : "Ingen";
+  if ($("pl-t").textContent !== tekst) $("pl-t").textContent = tekst;
+  $("pl-lagre").textContent = P.endrer ? "Lagre endringen" : "Legg til beskjeden"; $("pl-avbryt").classList.toggle("hide", !P.endrer);
+}
+function tomPlan() { P.endrer = null; $("pl-form").reset(); $("pl-msg").textContent = ""; fyllDager(); renderPlan(); }
+$("pl-form").addEventListener("submit", e => {
+  e.preventDefault(); const si = t => { $("pl-msg").textContent = t; }, sk = P.d.skjerm;
+  const tekst = $("pl-tekst").value.replace(/\s+/g, " ").trim(), min = +$("pl-min").value, kl = $("pl-kl").value;
+  if (!tekst) return si("Skriv beskjeden først.");
+  if (!kl) return si("Velg klokkeslett.");
+  const tid = osloMs($("pl-dag").value + "T" + kl);
+  if (tid + min * 6e4 <= naaTid()) return si("Tidspunktet er passert. Velg et som kommer.");
+  const gammel = sk.plan.find(p => p.id === P.endrer);
+  if (!gammel && sk.plan.length >= MAKSPLAN) return si("Det er plass til " + MAKSPLAN + " beskjeder. Slett noen som er vist.");
+  if (gammel) Object.assign(gammel, { tekst, tid, min }); else sk.plan.push({ id: uid(), tekst, tid, min });
+  tomPlan(); visBeskjed(); savePrem(true);
+});
+$("pl-avbryt").addEventListener("click", tomPlan);
+$("pl-liste").addEventListener("click", async e => {
+  const { pl, id } = e.target.dataset, p = P.d?.skjerm.plan.find(x => x.id === id); if (!p) return;
+  if (pl === "endre") {
+    P.endrer = id; $("pl-tekst").value = p.tekst; fyllDager(oslo(p.tid).slice(0, 10)); $("pl-kl").value = osloKl(p.tid); $("pl-min").value = p.min;
+    $("pl-msg").textContent = ""; renderPlan(); $("pl-tekst").focus(); return;
+  }
+  if (!await ask("Slette beskjeden?", "«" + p.tekst + "» kommer ikke på storskjermen.")) return;
+  P.d.skjerm.plan = P.d.skjerm.plan.filter(x => x.id !== id); if (P.endrer === id) tomPlan(); else renderPlan(); savePrem(true);
+});
+/* Nedtellingen og avstemningen. Kjøres to ganger i sekundet, så tallene i admin følger storskjermen. */
+function visSkjerm() {
+  if (!P.d?.skjerm || $("t-prem").classList.contains("hide")) return;
+  const naa = naaTid(), { ned, avst } = P.d.skjerm, sett = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; };
+  const gaar = ned && ned.til > naa, slutt = ned && !gaar && ned.til + NEDSLUTT > naa;
+  sett("ne-t", gaar ? tvLeft(ned.til - naa) + " igjen" : slutt ? "Ferdig" : "Ikke i gang");
+  sett("ne-status", gaar ? "Storskjermen viser «" + ned.tekst + " om " + tvLeft(ned.til - naa) + "». Den er ferdig kl. " + osloKl(ned.til) + "." : slutt ? "Storskjermen viser «" + ned.tekst + " nå!» i ett minutt." : "");
+  $("ne-status").classList.toggle("hide", !gaar && !slutt); $("ne-stopp").classList.toggle("hide", !gaar && !slutt);
+  sett("ne-start", gaar ? "Start på nytt" : "Start nedtellingen");
+  const apen = !!S.avstemning?.spill.length, paa = avst && apen;
+  sett("as-t", paa ? "Vises nå" : !apen ? "Avstemningen er stengt" : "Vises ikke");
+  sett("as-status", paa ? "Avstemningen står på storskjermen til du tar den bort. Turneringer og premievinnere vises ikke der imens." : !apen ? "Åpne avstemningen i fanen Turnering, under «Stem på spill», først." : "");
+  $("as-status").classList.toggle("hide", !paa && apen); $("as-vis").disabled = !apen; $("as-vis").classList.toggle("hide", paa); $("as-skjul").classList.toggle("hide", !paa);
+  fyllDager(P.endrer ? $("pl-dag").value : ""); renderPlan();
+}
+$("ne-form").addEventListener("submit", e => {
+  e.preventDefault(); const tekst = $("ne-tekst").value.replace(/\s+/g, " ").trim(), min = +$("ne-min").value;
+  const feil = !tekst ? "Skriv hva dere teller ned til." : !(min >= 1 && min <= 180) ? "Velg mellom 1 og 180 minutter." : "";
+  $("ne-msg").textContent = feil; if (feil) return;
+  P.d.skjerm.ned = { id: uid(), tekst, til: Math.round(naaTid() + min * 6e4) }; visSkjerm(); savePrem(true, true); toast("Nedtellingen kommer på storskjermen om noen sekunder.");
+});
+$("ne-stopp").addEventListener("click", () => { P.d.skjerm.ned = null; visSkjerm(); savePrem(true, true); });
+$("as-vis").addEventListener("click", () => { P.d.skjerm.avst = true; visSkjerm(); savePrem(true, true); toast("Avstemningen kommer på storskjermen om noen sekunder."); });
+$("as-skjul").addEventListener("click", () => { P.d.skjerm.avst = false; visSkjerm(); savePrem(true, true); });
 for (const id of ["w-kilde", "w-uten", "w-premie"]) $(id).addEventListener("change", () => { P.skip.clear(); P.noPrize = $("w-premie").value === ""; renderPrem(); });
 $("w-egen").addEventListener("input", renderPrem);
 async function spin() {
@@ -1035,7 +1180,7 @@ $("w-again").addEventListener("click", () => {
 });
 
 /* =================== STORSKJERM =================== */
-const TV = { on: false, hentet: 0, ventFra: 0, poll: null, fail: 0, slide: 0, slideT: 0, seen: null, sett: null, vist: "", bytter: false, busy: false, agenda: "", qr: "" };
+const TV = { on: false, hentet: 0, ventFra: 0, poll: null, fail: 0, slide: 0, slideT: 0, seen: null, sett: null, vist: "", ropt: new Set(), bytter: false, busy: false, agenda: "", qr: "" };
 const hm = d => String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
 function timeline() {
   const e = S.ev || {}, days = parseAgenda(e.agenda);
@@ -1055,9 +1200,12 @@ function timeline() {
   });
   return out;
 }
+const ropHtml = r => [["naa", "Spiller nå"], ["klar", "Gjør dere klare"]].filter(([k]) => r[k].length).map(([k, navn]) =>
+  '<section class="rop-' + k + '"><h3>' + navn + "</h3>" + r[k].map(m => "<p><b>" + esc(m.a) + "</b> <i>mot</i> <b>" + esc(m.b) + "</b></p>").join("") + "</section>").join("");
 const TVROW = 12; // premier per lysbilde
 function tvSlides() {
-  const s = [], pr = S.prem?.liste || [];
+  const s = [], pr = (S.prem?.liste || []).filter(p => !erSk(p));
+  for (const t of S.tur || []) { const r = ropt(t); if (r) s.push({ id: "r" + t.id, h: "<h2>" + esc(t.navn) + "</h2>" + ropHtml(r) }); }
   // Er topp 3 vist, er turneringen ferdig på storskjermen.
   for (const t of S.tur || []) if (!t.topp3 || !topp3(t)) { const v = apenTur(t); s.push({ id: "t" + t.id, h: "<h2>" + esc(t.navn) + '</h2><p class="tv-sub">' + v.sub + "</p>" + v.html }); }
   for (let i = 0; i < pr.length; i += TVROW) {
@@ -1124,18 +1272,21 @@ async function tvQr(url) {
 function renderTv() {
   if (!TV.on || !S.ev) return;
   const now = new Date(Date.now() + (S.skew || 0)), e = S.ev, ph = phase(), none = ph === "ingen" || S.sperret, pr = S.sperret ? {} : S.prem || {};
-  tvDraw(now); tvTopp(now);
+  tvDraw(now); tvTopp(now); tvRop(now);
   const show = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; $(id).classList.toggle("hide", !t); };
   $("tv").classList.toggle("none", none);
   $("tv-name").textContent = S.sperret ? "Storskjermen" : e.navn || "AFK LAN";
   $("tv-name").classList.toggle("long", (e.navn || "").length > 26);
-  const b = beskjed(pr.melding), msg = b.vises ? b.tekst : "", ny = msg && $("tv-msg").textContent !== msg;
+  const sk = lesSk(pr.liste?.find(erSk)), msg = beskjedNaa(pr.melding, sk, +now)?.tekst || "", ned = !none && sk.ned && +now < sk.ned.til + NEDSLUTT ? sk.ned : null, ny = msg && $("tv-msg").textContent !== msg;
   // En beskjed fra admin får hele feltet i gult og stor skrift, som blir mindre når teksten er lang
-  const felt = $("tv-text"); $("tv-hero").classList.toggle("beskjed", !!msg);
+  const felt = $("tv-text"); $("tv-hero").classList.toggle("beskjed", !!msg || !!ned); felt.classList.toggle("begge", !!msg && !!ned);
+  const igjen = ned ? ned.til - now : 0, nt = !ned ? "" : igjen > 0 ? ned.tekst + " om" : ned.tekst + " nå!", nk = igjen > 0 ? tvLeft(igjen) : "";
+  $("tv-ned").classList.toggle("hide", !ned); $("tv-ned").classList.toggle("naa", !!ned && igjen <= 0); $("tv-ned").classList.toggle("snart", igjen > 0 && igjen <= 10000);
+  if ($("tv-nedt").textContent !== nt) $("tv-nedt").textContent = nt; if ($("tv-nedk").textContent !== nk) $("tv-nedk").textContent = nk;
   $("tv-msg").classList.toggle("middels", msg.length > 45 && msg.length <= 110); $("tv-msg").classList.toggle("lang", msg.length > 110);
   if (ny) { felt.classList.remove("ny"); void felt.offsetWidth; felt.classList.add("ny"); }
   show("tv-msg", S.sperret ? "Åpne lenken til storskjermen fra admin." : msg || (none ? "Ingen LAN akkurat nå. Følg med for neste LAN!" : ""));
-  if (none) { tvTilLogo(); return; }
+  if (none) { tvTilLogo(); $("tv-stem").classList.add("hide"); return; }
 
   const tl = timeline(); let ci = -1; tl.forEach((x, i) => { if (x.at <= now) ci = i; });
   const nxt = tl[ci + 1], start = tl[0]?.at || at(e.fra);
@@ -1146,12 +1297,31 @@ function renderTv() {
   $("tv-time").textContent = now.toLocaleDateString("nb-NO", { weekday: "long" }) + (val === hm(now) ? "" : " " + hm(now));
   $("tv-clabel").textContent = label; $("tv-clock").textContent = val; $("tv-clock").className = txt ? "text" : "";
   const meld = ph === "kommer" && S.status === "apen", n = S.antall || 0;
-  const under = window.AFK_N?.skjermQr(); // mens LANet varer, er alle påmeldt
+  const stem = sk.avst && S.avstemning?.spill.length ? S.avstemning.spill : null, under = stem ? "Skann og stem på spill!" : window.AFK_N?.skjermQr(); // mens LANet varer, er alle påmeldt
   $("tv-jtext").textContent = under || (meld ? "Skann og meld deg på!" : "Skann og følg med!");
   $("tv-count").textContent = n === 1 ? "1 påmeldt" : n + " påmeldte";
   tvQr(AFK_RUTE.url(under ? "min" : meld ? "pamelding" : ""));
   tvAgenda(tl, ci, now); // etter klokken, som avgjør hvor mye plass programmet får
-  tvSlide();
+  tvStem(stem); if (!stem) tvSlide();
+}
+
+const TVSTEM = 10; // så mange spill får plass
+/** Avstemningen: én rad per spill. Radene beholdes når tallene endres, så stolpene vokser og bytter plass. */
+function tvStem(spill) {
+  const boks = $("tv-stem"), ol = $("tv-stemmer");
+  if (!spill) { if (!boks.classList.contains("hide")) { boks.classList.add("hide"); ol.innerHTML = ""; tvTilLogo(); } return; }
+  if (boks.classList.contains("hide")) { tvTilLogo(); boks.classList.remove("hide"); }
+  const l = spill.map((x, i) => ({ ...x, i })).sort((a, b) => b.s - a.s || b.t - a.t || a.i - b.i).slice(0, TVSTEM), maks = Math.max(5, ...l.map(x => Math.max(x.s, x.t)));
+  boks.style.setProperty("--n", l.length);
+  const rader = new Map([...ol.children].map(li => [li.dataset.id, li]));
+  l.forEach((x, nr) => {
+    let li = rader.get(x.id); rader.delete(x.id);
+    if (!li) { li = document.createElement("li"); li.dataset.id = x.id; li.innerHTML = '<b></b><span class="s"><i></i><em></em></span><span class="t"><i></i><em></em></span>'; li.style.setProperty("--nr", nr); ol.append(li); void li.offsetWidth; }
+    li.style.setProperty("--nr", nr); if (li.firstChild.textContent !== x.navn) li.firstChild.textContent = x.navn;
+    for (const k of ["s", "t"]) { const r = li.querySelector("." + k); r.style.setProperty("--v", x[k] / maks); if (r.lastChild.textContent !== String(x[k])) r.lastChild.textContent = x[k]; }
+  });
+  for (const li of rader.values()) li.remove();
+  const flere = spill.length > TVSTEM ? "De " + TVSTEM + " med flest stemmer av " + spill.length : ""; if ($("tv-stemflere").textContent !== flere) $("tv-stemflere").textContent = flere;
 }
 
 /* Trekningen: vinneren er alltid trukket på forhånd, hjulet snurrer bare frem til den. */
@@ -1321,6 +1491,22 @@ function tvTopp(now) {
   steg("vis1", p[0].length > 1 ? "Vi har flere vinnere!" : "Gratulerer!", TOPPTID.en);
   setTimeout(tvConfetti, TOPPTID.en);
   const slutt = tvIgjen("topp", t.topp3.tid, TOPPTID.en + 10000);
+  setTimeout(() => { tvTilLogo(); ov.classList.add("ut"); }, slutt);
+  setTimeout(() => { ov.classList.add("hide"); TV.busy = false; renderTv(); }, slutt + 900);
+}
+/** Oppropet: hvem som spiller nå, og hvem som må gjøre seg klare. Fyller skjermen i et halvt minutt, og står så blant bildene som vises etter tur. */
+const ROPTID = 30000;
+function tvRop(now) {
+  if (TV.busy || S.sperret) return;
+  const t = (S.tur || []).filter(t => t.rop && !TV.ropt.has(t.rop.id) && now - t.rop.tid < 90000).sort((a, b) => a.rop.tid - b.rop.tid)[0], r = t && ropt(t);
+  if (!t) return;
+  TV.ropt.add(t.rop.id); if (!r) return;
+  TV.busy = true;
+  const ov = $("tv-rop"), inn = $("tv-rinn");
+  $("tv-rnavn").textContent = t.navn; inn.innerHTML = ropHtml(r); ov.className = "tv-rop"; ov.classList.toggle("mange", r.naa.length + r.klar.length > 3);
+  // Lange navn og mange kamper: gjør teksten mindre til alt får plass
+  for (let f = 1; f > .25; f -= .05) { ov.style.setProperty("--f", f.toFixed(2)); if (ov.scrollHeight <= ov.clientHeight && inn.scrollWidth <= inn.clientWidth) break; }
+  const slutt = Math.max(15000, t.rop.tid + ROPTID - naaTid());
   setTimeout(() => { tvTilLogo(); ov.classList.add("ut"); }, slutt);
   setTimeout(() => { ov.classList.add("hide"); TV.busy = false; renderTv(); }, slutt + 900);
 }

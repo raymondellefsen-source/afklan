@@ -183,10 +183,12 @@
           <g transform="translate(285 102) scale(0.9457)"><image href="afk-logo.png" width="497" height="163"/><path class="wall-lan" transform="translate(1 180) scale(.939 1)" d="M41.1 0H91.6L61 116.8H141.5L131 157H0ZM257.4 157 256.6 134.9H201.6L189.2 157H137.6L236 0H294.7L310.8 157ZM221.3 99.7H255.3L253.5 43.8H252.6ZM442 157 396 80.8 376.1 157H329.7L370.9 0H414.9L460.6 77.4L480.9 0H527.2L486.1 157Z"/></g>
         </svg>
         <section class="tv-slide hide" id="tv-slide"><div id="tv-fit"></div></section>
+        <section class="tv-stem hide" id="tv-stem"><h2>Hva vil du spille?</h2><p class="tv-forkl"><span class="s">Vil spille</span><span class="t">Vil ha turnering</span><small id="tv-stemflere"></small></p><ol id="tv-stemmer"></ol></section>
       </div>
       <div class="tv-text" id="tv-text">
         <h1 id="tv-name"></h1>
         <p class="tv-msg hide" id="tv-msg"></p>
+        <p class="tv-ned hide" id="tv-ned"><span id="tv-nedt"></span> <b id="tv-nedk"></b></p>
       </div>
     </div>
     <aside class="tv-col">
@@ -215,6 +217,7 @@
       <div class="tv-plass p3"><div class="tv-pnavn"></div><div class="tv-trinn">3</div></div>
     </div>
   </div>
+  <div class="tv-rop hide" id="tv-rop"><p class="tv-brand">Neste kamp</p><h2 id="tv-rnavn"></h2><div id="tv-rinn" role="status"></div></div>
   <canvas class="tv-confetti" id="tv-confetti"></canvas>
   <button type="button" class="tv-fs" id="tv-fs">Fullskjerm</button>
   <p class="tv-off hide" id="tv-off" role="status">Mistet forbindelsen, prøver igjen …</p>
@@ -878,6 +881,34 @@
         <div class="actions" style="margin-top:12px"><button class="sm" id="p-msave">Vis beskjeden</button><button class="sm" id="p-mclear">Fjern beskjeden</button></div>
         <p class="hint hide" id="p-mstatus" role="status"></p>
       </div>
+
+      <details class="panel del-boks" id="f-plan" data-seen="skjerm" data-where="viser beskjeden når tiden er inne. Admin trenger ikke være åpen.">
+        <summary><h3>Planlagte beskjeder</h3><span id="pl-t"></span></summary>
+        <ul class="todo plan-liste" id="pl-liste"></ul>
+        <form id="pl-form">
+          <label>Beskjed<input id="pl-tekst" maxlength="200" autocomplete="off" placeholder="F.eks. Maten er klar!"></label>
+          <div class="f2"><label>Dag<select id="pl-dag"></select></label><label>Klokkeslett<input id="pl-kl" type="time"></label><label>Hvor lenge skal den vises?<select id="pl-min"><option value="5">5 minutter</option><option value="10">10 minutter</option><option value="15" selected>15 minutter</option><option value="30">30 minutter</option><option value="60">1 time</option><option value="120">2 timer</option></select></label></div>
+          <div class="actions"><button type="submit" class="sm red" id="pl-lagre">Legg til beskjeden</button><button type="button" class="sm hide" id="pl-avbryt">Avbryt</button><span class="muted small" id="pl-msg" role="status"></span></div>
+        </form>
+        <p class="hint">Er det to beskjeder samtidig, vises den som startet sist.</p>
+      </details>
+
+      <details class="panel del-boks" id="f-ned" data-seen="skjerm" data-where="viser nedtellingen stort i det gule feltet.">
+        <summary><h3>Nedtelling</h3><span id="ne-t"></span></summary>
+        <form id="ne-form">
+          <div class="f2"><label>Hva teller dere ned til?<input id="ne-tekst" maxlength="60" autocomplete="off" value="Turneringen starter"></label><label>Antall minutter<input id="ne-min" type="number" min="1" max="180" value="10" inputmode="numeric"></label></div>
+          <p class="hint">Storskjermen legger til resten selv: «Turneringen starter om 10:00», og til slutt «Turneringen starter nå!».</p>
+          <div class="actions"><button type="submit" class="sm red" id="ne-start">Start nedtellingen</button><button type="button" class="sm hide" id="ne-stopp">Ta bort nedtellingen</button><span class="muted small" id="ne-msg" role="status"></span></div>
+        </form>
+        <p class="hint hide" id="ne-status"></p>
+      </details>
+
+      <details class="panel del-boks" id="f-avst" data-seen="skjerm" data-where="viser stemmene som stolper som vokser mens folk stemmer.">
+        <summary><h3>Avstemning på storskjermen</h3><span id="as-t"></span></summary>
+        <p class="muted">Viser «Stem på spill» fra fanen Turnering. QR-koden på skjermen går rett til stemmingen imens. Hvem som har stemt på hva, vises ikke.</p>
+        <p class="hint hide" id="as-status"></p>
+        <div class="actions"><button type="button" class="sm red" id="as-vis">Vis avstemningen på storskjermen</button><button type="button" class="sm hide" id="as-skjul">Ta bort fra storskjermen</button></div>
+      </details>
 
       <div class="panel" data-seen="skjerm" data-where="viser vinnerne du huker av for. Resten ser bare admin.">
         <h3>Premier</h3>

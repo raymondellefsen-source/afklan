@@ -54,7 +54,7 @@ async function lagSvarer() {
 
 // Kjører gjor(side) i en ny nettleser, og krever at ingen kode stoppet og at ingen av sidens egne filer mangler
 async function medSide(enhet, lager, gjor) {
-  const google = await lagSvarer(), context = await browser.newContext(ENHETER[enhet]), feil = [];
+  const google = await lagSvarer(), context = await browser.newContext({ ...ENHETER[enhet], ...(process.env.BILDER ? { deviceScaleFactor: 2 } : {}) }), feil = [];
   let underveis = 0;
   try {
     await context.route(u => u.origin !== base, async r => {
@@ -448,6 +448,94 @@ describe('afklan.no', { concurrency: 4 }, () => { for (const enhet of Object.key
     await side.locator('#p-mclear').click();
     await tv.locator('#tv-msg').waitFor({ state: 'hidden', timeout: 20000 });
     await side.locator('#p-mstatus').waitFor({ state: 'hidden', timeout: 5000 });
+  }));
+
+  // Neste kamp, planlagte beskjeder, avstemning og nedtelling. Alt styres fra admin, og storskjermen følger med selv
+  test(`nyhetene på storskjermen på ${enhet}`, () => medSide(enhet, { 'afk-kode': 'demo' }, async side => {
+    const bilde = async (s, navn, valg) => { if (process.env.BILDER) { await s.waitForTimeout(1500); await (valg ? s.locator(valg) : s).screenshot({ path: `${process.env.BILDER}/${enhet.toLowerCase()}-${navn}.png` }); } };
+    await side.goto(base + '/?test=1#hjem');
+    await Promise.all([side.waitForEvent('load'), side.locator('#test-fase').selectOption('mdag')]);
+    await side.goto(base + '/?test=1#admin');
+    await side.waitForFunction(() => window.AFK?.S.adm, null, { timeout: VENT });
+    await side.evaluate(async () => {
+      const send = (key, verdi) => AFK.api('dataSet', { kode: 'demo', key, verdi });
+      await send('turneringer', [{ id: 'x1', navn: 'Rocket League', type: 'utslag', names: ['Ola N.', 'Sara H.', 'Jonas B.', 'Emil J.'], res: {}, publisert: true }]);
+      await send('premier', { liste: [{ id: 'g1', navn: 'Gavekort', kilde: 'egen', vinner: 'Nora', vist: true }], trekning: null, melding: '' });
+    });
+    const tv = await side.context().newPage();
+    await tv.goto(base + '/?test=1&skjerm=' + await side.evaluate(() => AFK.S.adm.skjermKode) + '#skjerm');
+    const fane = t => side.locator(`.admin-nav [data-t="${t}"]`).dispatchEvent('click'), tekst = async id => (await tv.locator(id).innerText()).replace(/\s+/g, ' ').trim();
+
+    // Neste kamp: forslaget er de to første kampene. Når resultatet kommer, faller kampen bort, og de som sto klare, er de neste
+    await fane('turn');
+    await side.locator('#tu-rop').click();
+    await tv.locator('#tv-rop:not(.hide)').waitFor({ timeout: 20000 });
+    assert.equal(await tekst('#tv-rinn'), 'Spiller nå Ola N. mot Sara H. Gjør dere klare Jonas B. mot Emil J.');
+    await bilde(tv, 'neste-kamp-storskjerm'); await bilde(side, 'neste-kamp-admin', '#tu-view .topp3-boks:has(#tu-rop)');
+    await tv.evaluate(() => { const n = Date.now; Date.now = () => n() + 20000; }); // rotasjonen går fortere
+    await side.locator('#tu-view [data-m="r0m0"]').first().click();
+    assert.equal(await side.locator('[data-rop="naa"][aria-pressed="true"]').getAttribute('data-k'), 'r0m1');
+    await tv.locator('#tv-rop.hide').waitFor({ state: 'attached', timeout: 40000 });
+    await tv.locator('#tv-fit .rop-klar').waitFor({ timeout: 40000 });
+    assert.equal(await tv.locator('#tv-fit .rop-naa').count(), 0, 'Kampen som er ferdig, skal bort');
+    await side.locator('#tu-ropbort').click();
+    await side.locator('#tu-ropbort').waitFor({ state: 'detached' });
+
+    // Planlagt beskjed: kommer når tiden er inne, og en beskjed som vises etterpå, går foran
+    await fane('prem');
+    await side.locator('[data-p="g1"]').waitFor({ timeout: VENT });
+    await side.locator('#f-plan summary').click();
+    const legg = async (t, kl) => { await side.locator('#pl-tekst').fill(t); await side.locator('#pl-kl').fill(kl); await side.locator('#pl-lagre').click(); await side.locator('#pl-liste li', { hasText: t }).waitFor(); };
+    await side.locator('#pl-tekst').fill('For sent'); await side.locator('#pl-kl').fill('10:00'); await side.locator('#pl-lagre').click();
+    assert.match(await side.locator('#pl-msg').innerText(), /passert/);
+    await legg('Maten er klar!', '17:33'); await legg('Nå er det kveldsmat', '21:00');
+    assert.equal(await side.locator('#pl-liste li').count(), 2);
+    await tv.waitForTimeout(9000);
+    assert.ok(await tv.locator('#tv-msg').isHidden(), 'Beskjeden skal ikke komme før tiden');
+    for (const s of [side, tv]) await s.evaluate(() => { const n = Date.now; Date.now = () => n() + 180000; });
+    await tv.locator('#tv-msg', { hasText: 'Maten er klar!' }).waitFor({ timeout: 20000 });
+    await side.locator('#pl-liste .naa', { hasText: 'Vises nå' }).waitFor({ timeout: 5000 });
+    await bilde(tv, 'planlagt-storskjerm'); await bilde(side, 'planlagt-admin', '#f-plan');
+    await side.locator('#p-melding').fill('Husk å drikke vann'); await side.locator('#p-msave').click();
+    await tv.locator('#tv-msg', { hasText: 'Husk å drikke vann' }).waitFor({ timeout: 20000 });
+    await side.locator('#p-mclear').click();
+    await tv.locator('#tv-msg', { hasText: 'Maten er klar!' }).waitFor({ timeout: 20000 });
+    // Det som er lagret, skal være likt når fanen hentes på nytt, og ikke ligge som en premie
+    await tv.reload(); // klokka tilbake på begge
+    await side.reload(); await side.waitForFunction(() => window.AFK?.S.adm, null, { timeout: VENT }); await fane('prem');
+    await side.locator('#pl-liste li').nth(1).waitFor({ state: 'attached', timeout: VENT });
+    assert.equal(await side.locator('#p-rows .p-row').count(), 1);
+    await side.locator('#f-plan summary').click();
+    while (await side.locator('[data-pl="slett"]').count()) { const n = await side.locator('[data-pl="slett"]').count(); await side.locator('[data-pl="slett"]').first().click(); await side.locator('#mo-yes').click(); await side.waitForFunction(n => document.querySelectorAll('[data-pl="slett"]').length < n, n); }
+    await tv.locator('#tv-msg').waitFor({ state: 'hidden', timeout: 20000 });
+
+    // Nedtellingen
+    await side.locator('#f-ned summary').click();
+    await side.locator('#ne-min').fill('10'); await side.locator('#ne-start').click();
+    await tv.locator('#tv-ned:not(.hide)').waitFor({ timeout: 20000 });
+    assert.match(await tekst('#tv-ned'), /^Turneringen starter om (9|10):\d\d$/);
+    await bilde(tv, 'nedtelling-storskjerm'); await bilde(side, 'nedtelling-admin', '#f-ned');
+    await tv.evaluate(() => { const n = Date.now; Date.now = () => n() + 601000; });
+    await tv.waitForFunction(() => document.getElementById('tv-ned').innerText.trim() === 'Turneringen starter nå!', null, { timeout: 5000 });
+    await tv.evaluate(() => { const n = Date.now; Date.now = () => n() + 61000; });
+    await tv.locator('#tv-ned').waitFor({ state: 'hidden', timeout: 5000 });
+    await side.locator('#ne-stopp').click();
+
+    // Avstemningen
+    await side.locator('#f-avst summary').click();
+    assert.ok(await side.locator('#as-vis').isDisabled(), 'Kan ikke vises når avstemningen er stengt');
+    await fane('turn'); await side.locator('#f-stem summary').click(); await side.locator('#av-apen').check();
+    await side.waitForFunction(() => AFK.S.avstemning, null, { timeout: VENT });
+    await fane('prem'); await side.locator('#as-vis').click();
+    await tv.locator('#tv-stem:not(.hide) li').first().waitFor({ timeout: 20000 });
+    const stolpe = () => tv.evaluate(() => { const li = [...document.querySelectorAll('#tv-stemmer li')].find(x => x.textContent.startsWith('Brawlhalla')); return [+li.querySelector('.s em').textContent, +li.style.getPropertyValue('--nr')]; });
+    const for_ = await stolpe(); await bilde(tv, 'avstemning-storskjerm'); await bilde(side, 'avstemning-admin', '#f-avst');
+    await side.evaluate(async () => { for (const p of AFK.S.adm.deltakere.filter(AFK.erPameldt)) await AFK.api('stem', { id: p.id, s: ['g5'], t: ['g5'], f: '' }); });
+    await tv.waitForFunction(n => [...document.querySelectorAll('#tv-stemmer li')].some(x => x.textContent.startsWith('Brawlhalla') && +x.querySelector('.s em').textContent > n), for_[0], { timeout: 20000 });
+    assert.equal((await stolpe())[1], 0, 'Spillet med flest stemmer skal øverst');
+    assert.equal(await tv.locator('#tv-jtext').innerText(), 'Skann og stem på spill!');
+    await side.locator('#as-skjul').click();
+    await tv.locator('#tv-stem').waitFor({ state: 'hidden', timeout: 20000 });
   }));
 
   test(`innloggingen til admin på ${enhet}`, () => medSide(enhet, {}, async side => {
