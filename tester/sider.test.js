@@ -624,6 +624,37 @@ describe('afklan.no', { concurrency: 4 }, () => { for (const enhet of Object.key
     }));
   });
 
+  // Kalenderknappen: riktig dato og sted, på forsiden og «Jeg er påmeldt», og borte når LANet er i gang eller over
+  test(`legg i kalenderen på ${enhet}`, async t => {
+    const KAL = '.kal:visible [data-kal]';
+    const etter = s => new Date(Date.parse(s + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10).replace(/-/g, ''), uten = s => s.replace(/-/g, '');
+    await t.test('innholdet', () => medSide(enhet, {}, async side => {
+      await side.goto(base + '/?test=1#hjem'); await vises(side, 'v-hjem');
+      await side.locator(KAL).click();
+      const ev = await side.evaluate(() => AFK.S.ev), g = new URL(await side.locator('#kal-google').getAttribute('href')).searchParams;
+      assert.equal(g.get('dates'), uten(ev.fra) + '/' + etter(ev.til)); assert.equal(g.get('text'), ev.navn); assert.equal(g.get('location'), ev.sted);
+      if (process.env.BILDER) await side.screenshot({ path: `${process.env.BILDER}/${enhet.toLowerCase()}-2-boks.png` });
+      const [fil] = await Promise.all([side.waitForEvent('download'), side.locator('#kal-fil').click()]), ics = fs.readFileSync(await fil.path(), 'utf8');
+      assert.equal(fil.suggestedFilename(), 'afk-lan.ics');
+      assert.ok(ics.split('\r\n').every(l => Buffer.byteLength(l) <= 75) && !/[^\r]\n/.test(ics));
+      for (const l of ['DTSTART;VALUE=DATE:' + uten(ev.fra), 'DTEND;VALUE=DATE:' + etter(ev.til), 'SUMMARY:' + ev.navn, 'LOCATION:' + ev.sted]) assert.ok(ics.includes('\r\n' + l + '\r\n'), 'Mangler ' + l);
+      assert.equal(await side.locator('#kal').isVisible(), false);
+      if (process.env.BILDER) await side.screenshot({ path: `${process.env.BILDER}/${enhet.toLowerCase()}-1-forsiden.png` });
+    }));
+    await t.test('når den vises', () => medSide(enhet, {}, async side => {
+      for (const [fase, antall] of [['mfor', 1], ['mdag', 0], ['metter', 0], ['nesteapen', 0]]) {
+        await side.goto(base + '/?test=1#hjem');
+        await Promise.all([side.waitForEvent('load'), side.locator('#test-fase').selectOption(fase)]);
+        for (const s of ['min', 'hjem']) {
+          await side.evaluate(s => { location.hash = '#' + s; }, s); await vises(side, 'v-' + s);
+          // Er LANet over, viser forsiden kortet for det, men «Jeg er påmeldt» handler om neste LAN
+          assert.equal(await side.locator(KAL).count(), fase === 'nesteapen' && s === 'min' ? 1 : antall, fase + ' ' + s);
+          if (process.env.BILDER && fase === 'mfor') await side.screenshot({ path: `${process.env.BILDER}/${enhet.toLowerCase()}-${s === 'min' ? '3-min' : '4-forsiden-pameldt'}.png` });
+        }
+      }
+    }));
+  });
+
   // Før LANet går QR-koden til påmeldingen, og mens det varer, til «Jeg er påmeldt»
   test(`QR-koden på storskjermen på ${enhet}`, () => medSide(enhet, {}, async side => {
     for (const [fase, tekst, til] of [['apen', /^Skann og meld deg på!$/, '#pamelding'], ['mdag', /^Skann og se program.*!$/, '#min'], ['mvask', /^Skann og se (vasken|hva du skal vaske).*!$/, '#min']]) {
