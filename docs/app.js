@@ -489,6 +489,7 @@ function renderEv() {
   const i = statusInfo(), open = i.st === "apen";
   set(".e-navn", e.navn); set(".e-sted", e.sted || "Dal Gård"); set(".e-dato", range()); set(".e-frist", fd(e.frist)); set(".e-apner", e.apner ? fd(e.apner) : "Nå");
   set(".e-pris", e.pris ?? 300);
+  document.querySelectorAll(".kal").forEach(n => n.classList.toggle("hide", phase() !== "kommer"));
   renderHome();
   const pk = String(e.pakkeliste || "").split(/\r?\n/).map(x => x.replace(/^[-•*]\s*/, "").trim()).filter(Boolean);
   $("pack").innerHTML = (pk.length ? pk : PACK).map(r => "<li>" + esc(r) + "</li>").join("");
@@ -594,6 +595,37 @@ document.addEventListener("click", e => {
 });
 // Lukkes av knappen, et valg eller et trykk utenfor. Escape og fokus tar <dialog> seg av
 $("kv").addEventListener("click", e => { if (e.target === $("kv") || e.target.closest("a,button")) $("kv").close(); });
+/* ---------- Legg i kalenderen ---------- */
+// Hele dager, uten klokkeslett: programmet vises bare for dem som er påmeldt. Sluttdatoen er dagen etter den siste, slik kalendere vil ha den.
+function kalender(e) {
+  const dag = (s, n) => { const x = dp(s), d = new Date(Date.UTC(x.y, x.m-1, x.d + n)); return d.toISOString().slice(0, 10).replace(/-/g, ""); };
+  const navn = e.navn || "AFK LAN", sted = e.sted || "Dal Gård", fra = dag(e.fra, 0), til = dag(e.til || e.fra, 1), side = "https://afklan.no/", info = "Program og info: " + side;
+  const t = x => String(x).replace(/[\\;,]/g, "\\$&").replace(/\r?\n/g, "\\n"), enc = new TextEncoder();
+  // En linje kan være høyst 75 byte, og fortsetter med et mellomrom på neste
+  const brett = l => { let ut = "", n = 0; for (const c of l) { const b = enc.encode(c).length; if (n + b > 74) { ut += "\r\n "; n = 1; } ut += c; n += b; } return ut; };
+  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//AFK LAN//afklan.no//NO", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT", "UID:lan-" + fra + "@afklan.no",
+    "DTSTAMP:" + new Date().toISOString().replace(/[-:]|\.\d+/g, ""), "DTSTART;VALUE=DATE:" + fra, "DTEND;VALUE=DATE:" + til, "SUMMARY:" + t(navn), "LOCATION:" + t(sted), "DESCRIPTION:" + t(info), "URL:" + side,
+    "TRANSP:OPAQUE", "END:VEVENT", "END:VCALENDAR", ""].map(brett).join("\r\n");
+  return { ics, google: "https://calendar.google.com/calendar/render?" + new URLSearchParams({ action: "TEMPLATE", text: navn, dates: fra + "/" + til, location: sted, details: info }) };
+}
+let kalUrl = "";
+document.addEventListener("click", e => {
+  if (!e.target.closest("[data-kal]") || !S.ev?.fra) return;
+  const k = kalender(S.ev), ua = navigator.userAgent, fil = $("kal-fil");
+  // iPad sier at den er en Mac. Bare Safari (og appen på hjemskjermen) kan åpne filen rett i kalenderen, andre nettlesere på iPhone kan ikke
+  const ios = /iPhone|iPad|iPod/.test(ua) || /Macintosh/.test(ua) && navigator.maxTouchPoints > 1, safari = navigator.standalone === true || /Version\/[\d.]+.*Safari/.test(ua);
+  if (kalUrl) URL.revokeObjectURL(kalUrl);
+  fil.href = kalUrl = URL.createObjectURL(new Blob([k.ics], { type: "text/calendar;charset=utf-8" }));
+  // Med «download» havner filen bare i Filer på iPhone. Uten spør telefonen om LANet skal legges i kalenderen
+  if (ios) fil.removeAttribute("download"); else fil.download = "afk-lan.ics";
+  fil.textContent = ios ? "Kalenderen på " + (/iPhone|iPod/.test(ua) ? "iPhone" : "iPad") : /Android/.test(ua) ? "Annen kalender" : "Outlook eller annen kalender";
+  fil.classList.toggle("hide", ios && !safari); $("kal-safari").classList.toggle("hide", !ios || safari);
+  $("kal-google").href = k.google;
+  // Det de fleste bruker på enheten, står øverst
+  if (ios) $("kal-google").before(fil); else $("kal-google").after(fil);
+  $("kal").showModal();
+});
+$("kal").addEventListener("click", e => { if (e.target === $("kal") || e.target.closest("a,button")) $("kal").close(); });
 function renderContact() {
   const gen = genKontakt(), lan = lanKontakt(), hvem = kontaktKnapp({ ...lan, rolle: "Ansvarlig for LANet" }) || kontaktKnapp({ ...gen, gruppe: "" });
   // Sammen med infoen om LANet: kontakten for LANet, eller den generelle når LANet ikke har noen

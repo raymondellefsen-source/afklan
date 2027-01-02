@@ -509,7 +509,7 @@ body.live .home-top{border:2px solid oklch(55% .14 150)}
 #h-status-wrap .count div{flex:1;text-align:center;min-width:0;box-shadow:none}
 #h-status-wrap .count-label{margin:14px 0 0}#h-status-wrap .count-label:not(.hide)+.count{margin-top:6px}
 #h-cta{margin-top:16px;min-height:54px;font-size:17px}
-#h-card.ferdig :is(#h-pris,#h-info,#h-now,.betal,.sporsmal,.tg,#h-flere,#h-count-wrap){display:none}
+#h-card.ferdig :is(.kal,#h-pris,#h-info,#h-now,.betal,.sporsmal,.tg,#h-flere,#h-count-wrap){display:none}
 #h-neste-cta{margin-top:16px}
 .home-text>#h-lead:not(.hide)+#h-neste{margin-top:4px}
 #n-text{margin:10px 0 0;text-align:center}#n-text:empty{display:none}
@@ -549,9 +549,11 @@ footer b{color:var(--ink);font-weight:600}
 /* Telefonnummer i admin, som åpner den samme boksen */
 button.ktlf{display:inline;width:auto;min-height:0;padding:8px 0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 #v-admin .ktlf{padding-block:4px}
-#kv{width:min(340px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;margin:auto;color:var(--ink);text-align:center}#kv::backdrop{background:rgb(0 0 0/.6)}#kv h3{margin:0 0 16px;overflow-wrap:anywhere}#kv h3:has(+p:not(.hide)){margin:0}#kv p{margin:4px 0 16px}
+:is(#kv,#kal){width:min(340px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;margin:auto;color:var(--ink);text-align:center}:is(#kv,#kal)::backdrop{background:rgb(0 0 0/.6)}:is(#kv,#kal) h3{margin:0 0 16px;overflow-wrap:anywhere}:is(#kv,#kal) h3:has(+p:not(.hide)){margin:0}:is(#kv,#kal) p{margin:4px 0 16px}
 #kv svg{width:22px;height:22px;flex:none}#kv .strek{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#kv .btn{min-height:50px;margin-bottom:10px;padding:8px 14px}#kv .btn span{min-width:0;overflow-wrap:anywhere}#kv-lukk{background:none;border-color:transparent;color:var(--mut)}
+:is(#kv,#kal) .btn{min-height:50px;margin-bottom:10px;padding:8px 14px}:is(#kv,#kal) .btn span{min-width:0;overflow-wrap:anywhere}#kv-lukk,#kal-lukk{background:none;border-color:transparent;color:var(--mut)}
+/* Legg i kalenderen */
+#h-card .kal{margin-top:12px}.kal-knapp svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#kal h3{margin:0}#kal .small{margin:0 0 10px}
 .tg-ord{color:#5cc3f5;font-weight:inherit}
 .foot-end{font-size:13px;margin-top:4px}
 @media(min-width:760px){

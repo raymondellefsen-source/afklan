@@ -88,6 +88,7 @@
           <div class="comp-date" id="h-tile"></div>
           <div><h2 id="h-navn"></h2><p><span class="e-dato"></span></p><p><span class="e-sted"></span><span id="h-pris"> · <span class="e-pris"></span> kr</span></p></div>
         </div>
+        <div class="kal hide"><button type="button" class="sm kal-knapp" aria-haspopup="dialog" data-kal><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg><span data-text="kalKnapp">Legg i kalenderen</span></button></div>
         <p class="comp-text hide" id="h-info" data-rt="ev:info"></p>
         <div id="h-now" class="hide"></div>
         <div class="betal hide"></div>
@@ -336,6 +337,7 @@
     <div class="actions"><button type="submit" class="red" id="mi-knapp">Finn meg</button><a href="#pamelding">Ikke meldt på ennå?</a></div>
   </form>
   <div id="mi-jeg" class="hide mi-jeg"><p>Hei, <b id="mi-navn"></b>! <span id="mi-status"></span></p><div class="actions"><span id="mi-velg" class="actions"></span><button type="button" class="sm" id="mi-bytt">Ikke deg?</button></div></div>
+  <div class="kal card mi-jeg hide" id="mi-kal"><p><b class="e-navn"></b><br><span class="muted"><span class="e-dato"></span> · <span class="e-sted"></span></span></p><button type="button" class="sm kal-knapp" aria-haspopup="dialog" data-kal><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg><span data-text="kalKnapp">Legg i kalenderen</span></button></div>
   <p id="mi-venter" class="note warn hide" style="margin:0 0 16px" data-text="mVenter">Du er ikke påmeldt før vi har bekreftet betalingen. Da ser du programmet, deltakerlisten, oppmøte, mat, soving og henting, og kan stemme på spill og melde deg på turneringer.</p>
   <div id="mi-betal" class="panel hide"></div>
   <div id="mi-takk" class="panel hide"></div>
@@ -974,6 +976,13 @@
   <a class="btn block" id="kv-epost"><svg class="strek" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 7 9 6 9-6"/></svg><span></span></a>
   <a class="btn block" id="kv-gruppe" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M3 3h18v18H3z"/><path fill="#229ED9" d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg><span>Info-gruppa på <b class="tg-ord">Telegram</b></span></a>
   <button type="button" class="block" id="kv-lukk">Lukk</button>
+</dialog>
+<!-- Legger neste LAN i kalenderen på mobilen eller PC-en (app.js) -->
+<dialog class="card valgboks" id="kal" aria-labelledby="kal-t"><h3 id="kal-t">Legg i kalenderen</h3><p class="muted"><span class="e-navn"></span><br><span class="e-dato"></span> · <span class="e-sted"></span></p>
+  <a class="btn block" id="kal-fil"></a>
+  <a class="btn block" id="kal-google" target="_blank" rel="noopener">Google Kalender</a>
+  <p class="muted small hide" id="kal-safari">Bruker du kalenderen på iPhone? Åpne afklan.no i Safari, og trykk på knappen der.</p>
+  <button type="button" class="block" id="kal-lukk">Lukk</button>
 </dialog>
 <!-- Ser over navn og numre før skjemaet sendes (app.js) -->
 <div class="modal hide" id="sjekk" role="dialog" aria-modal="true" aria-labelledby="sj-t"><div class="card">
