@@ -451,7 +451,8 @@
         <button type="button" data-t="meld">Meldinger</button>
         <button type="button" data-t="bord">Bordoppsett</button>
         <button type="button" data-t="print">Utskrift</button>
-        <button type="button" data-t="rom">Romlister</button></div>
+        <button type="button" data-t="rom">Romlister</button>
+        <button type="button" data-t="mat">Mat</button></div>
       <div class="nav-group ng-under" role="group" aria-labelledby="nav-under"><span id="nav-under">Under</span>
         <button type="button" data-t="del">Deltakere</button>
         <button type="button" data-t="turn">Turnering</button>
@@ -567,7 +568,7 @@
     </div>
 
     <div id="t-prep" class="hide">
-      <div class="page-head"><h3>Forberedelser</h3><p>Handlehjelp og sjekkliste før LANet. Sjekklisten er felles for alle i LAN-Masters.</p></div>
+      <div class="page-head"><h3>Forberedelser</h3><p>Ansvarsområder og sjekkliste før LANet. Sjekklisten er felles for alle i LAN-Masters.</p></div>
       <div class="panel" id="husk"><h3>Husk nå</h3><ul class="todo" id="husk-list"></ul></div>
       <div id="ansvar">
         <h3 class="sub">Ansvarsområder</h3>
@@ -578,12 +579,6 @@
       <div class="stats" id="prep-stats"></div>
       <div class="cols">
         <div class="panel">
-          <h3>Handlehjelp</h3>
-          <p class="muted">Antall påmeldte og det de har skrevet om allergier, uten navn. Navnene står under Deltakere.</p>
-          <label>Til handlelisten<textarea id="shop" rows="8" readonly></textarea></label>
-          <div class="actions" style="margin-top:10px"><button type="button" class="sm" id="copy-shop">Kopier</button></div>
-        </div>
-        <div class="panel">
           <h3>Sjekkliste</h3>
           <p class="muted" id="cl-progress">Henter …</p>
           <ul class="checklist" id="cl-list"></ul>
@@ -593,6 +588,52 @@
             <div class="actions"><button type="submit" class="red">Lagre punktene</button><button type="button" id="cl-std">Bruk standardlisten</button></div>
           </form></details>
         </div>
+      </div>
+    </div>
+
+    <div id="t-mat" class="hide">
+      <div class="page-head"><h3>Mat og handleliste</h3><p>Velg hva dere skal spise. Siden regner ut hva dere må kjøpe, ut fra hvor mange som er meldt på. Alt lagres av seg selv.</p></div>
+      <div class="panel spiser">
+        <div class="stor"><b id="ma-ant"></b><span>spiser</span></div>
+        <div class="tell">
+          <div><span>Meldt på<small id="ma-delt-t"></small></span><b class="n" id="ma-delt"></b></div>
+          <label><span>Regn med minst<small>Til å planlegge med før alle har meldt seg på</small></span><input id="ma-minst" data-tall="minst" type="number" min="0" max="500" inputmode="numeric" placeholder="–"></label>
+          <div><span>Andre som spiser<small>For eksempel voksne som lager mat</small></span><span class="pm"><button type="button" data-andre="-1" aria-label="Én færre">−</button><output id="ma-andre"></output><button type="button" data-andre="1" aria-label="Én til">+</button></span></div>
+        </div>
+      </div>
+      <p class="note warn hide" id="ma-ingen" style="margin:0 0 16px">Ingen er meldt på ennå. Skriv et antall under «Regn med minst», så ser dere hva maten blir.</p>
+      <div class="penger" id="ma-penger"></div>
+      <div class="panel" id="ma-fordel-boks"><h3>Hvem maten går til</h3><p class="muted">Mat og goodiebags, regnet per person.</p><table class="money fordel"><thead><tr><th></th><th>Antall</th><th>Koster ca.</th></tr></thead><tbody id="ma-fordel"></tbody></table></div>
+      <div class="chips visning" role="group" aria-label="Vis"><button type="button" class="sm" data-vis="plan">Meny<span class="vid"> og handleliste</span></button><button type="button" class="sm smal" data-vis="liste">Handleliste</button><button type="button" class="sm" data-vis="etter">Etter LANet</button></div>
+
+      <div id="ma-plan" class="to">
+        <div>
+          <h3 class="sub">Meny</h3>
+          <div id="ma-meny"></div>
+          <div class="panel"><h3>Allergier</h3><p class="muted">De som trenger det, får egne varer på lista og trekkes fra de vanlige. Tallene kommer fra påmeldingen. Rett dem hvis de ikke stemmer.</p>
+            <div class="f2"><label>Glutenfritt<input id="ma-gluten" data-diett="gluten" type="number" min="0" inputmode="numeric"><span class="hint" id="ma-gluten-t"></span></label><label>Laktosefritt<input id="ma-laktose" data-diett="laktose" type="number" min="0" inputmode="numeric"><span class="hint" id="ma-laktose-t"></span></label></div></div>
+          <div class="panel">
+            <h3>Handlehjelp</h3>
+            <p class="muted">Antall påmeldte og det de har skrevet om allergier, uten navn. Navnene står under Deltakere.</p>
+            <label>Til handlelisten<textarea id="shop" rows="8" readonly></textarea></label>
+            <div class="actions" style="margin-top:10px"><button type="button" class="sm" id="copy-shop">Kopier</button></div>
+          </div>
+          <details class="fold"><summary>Priser, pakker og budsjett</summary><div>
+            <div class="f2"><label>Mat per deltaker (kr)<input id="ma-b-mat" data-tall="mat" type="number" min="0" inputmode="numeric"></label><label>Goodiebag per deltaker (kr)<input id="ma-b-good" data-tall="good" type="number" min="0" inputmode="numeric"></label><label>Kjøp litt ekstra (%)<input id="ma-b-margin" data-tall="margin" type="number" min="0" max="50" inputmode="numeric"></label></div>
+            <p class="muted small">Prisene er anslag til dere legger inn det varene koster i butikken.</p><div id="ma-priser"></div></div></details>
+        </div>
+        <div>
+          <div class="hl-topp"><h3 class="sub">Handleliste</h3><span class="muted small" id="ma-status" role="status"></span></div>
+          <div class="actions" style="margin-bottom:12px"><div class="chips" role="group" aria-label="Sorter etter"><button type="button" class="sm" data-sort="hylle">Etter hylle</button><button type="button" class="sm" data-sort="rett">Etter måltid</button></div><button type="button" class="sm" id="ma-kopi">Kopier til Telegram</button><button type="button" class="sm" id="ma-print">Skriv ut</button></div>
+          <div id="ma-liste"></div>
+          <form id="ma-ny" class="actions"><input id="ma-ny-t" maxlength="80" placeholder="Legg til noe annet" aria-label="Legg til noe annet på handlelista" autocomplete="off"><button type="submit" class="sm">Legg til</button></form>
+        </div>
+      </div>
+
+      <div id="ma-etter" class="hide">
+        <h3 class="sub">Hva ble til overs?</h3>
+        <p class="muted">Skriv inn det som er igjen, eller kryss av hvis noe tok slutt. Gjør det før dere avslutter LANet. Da starter neste LAN med mengdene under «Neste gang». De gjelder per person for hele helgen.</p>
+        <div class="panel"><div class="rest hode"><span>Vare</span><span>Til overs</span><span>Tok slutt</span><span>Neste gang</span></div><div id="ma-rester"></div></div>
       </div>
     </div>
 
@@ -634,7 +675,7 @@
           <label>Annet (kr)<input id="g-annet" type="number" min="0" inputmode="numeric"></label>
         </div>
         <table class="money" id="g-table"></table>
-        <div class="actions"><button class="red" type="submit">Lagre pengeoversikt</button><button type="button" id="g-hent">Hent sum fra premielisten</button></div>
+        <div class="actions"><button class="red" type="submit">Lagre pengeoversikt</button><button type="button" id="g-hent">Hent sum fra premielisten</button><button type="button" id="g-hent-mat">Hent sum fra handlelisten</button></div>
       </form>
     </div>
 
@@ -995,6 +1036,7 @@
 <script src="tools.js"></script>
 <script src="admin.js"></script>
 <script src="mer.js"></script>
+<script src="mat.js"></script>
 <script src="meldinger.js"></script>
 <script src="rediger.js"></script>
 </body>

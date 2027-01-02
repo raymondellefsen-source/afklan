@@ -510,6 +510,7 @@ document.querySelector(".admin-nav").addEventListener("click", e => apne(e.targe
 addEventListener("beforeunload", e => { if (lagrere.some(l => l.ulagret())) { e.preventDefault(); e.returnValue = ""; } });
 addEventListener("afk-ut", () => lagrere.forEach(l => l.glem()));
 window.AFK_N = {
+  lagre,
   ansvarlig: id => A.d?.find(o => o.id === id)?.hvem || "",
   MER, paa, renderPublic, renderFerdig,
   /** Teksten ved QR-koden på storskjermen mens LANet varer, ellers null. Koden går til «Jeg er påmeldt», som følger programmet på samme måte. */
