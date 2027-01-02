@@ -489,7 +489,7 @@ function renderEv() {
   const i = statusInfo(), open = i.st === "apen";
   set(".e-navn", e.navn); set(".e-sted", e.sted || "Dal Gård"); set(".e-dato", range()); set(".e-frist", fd(e.frist)); set(".e-apner", e.apner ? fd(e.apner) : "Nå");
   set(".e-pris", e.pris ?? 300);
-  document.querySelectorAll(".kal").forEach(n => n.classList.toggle("hide", phase() !== "kommer"));
+  document.querySelectorAll("#h-card .kal,#mi-kal").forEach(n => n.classList.toggle("hide", phase() !== "kommer"));
   renderHome();
   const pk = String(e.pakkeliste || "").split(/\r?\n/).map(x => x.replace(/^[-•*]\s*/, "").trim()).filter(Boolean);
   $("pack").innerHTML = (pk.length ? pk : PACK).map(r => "<li>" + esc(r) + "</li>").join("");
@@ -608,10 +608,13 @@ function kalender(e) {
     "TRANSP:OPAQUE", "END:VEVENT", "END:VCALENDAR", ""].map(brett).join("\r\n");
   return { ics, google: "https://calendar.google.com/calendar/render?" + new URLSearchParams({ action: "TEMPLATE", text: navn, dates: fra + "/" + til, location: sted, details: info }) };
 }
+const kalKnapp = id => '<div class="kal"><button type="button" class="sm kal-knapp" aria-haspopup="dialog" data-kal="' + esc(id) + '">' + document.querySelector(".kal-knapp svg").outerHTML + '<span data-text="kalKnapp">' + fyll(tx("kalKnapp")) + "</span></button></div>";
 let kalUrl = "";
 document.addEventListener("click", e => {
-  if (!e.target.closest("[data-kal]") || !S.ev?.fra) return;
-  const k = kalender(S.ev), ua = navigator.userAgent, fil = $("kal-fil");
+  // Uten id er det neste LAN, ellers et av LANene under «Kommende LAN»
+  const n = e.target.closest("[data-kal]"), lan = n && (n.dataset.kal ? S.lan.find(l => l.id === n.dataset.kal) : S.ev); if (!lan?.fra) return;
+  $("kal-navn").textContent = lan.navn; $("kal-nar").textContent = span(lan.fra, lan.til) + " · " + (lan.sted || "Dal Gård");
+  const k = kalender(lan), ua = navigator.userAgent, fil = $("kal-fil");
   // iPad sier at den er en Mac. Bare Safari (og appen på hjemskjermen) kan åpne filen rett i kalenderen, andre nettlesere på iPhone kan ikke
   const ios = /iPhone|iPad|iPod/.test(ua) || /Macintosh/.test(ua) && navigator.maxTouchPoints > 1, safari = navigator.standalone === true || /Version\/[\d.]+.*Safari/.test(ua);
   if (kalUrl) URL.revokeObjectURL(kalUrl);
@@ -644,7 +647,7 @@ function renderContact() {
 }
 function comingCard(l) {
   const p = [l.sted, l.fra ? "" : l.periode ? "dato kommer" : ""].filter(Boolean).join(" · ");
-  return '<article class="comp"><div class="comp-head"><div class="comp-date">' + (l.fra ? dateTile(l.fra) : "<b>?</b><span>" + (esc((l.periode.match(/\d{4}/) || [""])[0]) || "dato") + "</span>") + "</div><div><h3>" + esc(l.navn) + "</h3><p>" + esc(span(l.fra, l.til, l.periode)) + "</p>" + (p ? "<p>" + esc(p) + "</p>" : "") + "</div></div>" + (l.notat ? '<p class="comp-text">' + esc(l.notat) + "</p>" : "") + "</article>";
+  return '<article class="comp"><div class="comp-head"><div class="comp-date">' + (l.fra ? dateTile(l.fra) : "<b>?</b><span>" + (esc((l.periode.match(/\d{4}/) || [""])[0]) || "dato") + "</span>") + "</div><div><h3>" + esc(l.navn) + "</h3><p>" + esc(span(l.fra, l.til, l.periode)) + "</p>" + (p ? "<p>" + esc(p) + "</p>" : "") + "</div></div>" + (l.id && l.fra > today() ? kalKnapp(l.id) : "") + (l.notat ? '<p class="comp-text">' + esc(l.notat) + "</p>" : "") + "</article>";
 }
 const pastItem = l => "<li><b>" + esc(l.navn) + "</b><span>" + esc(span(l.fra, l.til, l.periode)) + (l.deltakere ? " · " + esc(l.deltakere) + " deltakere" : "") + "</span>" + (l.notat ? "<p>" + esc(l.notat) + "</p>" : "") + "</li>";
 const sortKey = l => l.fra || (l.periode || "").replace(/.*?(\d{4}).*/, "$1") + (/høst/i.test(l.periode) ? "-09" : "-03");

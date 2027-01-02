@@ -626,7 +626,7 @@ describe('afklan.no', { concurrency: 4 }, () => { for (const enhet of Object.key
 
   // Kalenderknappen: riktig dato og sted, på forsiden og «Jeg er påmeldt», og borte når LANet er i gang eller over
   test(`legg i kalenderen på ${enhet}`, async t => {
-    const KAL = '.kal:visible [data-kal]';
+    const KAL = ':is(#h-card .kal,#mi-kal):visible [data-kal]';
     const etter = s => new Date(Date.parse(s + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10).replace(/-/g, ''), uten = s => s.replace(/-/g, '');
     await t.test('innholdet', () => medSide(enhet, {}, async side => {
       await side.goto(base + '/?test=1#hjem'); await vises(side, 'v-hjem');
@@ -640,6 +640,16 @@ describe('afklan.no', { concurrency: 4 }, () => { for (const enhet of Object.key
       for (const l of ['DTSTART;VALUE=DATE:' + uten(ev.fra), 'DTEND;VALUE=DATE:' + etter(ev.til), 'SUMMARY:' + ev.navn, 'LOCATION:' + ev.sted]) assert.ok(ics.includes('\r\n' + l + '\r\n'), 'Mangler ' + l);
       assert.equal(await side.locator('#kal').isVisible(), false);
       if (process.env.BILDER) await side.screenshot({ path: `${process.env.BILDER}/${enhet.toLowerCase()}-1-forsiden.png` });
+    }));
+    await t.test('kommende LAN', () => medSide(enhet, {}, async side => {
+      await side.goto(base + '/?test=1#hjem'); await vises(side, 'v-hjem');
+      await side.evaluate(() => { AFK.S.lan.push({ id: 'k2', status: 'kommende', navn: 'AFK LAN Høst 2099', periode: '', fra: '2099-10-30', til: '2099-11-01', sted: 'Sletta', notat: '' }); AFK.render(); });
+      const knapp = side.locator('#lan-kommende [data-kal]');
+      assert.equal(await knapp.count(), 1, 'Bare LAN med dato skal ha knappen');
+      await knapp.click();
+      assert.match(await side.locator('#kal').innerText(), /AFK LAN Høst 2099\s+30\. oktober – 1\. november 2099 · Sletta/);
+      const g = new URL(await side.locator('#kal-google').getAttribute('href')).searchParams;
+      assert.deepEqual([g.get('text'), g.get('dates'), g.get('location')], ['AFK LAN Høst 2099', '20991030/20991102', 'Sletta']);
     }));
     await t.test('når den vises', () => medSide(enhet, {}, async side => {
       for (const [fase, antall] of [['mfor', 1], ['mdag', 0], ['metter', 0], ['nesteapen', 0]]) {

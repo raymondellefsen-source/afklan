@@ -553,7 +553,7 @@ button.ktlf{display:inline;width:auto;min-height:0;padding:8px 0;border:0;backgr
 #kv svg{width:22px;height:22px;flex:none}#kv .strek{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 :is(#kv,#kal) .btn{min-height:50px;margin-bottom:10px;padding:8px 14px}:is(#kv,#kal) .btn span{min-width:0;overflow-wrap:anywhere}#kv-lukk,#kal-lukk{background:none;border-color:transparent;color:var(--mut)}
 /* Legg i kalenderen */
-#h-card .kal{margin-top:12px}.kal-knapp svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#kal h3{margin:0}#kal .small{margin:0 0 10px}
+.comp>.kal{margin-top:12px}.kal-knapp svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#kal h3{margin:0}#kal .small{margin:0 0 10px}
 .tg-ord{color:#5cc3f5;font-weight:inherit}
 .foot-end{font-size:13px;margin-top:4px}
 @media(min-width:760px){
