@@ -938,7 +938,7 @@ body.rediger :is(#reg-form-wrap,#reg-done,#h-steps,#ti-stengt,#ti-form,#ti-takk,
 #t-mat .vare input{width:22px;height:22px;min-height:22px;accent-color:var(--red)}
 #t-mat .vare small{display:block;color:var(--mut);font-size:13px;font-weight:400}#t-mat .vare .ant{text-align:right;font-weight:700;white-space:nowrap}
 #t-mat .vare.ok .navn b{text-decoration:line-through;color:var(--mut)}#t-mat .vare b{font-weight:600}
-#t-mat .vare.mer{background:var(--warnbg);margin:0 -16px;padding-inline:16px}#t-mat .vare.mer small.m{color:var(--warn);font-weight:600}
+#t-mat .rad.mer{background:var(--warnbg);margin:0 -16px;padding-inline:16px}#t-mat .vare.mer small.m{color:var(--warn);font-weight:600}
 #ma-ny{margin-top:12px;display:flex}#ma-ny input{flex:1 1 180px}
 #t-mat .rest{display:grid;grid-template-columns:minmax(0,1.6fr) 6rem 5rem minmax(0,1.2fr);gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
 #t-mat .rest.hode{border:0;color:var(--mut);font-size:13px;padding-top:0}#t-mat .rest small{display:block;color:var(--mut);font-size:13px}
@@ -948,7 +948,11 @@ body.rediger :is(#reg-form-wrap,#reg-done,#h-steps,#ti-stengt,#ti-form,#ti-takk,
 #t-mat .tell>label{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 8px 8px 14px;border-radius:12px;background:oklch(14% .01 20/.55);font-size:16px}
 #t-mat .tell>label input{flex:none;width:96px;text-align:right}#t-mat .tell .n{padding:0 14px;font-size:18px}
 #t-mat .fordel{width:100%}#t-mat .fordel th{font-size:13px;color:var(--mut);font-weight:400}#t-mat .fordel :is(td,th):not(:first-child){text-align:right;white-space:nowrap}#t-mat .fordel .venter td{color:var(--warn);font-weight:600}
-#t-mat .visning{margin:4px 0}#t-mat .ing label{display:block;font-size:15px;font-weight:500}#t-mat .ing:has([data-fjern]) .inn{grid-template-columns:5.5rem 2rem auto}
+#t-mat .visning{margin:4px 0}#t-mat .ing label{display:block;font-size:15px;font-weight:500}#t-mat .ing:has([data-fjern]) .inn{grid-template-columns:5.5rem 4.2rem 44px}
+#t-mat .rad{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:center;border-top:1px solid var(--line)}#t-mat .rad .vare{border:0}
+#t-mat .ikon{width:44px;min-height:44px;padding:0;display:grid;place-items:center;background:none;border-color:transparent;color:var(--mut)}#t-mat .ikon:is(:hover,[aria-expanded=true]){color:var(--ink);background:var(--sec)}
+#t-mat #ma-red{margin:4px 0 14px}#t-mat .red-knapper{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#t-mat .fjernet{margin-top:10px}#t-mat .panel>.fjernet{margin:0}#t-mat .fjernet>div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0;color:var(--mut)}
 #t-mat .egen-navn{margin-top:12px}#t-mat .ny-vare{display:block;margin-top:12px;padding:14px;border-radius:12px;background:var(--soft)}#t-mat .ny-felt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}#t-mat .ny-felt label:first-child{grid-column:1/-1}#t-mat .ny-felt :is(input,select){background:var(--card)}
 #ma-liste .vare label.navn{display:block;cursor:pointer}
 /* På mobil er handlelista for seg selv, så den er lett å bruke i butikken */

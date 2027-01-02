@@ -674,6 +674,24 @@ describe('afklan.no', { concurrency: 4 }, () => { for (const enhet of Object.key
     await side.locator('#ma-liste [data-hvem="Drikke"]').fill('Kari');
     await lagret(d => d.plan?.hvem.Drikke === "Kari" && d.plan.ekstra.length === 1);
 
+    // Endre og fjerne varer som sto der fra før, både på lista og i en rett, og ta dem tilbake
+    await side.locator('#ma-e-chips').click(); const skjema = side.locator('#ma-red');
+    await skjema.locator('[name=navn]').fill('Popcorn'); await skjema.locator('[name=antall]').fill('3'); await skjema.locator('[name=pris]').fill('20');
+    await side.evaluate(() => AFK_MAT.render()); // en ny påmelding skal ikke tømme skjemaet
+    assert.equal(await skjema.locator('[name=navn]').inputValue(), 'Popcorn');
+    await bilde('8-endre', '#ma-liste .panel:has(#ma-red)'); await skjema.locator('[type=submit]').click();
+    assert.match(await vare('chips'), /Popcorn.*Utregnet: 7 3 poser ca\. 60 kr/); // 40 × 40 g + 5 % = 1,68 kg
+    await side.locator('#ma-e-sekk').click(); await side.locator('#ma-red [data-ut]').click();
+    await side.locator('#ma-e-serv').click(); await side.locator('#ma-red [data-ut]').click();
+    assert.equal(await side.locator('#ma-k-sekk').count(), 0); await bilde('9-fjernet', '#ma-liste .panel:has(.fjernet)');
+    await side.locator('#ma-liste [data-tilbake="serv"]').click(); assert.equal(await side.locator('#ma-k-serv').count(), 1);
+    await side.locator('#ma-liste .rad:has([data-ekstra]) [data-endre]').click(); await side.locator('#ma-red [name=navn]').fill('Kaffefilter nr. 4'); await side.locator('#ma-red [type=submit]').click();
+    await vis('plan'); await side.locator('#ma-meny [data-fjern="mais"]').click(); await side.locator('#ma-meny [data-fjern="agurk"]').click();
+    await bilde('10-rett', '#ma-meny .panel:has(#ma-d-fre)');
+    await side.locator('#ma-meny [data-tilbake="taco|agurk"]').click();
+    await vis('liste'); assert.equal(await side.locator('#ma-k-mais').count(), 0); assert.equal(await side.locator('#ma-k-agurk').count(), 1);
+    await lagret(d => d.plan?.fast.chips === 3 && d.plan.om.chips.navn === 'Popcorn' && d.plan.borte.sekk && !d.plan.borte.serv && d.plan.borte['taco|mais'] && !d.plan.borte['taco|agurk']);
+
     // Pengeoversikten ligger på samme sted, og skal ikke slette menyen
     await fane('pam'); await side.locator('#g-hent-mat').click();
     await side.waitForFunction(() => +document.getElementById('g-mat').value > 5000, null, { timeout: VENT });
@@ -681,7 +699,7 @@ describe('afklan.no', { concurrency: 4 }, () => { for (const enhet of Object.key
     await lagret(d => d.mat > 5000 && d.plan?.per.taco.kjott === 200);
     await apne();
     assert.match(await vare('kjott'), /21 pakker/); assert.ok(await side.locator('#ma-k-storpizza').isChecked());
-    assert.match(await tekst('#ma-liste'), /Kaffefilter/); assert.equal(await side.locator('#ma-liste [data-hvem="Drikke"]').inputValue(), 'Kari');
+    assert.match(await tekst('#ma-liste'), /Kaffefilter nr\. 4/); assert.match(await vare('chips'), /Popcorn/); assert.equal(await side.locator('#ma-k-sekk').count() + await side.locator('#ma-k-mais').count(), 0); assert.equal(await side.locator('#ma-liste [data-hvem="Drikke"]').inputValue(), 'Kari');
     await side.locator('#t-mat [data-sort="rett"]').click(); assert.match(await tekst('#ma-liste'), /Brukes til flere måltider/);
     await side.locator('#t-mat [data-sort="hylle"]').click();
     assert.ok(await side.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Siden er for bred');
@@ -701,6 +719,7 @@ describe('afklan.no', { concurrency: 4 }, () => { for (const enhet of Object.key
     assert.equal(await side.locator('#ma-i-fre-kjott').inputValue(), '100'); assert.equal(await side.locator('#ma-i-helg-brus').inputValue(), '0.862');
     assert.equal(await side.locator('#ma-rn-sonM').inputValue(), 'Lasagne');
     await vis('liste'); assert.ok(!await side.locator('#ma-k-storpizza').isChecked() && !/Kaffefilter/.test(await tekst('#ma-liste')), 'Avkrysningene gjelder bare ett LAN');
+    assert.match(await vare('chips'), /Popcorn(?!.*Utregnet)/); assert.equal(await side.locator('#ma-k-sekk').count(), 0);
   }));
 
   // Kalenderknappen: riktig dato og sted, på forsiden og «Jeg er påmeldt», og borte når LANet er i gang eller over
