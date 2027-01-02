@@ -68,7 +68,8 @@ const STD = { fre: "taco", lorF: "frokost", lorM: "pizza", sonF: "frokost", sonM
    per og pk har bare det som er endret fra forslagene over. Alt er objekter med faste nøkler, så to som endrer samtidig, kan slås sammen. */
 const ob = x => x && typeof x === "object" && !Array.isArray(x) ? x : {};
 let mal = null; // det som er tatt vare på fra forrige LAN
-const FELT = { rett: {}, navn: {}, per: {}, pk: {}, egne: {}, kjopt: {}, hvem: {}, rest: {}, tomt: {}, diett: {}, tall: {} };
+const FELT = { rett: {}, navn: {}, per: {}, pk: {}, egne: {}, kjopt: {}, hvem: {}, rest: {}, tomt: {}, diett: {}, tall: {}, om: {}, fast: {}, borte: {} };
+// om: nytt navn eller ny hylle på en vare. fast: antall som er bestemt for hånd. borte: «vare» er tatt ut av handlelista, «rett|vare» ut av én rett
 const rens = d => { const b = ob(d), p = b.plan ? ob(b.plan) : ob(mal), ut = {}; for (const k in FELT) ut[k] = { ...ob(p[k]) }; ut.ekstra = Array.isArray(p.ekstra) ? p.ekstra : []; return { ...b, plan: ut }; };
 const L = lagre("budsjett", "t-mat", () => ({}), rens, () => alt());
 const P = () => L.d.plan;
@@ -78,10 +79,13 @@ const num = k => +(P().tall[k] ?? MAKS[k]) || 0;
 const egen = p => "egen_" + p;
 const rettI = p => P().rett[p] ?? STD[p];
 const rettNavn = r => RETTER[r]?.[0] || "Egen rett";
-const V = v => VARER[v] || (e => [e.navn || "Vare", e.hylle || "Andre varer", e.enhet || "stk", 1, "pakke", "pakker", 0])(ob(P().egne[v]));
+const V0 = v => VARER[v] || (e => [e.navn || "Vare", e.hylle || "Andre varer", e.enhet || "stk", 1, "pakke", "pakker", 0])(ob(P().egne[v]));
+const V = v => { const o = P().om[v]; if (!o) return V0(v); const a = [...V0(v)]; a[0] = o.navn || a[0]; a[1] = o.hylle || a[1]; return a; };
+const borte = (v, r) => !!P().borte[r ? r + "|" + v : v];
 const pk = v => P().pk[v] || [V(v)[3], V(v)[6]];
 const invers = (r, v) => String(RETTER[r]?.[1][v]).startsWith("~");
-const varerI = r => [...new Set([...Object.keys(RETTER[r]?.[1] || {}), ...Object.keys(ob(P().per[r]))])].filter(v => VARER[v] || P().egne[v]);
+const alleI = r => [...new Set([...Object.keys(RETTER[r]?.[1] || {}), ...Object.keys(ob(P().per[r]))])].filter(v => VARER[v] || P().egne[v]);
+const varerI = r => alleI(r).filter(v => !borte(v, r));
 const tallI = (r, v) => +(ob(P().per[r])[v] ?? String(RETTER[r]?.[1][v] ?? 0).replace("~", "")) || 0;
 const perP = (r, v) => { const n = tallI(r, v); return invers(r, v) ? (n > 0 ? 1 / n : 0) : n; };
 const tall = (n, d = 2) => (+n.toFixed(d)).toLocaleString("no-NO");
@@ -102,7 +106,7 @@ const diett = k => { const n = P().diett[k]; return n == null || n === "" ? fraP
    Antall × mengde per person, allergier byttet ut, litt ekstra, og rundet opp til hele pakker */
 function regn() {
   const sum = {}, F = folk();
-  const legg = (v, n, p) => { if (n > 0) { const x = sum[v] ||= { n: 0, fra: {} }; x.n += n; x.fra[p] = 1; } };
+  const legg = (v, n, p) => { if (n > 0 && !borte(v)) { const x = sum[v] ||= { n: 0, fra: {} }; x.n += n; x.fra[p] = 1; } };
   for (const [p] of PLASS) {
     const r = rettI(p); if (!r) continue;
     const alle = r === "goodie" ? F.delt : F.alle;
@@ -115,8 +119,8 @@ function regn() {
     }
   }
   return Object.entries(sum).map(([id, x]) => {
-    const [ant, pris] = pk(id), hylle = V(id)[1], behov = x.n * (hylle === "Goodiebag" || hylle === "Allergi" ? 1 : 1 + num("margin") / 100), antall = ant > 0 ? Math.ceil(behov / ant - 1e-9) : 0;
-    return { id, hylle, behov, antall, fra: x.fra, netto: x.n, sum: antall * pris };
+    const [ant, pris] = pk(id), hylle = V(id)[1], behov = x.n * (hylle === "Goodiebag" || hylle === "Allergi" ? 1 : 1 + num("margin") / 100), auto = ant > 0 ? Math.ceil(behov / ant - 1e-9) : 0, antall = P().fast[id] || auto;
+    return { id, hylle, behov, auto, antall, fra: x.fra, netto: x.n, sum: antall * pris };
   });
 }
 const summer = l => { const s = { mat: 0, good: 0 }; for (const x of l) s[x.hylle === "Goodiebag" ? "good" : "mat"] += x.sum; return s; };
@@ -136,6 +140,10 @@ function toppen(l) {
   $("ma-fordel").innerHTML = F.alle ? rad("Har betalt", F.inne) + rad("Har ikke betalt", F.venter, 0, "venter") + rad("Ikke meldt seg på ennå", F.ikke, 0, "venter") + rad("Andre som spiser", F.andre, 1) + '<tr class="sum"><td>Til sammen</td><td>' + F.alle + "</td><td>" + kr(s.mat + s.good) + "</td></tr>" : "";
   $("ma-fordel-boks").classList.toggle("hide", !F.alle); $("ma-ingen").classList.toggle("hide", !!F.alle);
 }
+const ikon = d => '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>';
+const SOPPEL = ikon("M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"), BLYANT = ikon("M4 20l1-5L16 4l4 4L9 19zM14 6l4 4");
+/** Det som er fjernet, med en knapp for å ta det tilbake. */
+const tilbake = (navn, l, r) => l.length ? '<div class="fjernet"><b>' + navn + "</b>" + l.map(v => '<div><span>' + esc(V(v)[0]) + '</span><button type="button" class="sm" data-tilbake="' + (r ? r + "|" : "") + v + '">Ta tilbake</button></div>').join("") + "</div>" : "";
 const valgene = (l, naa) => l.map(([v, t]) => '<option value="' + v + '"' + (v === naa ? " selected" : "") + ">" + t + "</option>").join("");
 function meny() {
   const apne = new Set([...document.querySelectorAll("#ma-meny details[open]")].map(d => d.id));
@@ -144,13 +152,13 @@ function meny() {
     return '<div class="panel"><div class="maltid"><b>' + navn + '</b><select data-plass="' + p + '" id="ma-m-' + p + '" aria-label="' + navn + '">' + valgene([...valg.map(k => [k, RETTER[k][0]]), ...(kanEgen ? [[egen(p), "Egen rett"]] : []), ["", "Ingenting"]], r) + "</select></div>" +
       (!r ? "" : (eg ? '<label class="egen-navn">Navn på retten<input data-rettnavn="' + p + '" id="ma-rn-' + p + '" maxlength="60" value="' + esc(P().navn[p] || "") + '" placeholder="For eksempel lasagne" autocomplete="off"></label>' : "") +
       '<details id="' + did + '"' + (apne.has(did) || eg && !l.length ? " open" : "") + "><summary>" + (eg ? "Varer og mengde" : "Mengde") + " per person</summary>" +
-      l.map(v => '<div class="ing"><label for="ma-i-' + p + "-" + v + '">' + esc(V(v)[0]) + '<small data-til="' + p + "|" + v + '"></small></label><span class="inn"><input type="number" min="0" step="any" inputmode="decimal" id="ma-i-' + p + "-" + v + '" data-r="' + r + '" data-vare="' + v + '" value="' + tallI(r, v) + '"><span>' + (invers(r, v) ? "pers. per " + V(v)[2] : esc(V(v)[2])) + "</span>" + (VARER[v] ? "" : '<button type="button" class="sm" data-fjern="' + v + '" data-fra="' + r + '">Fjern</button>') + "</span></div>").join("") +
+      l.map(v => '<div class="ing"><label for="ma-i-' + p + "-" + v + '">' + esc(V(v)[0]) + '<small data-til="' + p + "|" + v + '"></small></label><span class="inn"><input type="number" min="0" step="any" inputmode="decimal" id="ma-i-' + p + "-" + v + '" data-r="' + r + '" data-vare="' + v + '" value="' + tallI(r, v) + '"><span>' + (invers(r, v) ? "pers. per " + V(v)[2] : esc(V(v)[2])) + "</span>" + '<button type="button" class="ikon" data-fjern="' + v + '" data-fra="' + r + '" aria-label="Fjern ' + esc(V(v)[0]) + ' fra retten" title="Fjern">' + SOPPEL + "</button></span></div>").join("") + tilbake("Fjernet fra retten", alleI(r).filter(v => borte(v, r)), r) +
       '<form class="ny-vare" data-ny="' + r + '"><b>Legg til en vare</b><div class="ny-felt"><label>Vare<input name="navn" maxlength="60" required autocomplete="off"></label><label>Per person<input name="per" type="number" min="0" step="any" inputmode="decimal" required></label><label>Enhet<select name="enhet">' + valgene([["stk", "stk"], ["g", "g"], ["l", "l"]]) + '</select></label><label>I pakken<input name="pk" type="number" min="0" step="any" inputmode="decimal" placeholder="1"></label><label>Pris (kr)<input name="pris" type="number" min="0" step="any" inputmode="decimal"></label></div><button type="submit" class="sm">Legg til</button></form></details>') + "</div>";
   }).join("");
 }
 function menyTall() {
   const F = folk();
-  for (const e of document.querySelectorAll("#ma-meny [data-til]")) { const [p, v] = e.dataset.til.split("|"), r = rettI(p), n = r === "goodie" ? F.delt : F.alle; e.textContent = mengde(perP(r, v) * n, V(v)[2]) + " til " + n; }
+  for (const e of document.querySelectorAll("#ma-meny [data-til]")) { const [p, v] = e.dataset.til.split("|"), r = rettI(p), n = r === "goodie" ? F.delt : F.alle; e.textContent = borte(v) ? "Tatt ut av handlelista" : mengde(perP(r, v) * n, V(v)[2]) + " til " + n; }
 }
 function priser() {
   const alle = [...Object.keys(VARER), ...Object.keys(P().egne)];
@@ -160,17 +168,32 @@ let sort = "hylle", visning = "plan";
 /** Lista i grupper, etter hylle i butikken eller etter måltid. En vare til flere måltider står bare én gang, så den ikke kjøpes dobbelt. */
 const grupper = l => (sort === "hylle" ? HYLLER.map(h => [h, l.filter(x => x.hylle === h), h])
   : [["Brukes til flere måltider", l.filter(x => Object.keys(x.fra).length > 1)], ...PLASS.map(([p, n]) => [n + (rettI(p) === egen(p) && P().navn[p] ? ": " + P().navn[p] : ""), l.filter(x => Object.keys(x.fra).length === 1 && x.fra[p])])]).filter(g => g[1].length);
+let red = null; // varen som endres nå
+const blyant = (id, navn) => '<button type="button" class="ikon" data-endre="' + esc(id) + '" id="ma-e-' + esc(id) + '" aria-expanded="' + (red === id) + '" aria-label="Endre ' + esc(navn) + '" title="Endre">' + BLYANT + "</button>";
+const plass = id => red === id ? '<div id="ma-red-her"></div>' : "";
+/** Skjemaet under en vare på lista. Uten x er det noe som er skrevet inn under «Annet», og da er det bare teksten som kan endres. */
+function redigering(x) {
+  const felt = (t, n, v, mer) => "<label>" + t + '<input name="' + n + '" value="' + esc(String(v)) + '" autocomplete="off" ' + mer + "></label>", tallfelt = 'type="number" min="0" step="any" inputmode="decimal"';
+  const knapper = '<div class="red-knapper"><button type="submit" class="sm red">Lagre</button><button type="button" class="sm" data-avbryt="1">Avbryt</button>' + (x ? '<button type="button" class="sm" data-ut="' + x.id + '">Fjern fra lista</button>' : "") + "</div>";
+  if (!x) return '<form class="ny-vare" id="ma-red" data-red="' + esc(red) + '"><div class="ny-felt">' + felt("Tekst", "navn", P().ekstra.find(y => y.id === red).t, 'maxlength="120" required') + "</div>" + knapper + "</form>";
+  const [navn, hylle, enhet] = V(x.id), [ant, pris] = pk(x.id);
+  return '<form class="ny-vare" id="ma-red" data-red="' + x.id + '"><div class="ny-felt">' + felt("Vare", "navn", navn, 'maxlength="60" required') + felt("Antall å kjøpe", "antall", P().fast[x.id] || "", 'type="number" min="1" step="1" inputmode="numeric" placeholder="' + x.auto + '"') + felt("Pris per pakke (kr)", "pris", pris, tallfelt) + felt("I pakken (" + esc(enhet) + ")", "pk", ant, tallfelt) +
+    (hylle === "Goodiebag" ? "" : "<label>Hylle<select name=\"hylle\">" + valgene(HYLLER.filter(h => h !== "Goodiebag").map(h => [h, h]), hylle) + "</select></label>") + '</div><p class="small muted">Lar du antallet stå tomt, regnes det ut fra hvor mange som er påmeldt.</p>' + knapper + "</form>";
+}
 function liste(l) {
-  const K = P().kjopt;
+  const K = P().kjopt, fjernet = Object.keys(P().borte).filter(k => borte(k) && !k.includes("|") && (VARER[k] || P().egne[k]));
   const rad = x => {
     const har = K[x.id], mer = har != null && x.antall > har, ok = har != null && !mer;
-    return '<label class="vare' + (ok ? " ok" : mer ? " mer" : "") + '"><input type="checkbox" data-kjop="' + x.id + '" id="ma-k-' + x.id + '"' + (ok ? " checked" : "") + '><span class="navn"><b>' + esc(V(x.id)[0]) + "</b>" +
-      (mer ? '<small class="m">Dere har ' + har + ". Kjøp " + (x.antall - har) + " til.</small>" : ok && har > x.antall ? "<small>Kjøpt " + har + ", trenger " + x.antall + "</small>" : pk(x.id)[0] === 1 && V(x.id)[2] !== "l" ? "" : "<small>Trenger " + mengde(x.behov, V(x.id)[2]) + "</small>") +
-      '</span><span class="ant">' + pakker(x.id, x.antall) + "<small>ca. " + kr(x.sum) + "</small></span></label>";
+    return '<div class="rad' + (mer ? " mer" : "") + '"><label class="vare' + (ok ? " ok" : mer ? " mer" : "") + '"><input type="checkbox" data-kjop="' + x.id + '" id="ma-k-' + x.id + '"' + (ok ? " checked" : "") + '><span class="navn"><b>' + esc(V(x.id)[0]) + "</b>" +
+      (mer ? '<small class="m">Dere har ' + har + ". Kjøp " + (x.antall - har) + " til.</small>" : ok && har > x.antall ? "<small>Kjøpt " + har + ", trenger " + x.antall + "</small>" : pk(x.id)[0] === 1 && V(x.id)[2] !== "l" ? "" : "<small>Trenger " + mengde(x.behov, V(x.id)[2]) + "</small>") + (P().fast[x.id] ? "<small>Antallet er bestemt av dere. Utregnet: " + x.auto + "</small>" : "") +
+      '</span><span class="ant">' + pakker(x.id, x.antall) + "<small>ca. " + kr(x.sum) + "</small></span></label>" + blyant(x.id, V(x.id)[0]) + "</div>" + plass(x.id);
   };
-  const fokus = document.activeElement?.id;
+  const fokus = document.activeElement?.id, skjema = $("ma-red");
   $("ma-liste").innerHTML = grupper(l).map(([navn, g, h]) => '<div class="panel"><div class="hylle"><h4>' + esc(navn) + "</h4>" + (h ? '<input data-hvem="' + h + '" id="ma-h-' + HYLLER.indexOf(h) + '" value="' + esc(P().hvem[h] || "") + '" maxlength="40" placeholder="Hvem handler?" aria-label="Hvem handler: ' + h + '" autocomplete="off">' : "") + "</div>" + g.map(rad).join("") + "</div>").join("") +
-    (P().ekstra.length ? '<div class="panel"><div class="hylle"><h4>Annet</h4></div>' + P().ekstra.map(x => '<div class="vare' + (x.ok ? " ok" : "") + '"><input type="checkbox" id="ma-x-' + esc(x.id) + '" data-ekstra="' + esc(x.id) + '"' + (x.ok ? " checked" : "") + '><label class="navn" for="ma-x-' + esc(x.id) + '"><b>' + esc(x.t) + '</b></label><button type="button" class="sm" data-bort="' + esc(x.id) + '">Fjern</button></div>').join("") + "</div>" : "");
+    (P().ekstra.length ? '<div class="panel"><div class="hylle"><h4>Annet</h4></div>' + P().ekstra.map(x => '<div class="rad"><div class="vare' + (x.ok ? " ok" : "") + '"><input type="checkbox" id="ma-x-' + esc(x.id) + '" data-ekstra="' + esc(x.id) + '"' + (x.ok ? " checked" : "") + '><label class="navn" for="ma-x-' + esc(x.id) + '"><b>' + esc(x.t) + '</b></label><button type="button" class="sm" data-bort="' + esc(x.id) + '">Fjern</button></div>' + blyant(x.id, x.t) + "</div>" + plass(x.id)).join("") + "</div>" : "") +
+    (fjernet.length ? '<div class="panel">' + tilbake("Fjernet fra lista", fjernet) + "</div>" : "");
+  // Skjemaet som er åpent, flyttes med, så det noen holder på å skrive, ikke forsvinner når tallene oppdateres
+  const sted = $("ma-red-her"); if (sted && skjema?.dataset.red === red) sted.replaceWith(skjema); else if (sted) sted.outerHTML = redigering(l.find(x => x.id === red)); else red = null;
   if (fokus && $(fokus) && document.activeElement !== $(fokus)) $(fokus).focus({ preventScroll: true });
   const ferdig = l.filter(x => K[x.id] >= x.antall).length + P().ekstra.filter(x => x.ok).length;
   $("ma-status").textContent = ferdig + " av " + (l.length + P().ekstra.length) + " kjøpt";
@@ -197,7 +220,7 @@ async function taVarePaa() {
   if (!endret()) return;
   const p = JSON.parse(JSON.stringify(P())), F = kanLaere(regn()).map(x => [x.id, faktor(x)]).filter(x => Math.abs(x[1] - 1) >= .01), brukt = new Set(PLASS.map(x => rettI(x[0])).filter(Boolean));
   for (const [v, k] of F) for (const r of brukt) if (varerI(r).includes(v)) (p.per[r] ||= {})[v] = k ? +(invers(r, v) ? tallI(r, v) / k : tallI(r, v) * k).toPrecision(3) : 0;
-  const ny = { rett: p.rett, navn: p.navn, per: p.per, pk: p.pk, egne: p.egne, tall: { ...p.tall, minst: 0, andre: 0 } };
+  const ny = { rett: p.rett, navn: p.navn, per: p.per, pk: p.pk, egne: p.egne, om: p.om, borte: p.borte, tall: { ...p.tall, minst: 0, andre: 0 } };
   const e = ob((await api("dataGet", { kode: S.kode, key: "erfaringer" })).verdi);
   await api("dataSet", { kode: S.kode, key: "erfaringer", verdi: { ...e, mat: ny } });
 }
@@ -245,11 +268,29 @@ fane.addEventListener("click", e => {
   else if (d.vis) { visning = d.vis; alt(); }
   else if (d.sort) { sort = d.sort; alt(); }
   else if (d.bort) { p.ekstra = p.ekstra.filter(x => x.id !== d.bort); lett(); L.save(true); }
+  else if (d.endre) { red = red === d.endre ? null : d.endre; liste(regn()); (red ? $("ma-red").elements.navn : $("ma-e-" + d.endre)).focus({ preventScroll: true }); $("ma-red")?.scrollIntoView({ block: "nearest" }); }
+  else if (d.avbryt) { const id = red; red = null; liste(regn()); $("ma-e-" + id)?.focus({ preventScroll: true }); }
+  else if (d.ut) { p.borte[d.ut] = true; red = null; lett(); L.save(true); toast(V(d.ut)[0] + " er fjernet. Du kan ta den tilbake nederst på lista."); }
+  else if (d.tilbake) { delete p.borte[d.tilbake]; alt(); L.save(true); }
+  else if (d.fjern && VARER[d.fjern]) { p.borte[d.fra + "|" + d.fjern] = true; alt(); L.save(true); }
   else if (d.fjern) {
     const r = { ...p.per[d.fra] }; delete r[d.fjern]; p.per[d.fra] = r;
-    if (!Object.values(p.per).some(x => d.fjern in ob(x))) { delete p.egne[d.fjern]; delete p.pk[d.fjern]; delete p.kjopt[d.fjern]; }
+    if (!Object.values(p.per).some(x => d.fjern in ob(x))) { delete p.egne[d.fjern]; delete p.pk[d.fjern]; delete p.om[d.fjern]; delete p.fast[d.fjern]; delete p.borte[d.fjern]; delete p.kjopt[d.fjern]; }
     alt(); L.save(true);
   }
+});
+fane.addEventListener("submit", e => {
+  const id = e.target.dataset.red; if (!id) return; e.preventDefault();
+  const f = e.target.elements, p = P(), navn = f.navn.value.trim(); if (!navn) return;
+  if (!f.pris) p.ekstra = p.ekstra.map(x => x.id === id ? { ...x, t: navn } : x);
+  else {
+    const o = {}, n = Math.round(+f.antall.value), hylle = f.hylle?.value, ny = [+f.pk.value > 0 ? +f.pk.value : pk(id)[0], Math.max(0, +f.pris.value || 0)];
+    if (navn !== V0(id)[0]) o.navn = navn; if (hylle && hylle !== V0(id)[1]) o.hylle = hylle;
+    if (Object.keys(o).length) p.om[id] = o; else delete p.om[id];
+    if (n > 0) p.fast[id] = n; else delete p.fast[id];
+    if (ny.some((x, i) => x !== pk(id)[i])) p.pk[id] = ny;
+  }
+  red = null; alt(); L.save(true); toast(navn + " er endret."); $("ma-e-" + id)?.focus({ preventScroll: true });
 });
 fane.addEventListener("submit", e => {
   const r = e.target.dataset.ny, f = e.target.elements; if (!r) return; e.preventDefault();
@@ -272,7 +313,7 @@ $("ma-print").addEventListener("click", () => {
 });
 document.querySelector(".admin-nav").addEventListener("click", e => { if (e.target.closest('[data-t="mat"]')) hentFane("t-mat", async () => { await hentAlt(); alt(); }); });
 window.AFK_MAT = {
-  taVarePaa, glem() { L.d = null; mal = null; },
+  taVarePaa, glem() { L.d = null; red = null; mal = null; },
   /** Nye påmeldinger og betalinger: bare tallene tegnes på nytt, så det noen holder på å skrive i menyen, blir stående. */
   render() { if (L.d && S.adm) lett(); },
   async sum() { await hentAlt(); return summer(regn()); }
