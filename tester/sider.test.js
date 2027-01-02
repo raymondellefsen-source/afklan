@@ -357,6 +357,7 @@ describe('afklan.no', { concurrency: 4 }, () => { for (const enhet of Object.key
     await vises(side, 'v-turneringer');
     await side.locator('#pub-tur .panel').nth(2).waitFor({ timeout: VENT });
     assert.equal(await side.locator('#former details').count(), 5);
+    assert.equal(await side.locator('#former details > svg.form-bilde').count(), 5, 'Hver form skal ha et minibilde');
     const f = side.locator('#pub-tur details').first();
     await f.locator('summary').click();
     assert.match(await f.innerText(), /omkamp/);

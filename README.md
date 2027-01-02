@@ -91,7 +91,7 @@ Regnearket har disse fanene:
 - Nedtellingen i admin til bildet forsvinner (`visBorte()`) og storskjermen regner begge fra `tid` med `TVTID`, så de må endres samlet.
 - Trekkes en premie på storskjermen, slås `vist` av på premien, så den ikke står under «Premievinnere» etterpå.
 - Når topp 3 er vist, hopper storskjermen over turneringen (`tvSlides()`). Etter et minutt vises den heller ikke for deltakerne (`turSynlig()`), og admin slår av `publisert` (`ventFerdig()`).
-- Turneringsformene ligger i `FORMER` i `docs/tools.js`, med navn, grenser og forklaringen man trykker seg inn på (i admin under valget, og på siden Turneringer). Alle resultatene ligger flatt i `res` på turneringen, så det krever ingen ny Code.gs:
+- Turneringsformene ligger i `FORMER` i `docs/tools.js`, med navn, grenser og forklaringen man trykker seg inn på. Minibildet i forklaringen er tegnet som SVG i `tegn` (i admin under valget, og på siden Turneringer). Alle resultatene ligger flatt i `res` på turneringen, så det krever ingen ny Code.gs:
   - `utslag`: `r0m0` (runde og kamp) er 0 eller 1 for den som vant. `gruppe`: `0-2` er `a`, `b` eller `u`.
   - `dobbel`: vinnertreet som utslag, «Andre sjanse» i `l0m0`, finalen i `f0` og omkampen i `f1` (`dobbel()`).
   - `sluttspill`: gruppene som `gruppe` og sluttspillet som `utslag`. Står noen helt likt om en plass videre, ligger valget til admin i `q0` for gruppe A (`gruppe()`).

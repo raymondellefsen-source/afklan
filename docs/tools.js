@@ -416,7 +416,49 @@ const FORMER = {
     passer: "Spill der alle kan være med på én gang, som Fortnite, TrackMania og Mario Kart.", kamper: "Dere velger selv, og 3 til 5 runder er vanlig." }
 };
 const form = t => FORMER[t.type] || FORMER.gruppe;
-const formTekst = f => "<p>" + f.hva + "</p><ul>" + f.slik.map(x => "<li>" + x + "</li>").join("") + "</ul><p><b>Passer best:</b> " + f.passer + "</p><p><b>Antall kamper:</b> " + f.kamper + "</p>";
+/* Minibildene i forklaringene. Alt er tegnet her i 320 x ca. 150, med farger fra style.css (.form-bilde). Grønn går videre, og dempet er ute. */
+const tegn = (() => {
+  const boks = (x, y, b, navn, k = "", h = 24) => '<g class="' + k + '">' + (k === "gron" ? '<rect class="bunn" x="' + x + '" y="' + y + '" width="' + b + '" height="' + h + '" rx="6"/>' : "") + '<rect x="' + x + '" y="' + y + '" width="' + b + '" height="' + h + '" rx="6"/><text x="' + (x + b / 2) + '" y="' + (y + h / 2 + 4.5) + '" text-anchor="middle">' + navn + "</text></g>";
+  const txt = (x, y, t, k = "", anker = "middle") => '<text x="' + x + '" y="' + y + '" text-anchor="' + anker + '" class="liten ' + k + '">' + t + "</text>";
+  const strek = (d, k = "") => '<path d="' + d + '" class="' + k + '"/>';
+  // Fra to kamper og inn til den neste
+  const inn = (x, y1, y2, til, x2) => strek("M" + x + " " + y1 + "H" + (x + x2) / 2 + "V" + y2 + "H" + x + "M" + (x + x2) / 2 + " " + til + "H" + x2);
+  const bilde = (h, tekst, innhold) => '<svg class="form-bilde" viewBox="0 0 320 ' + h + '" role="img" aria-label="' + tekst + '">' + innhold + "</svg>";
+  return {
+    utslag: bilde(142, "Fire lag spiller to semifinaler, og de to vinnerne møtes i finalen.",
+      txt(42, 12, "Semifinaler") + txt(160, 12, "Finale") + txt(278, 12, "Vinner") +
+      inn(78, 48, 116, 82, 124) + strek("M196 82H242") +
+      boks(6, 22, 72, "Lag A", "gron") + boks(6, 50, 72, "Lag B", "ute") + boks(6, 90, 72, "Lag C", "ute") + boks(6, 118, 72, "Lag D", "gron") +
+      boks(124, 56, 72, "Lag A", "ute") + boks(124, 84, 72, "Lag D", "gron") + boks(242, 68, 72, "Lag D", "vant", 28)),
+    dobbel: bilde(176, "Taper du i vinnertreet, går du til Andre sjanse. Taper du der også, er du ute. Vinnerne av de to delene møtes i finalen.",
+      strek("M118 32H256V54M251 48l5 7 5-7", "gron") + txt(176, 24, "best her") +
+      strek("M62 50V100M57 94l5 7 5-7", "rod") + txt(70, 79, "1. tap", "", "start") +
+      strek("M118 120H256V90M251 96l5-7 5 7", "gron") + txt(176, 112, "best her") +
+      strek("M62 138V164H200M194 159l7 5-7 5", "rod") + txt(70, 156, "2. tap", "", "start") +
+      boks(6, 14, 112, "Vinnertreet", "", 36) + boks(6, 102, 112, "Andre sjanse", "", 36) + boks(206, 56, 100, "Finale", "vant", 32) + txt(208, 168, "Ute", "", "start")),
+    gruppe: bilde(140, "Fire lag der alle møter alle én gang, og en tabell med poengene.",
+      strek("M34 30H126V110H34ZM34 30L126 110M126 30L34 110") +
+      ["A", "B", "C", "D"].map((n, i) => boks([14, 106, 106, 14][i], [16, 16, 96, 96][i], 40, n, i ? "" : "gron", 28)).join("") +
+      txt(194, 12, "Lag", "", "start") + txt(300, 12, "Poeng", "", "end") +
+      [["A", 9], ["B", 6], ["C", 3], ["D", 0]].map(([n, p], i) => '<g class="' + (i ? "" : "gron") + '"><rect x="184" y="' + (20 + i * 29) + '" width="128" height="25" rx="6"/><text x="196" y="' + (37 + i * 29) + '">Lag ' + n + '</text><text x="300" y="' + (37 + i * 29) + '" text-anchor="end">' + p + "</text></g>").join("")),
+    sluttspill: bilde(214, "De to beste i gruppe A og gruppe B går videre til semifinaler og finale.",
+      txt(36, 12, "Gruppe A") + txt(36, 120, "Gruppe B") + txt(144, 12, "Semifinaler") + txt(226, 12, "Finale") + txt(290, 12, "Vinner") +
+      [0, 1].map(g => [0, 1, 2, 3].map(i => boks(6, 18 + g * 108 + i * 22, 60, "AB"[g] + (i + 1), i < 2 ? "gron" : "ute", 20)).join("")).join("") +
+      strek("M66 28H78V50H66M66 136H78V158H66M78 39H94V147H78M94 73H114M94 145H114") +
+      inn(174, 74, 146, 110, 200) + strek("M252 110H266") +
+      boks(114, 50, 60, "A1", "gron", 22) + boks(114, 74, 60, "B2", "ute", 22) + boks(114, 122, 60, "B1", "gron", 22) + boks(114, 146, 60, "A2", "ute", 22) +
+      boks(200, 87, 52, "A1", "gron", 22) + boks(200, 111, 52, "B1", "ute", 22) + boks(266, 96, 48, "A1", "vant", 28)),
+    poeng: bilde(138, "Poengene fra tre runder legges sammen. Sara har 28 poeng og leder foran Ola med 24 og Emil med 15.",
+      [["r1", "Runde 1", 60], ["r2", "Runde 2", 140], ["r3", "Runde 3", 220]].map(([k, t, x]) => '<rect x="' + x + '" y="3" width="11" height="11" rx="3" class="' + k + '"/>' + txt(x + 16, 13, t, "", "start")).join("") +
+      [["Sara", 8, 10, 10], ["Ola", 10, 8, 6], ["Emil", 5, 6, 4]].map(([n, ...r], i) => {
+        const y = 26 + i * 38; let x = 50;
+        return '<text x="4" y="' + (y + 19) + '">' + n + "</text>" + r.map((p, k) => { const b = p * 7.8, ut = '<rect x="' + x + '" y="' + y + '" width="' + (b - 2) + '" height="28" rx="5" class="r' + (k + 1) + '"/><text x="' + (x + b / 2 - 1) + '" y="' + (y + 19) + '" text-anchor="middle" class="pa">' + p + "</text>"; x += b; return ut; }).join("") +
+          '<text x="' + (x + 8) + '" y="' + (y + 20) + '" class="sum' + (i ? "" : " forst") + '">' + r.reduce((a, b) => a + b) + "</text>";
+      }).join(""))
+  };
+})();
+for (const k in tegn) FORMER[k].bilde = tegn[k];
+const formTekst = f => "<p>" + f.hva + "</p>" + f.bilde + "<ul>" + f.slik.map(x => "<li>" + x + "</li>").join("") + "</ul><p><b>Passer best:</b> " + f.passer + "</p><p><b>Antall kamper:</b> " + f.kamper + "</p>";
 const formFold = (f, tittel, id) => '<details class="fold form-info"' + (id ? ' data-f="' + esc(id) + '"' : "") + "><summary>" + tittel + "</summary>" + formTekst(f) + "</details>";
 const harTre = t => t.type === "utslag" || t.type === "sluttspill"; // har et vanlig utslagstre til slutt
 
