@@ -670,7 +670,7 @@ function foresattMelding(p) {
 }
 // Har trykket «Jeg har betalt», men er ikke bekreftet av en admin
 const sierBetalt = () => S.adm.deltakere.filter(p => p.sagt && !erPameldt(p));
-const FANER = ["neste","prep","pam","meld","rom","bord","print","del","turn","prem","slutt","erf","lan","side","tilg","kopi"];
+const FANER = ["neste","prep","pam","meld","rom","mat","bord","print","del","turn","prem","slutt","erf","lan","side","tilg","kopi"];
 const erRed = () => S.rolle === "redaktor";
 function renderAdmin() {
   const A = S.adm;
@@ -723,7 +723,7 @@ function renderAdmin() {
   // LAN-liste
   const TL = S.lan.filter(l => l.status === "tidligere");
   $("l-rows").innerHTML = TL.length ? TL.sort((a,b) => sortKey(a) > sortKey(b) ? -1 : 1).map(l => "<tr><td><b>" + esc(l.navn) + "</b></td><td>" + esc(span(l.fra, l.til, l.periode)) + "</td><td>" + esc(l.sted) + "</td><td>" + esc(l.deltakere) + '</td><td><div class="actions"><button class="sm" data-ledit="' + esc(l.id) + '">Endre</button>' + (erRed() ? '<button class="sm" data-ldel="' + esc(l.id) + '">Slett</button>' : "") + '</div></td></tr>').join("") : '<tr><td colspan="5" class="muted">Ingen LAN lagt inn.</td></tr>';
-  window.AFK_A?.render(); window.AFK_M?.render();
+  window.AFK_A?.render(); window.AFK_M?.render(); window.AFK_MAT?.render();
 }
 function render() { $("pv-kopi").textContent = (S.versjon >= 8 ? "Da tas det en sikkerhetskopi, som slettes av seg selv innen 60 dager." : "Da tas det en sikkerhetskopi, som ligger til redaktøren sletter den.") + (S.versjon >= 9 ? " Melder du deg på en turnering, vises laget og det korte navnet ditt for alle. Vinnere kan bli stående i Hall of fame." : "") + (S.versjon >= 12 ? " Trykker du «Jeg har betalt», kan de ansvarlige få en melding på Telegram med fornavnet og forbokstaven." : ""); renderTexts(); renderEv(); renderContact(); renderLan(); renderList(); renderAdmin(); visning(); window.AFK_T?.renderPublic(); window.AFK_N?.renderPublic(); }
 /** Et minutt etter at topp 3 ble satt i gang, er turneringen ferdig vist, både på storskjermen og for deltakerne. Admin slår av haken på ordentlig (tools.js). */

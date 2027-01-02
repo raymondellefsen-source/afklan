@@ -624,6 +624,85 @@ describe('afklan.no', { concurrency: 4 }, () => { for (const enhet of Object.key
     }));
   });
 
+  // Mat: antallet fra påmeldingen gir handlelista, det lagres sammen med pengeoversikten, og mengdene følger med til neste LAN
+  test(`mat og handleliste på ${enhet}`, () => medSide(enhet, {}, async side => {
+    const bilde = async (navn, valg) => { if (process.env.BILDER) { await side.waitForTimeout(400); await (valg ? side.locator(valg) : side).screenshot({ path: `${process.env.BILDER}/${enhet.toLowerCase()}-${navn}.png` }); } };
+    const fane = t => side.locator(`.admin-nav [data-t="${t}"]`).dispatchEvent('click'), tekst = async v => (await side.locator(v).innerText()).replace(/\s+/g, ' ').trim();
+    const vare = id => tekst(`.vare:has(#ma-k-${id})`), lagret = async f => { for (let i = 0; i < 50; i++) { if (f(await side.evaluate(async () => (await AFK.api('dataGet', { kode: 'demo', key: 'budsjett' })).verdi) || {})) return; await side.waitForTimeout(200); } assert.fail('Ikke lagret: ' + f); };
+    const vis = async v => { const k = side.locator(`#t-mat [data-vis="${v}"]`); await side.waitForFunction(() => !document.querySelector('#t-mat .penger').inert && document.getElementById('ma-ant').textContent); if (await k.isVisible()) await k.click(); }; // på PC vises menyen og lista sammen
+    const apne = async () => { await side.reload(); await side.waitForFunction(() => window.AFK?.S.adm, null, { timeout: VENT }); await fane('mat'); await vis('liste'); await side.locator('#ma-k-storpizza').waitFor(); };
+    side.setDefaultTimeout(VENT);
+    await side.goto(base + '/?test=1#admin');
+    await side.waitForFunction(() => window.AFK?.S.adm, null, { timeout: VENT });
+    await side.evaluate(async () => { // 40 påmeldte: 3 av de 5 i eksemplet har betalt, og 32 av de 35 nye
+      for (let i = 0; i < 35; i++) await AFK.api('adminRegister', { kode: 'demo', data: { navn: 'Test ' + i, alder: '18+', tlf: '', utstyr: 'PC', fnavn: '', ftlf: '', info: i === 1 ? 'Har cøliaki' : i === 2 ? 'Tåler ikke laktose eller gluten' : '', betalt: i > 2 } });
+    });
+    await apne();
+    assert.match(await vare('storpizza'), /12 pizzaer/); // (40 − 2) ÷ 3,5 + 5 %
+    assert.match(await vare('gfpizza'), /2 pizzaer/);
+    await bilde('6-liste', '#t-mat'); await vis('plan');
+    assert.equal(await tekst('#ma-ant'), '40'); assert.equal(await tekst('#ma-delt-t'), '35 har betalt, 5 har ikke betalt');
+    assert.equal(await side.locator('#ma-gluten').inputValue(), '2'); assert.equal(await side.locator('#ma-laktose').inputValue(), '1');
+    assert.match(await side.locator('#shop').inputValue(), /35 påmeldt[\s\S]*cøliaki/, 'Handlehjelp skal være med');
+    // Det som går til dem som ikke har betalt, og at delene blir summen
+    const tab = await side.$$eval('#ma-fordel tr', l => l.map(r => [...r.cells].map(c => c.textContent.replace(/[^\dA-Za-zÅåø ]/g, '').trim())));
+    assert.deepEqual(tab.map(r => r.slice(0, 2)), [['Har betalt', '35'], ['Har ikke betalt', '5'], ['Til sammen', '40']]);
+    const n = tab.map(r => +r[2].replace(/\D/g, '')); assert.ok(Math.abs(n[0] + n[1] - n[2]) <= 2 && Math.abs(n[1] - n[2] / 8) <= 2, JSON.stringify(tab));
+    await bilde('1-topp'); await bilde('0-hele', '#t-mat');
+
+    // Kjøpt, og så kommer det flere
+    await vis('liste'); await side.locator('#ma-k-storpizza').check(); await vis('plan');
+    await side.locator('#ma-minst').fill('50');
+    assert.equal(await tekst('#ma-ant'), '50'); assert.match(await tekst('#ma-fordel'), /Ikke meldt seg på ennå 10/);
+    await vis('liste'); assert.match(await vare('storpizza'), /Dere har 12\. Kjøp 3 til/); await bilde('7-mer', '.vare:has(#ma-k-storpizza)'); await vis('plan');
+    await side.locator('#ma-minst').fill('');
+    assert.ok(await side.locator('#ma-k-storpizza').isChecked());
+
+    // Mengde, egen rett med egen vare, og noe annet på lista
+    await side.locator('#ma-d-fre summary').click();
+    await side.locator('#ma-i-fre-kjott').fill('200');
+    await bilde('2-mengde', '#ma-meny .panel:has(#ma-d-fre)');
+    await side.locator('#ma-m-sonM').selectOption('egen_sonM');
+    await side.locator('#ma-rn-sonM').fill('Lasagne');
+    for (const [k, v] of [['navn', 'Lasagne <b>'], ['per', '300'], ['pk', '1500'], ['pris', '90']]) await side.locator(`#ma-d-sonM [name=${k}]`).fill(v);
+    await side.locator('#ma-d-sonM [name=enhet]').selectOption('g');
+    await bilde('3-egen-rett', '#ma-meny .panel:has(#ma-d-sonM)');
+    await side.locator('#ma-d-sonM .ny-vare button').click();
+    await vis('liste'); assert.match(await vare('kjott'), /21 pakker/); // 40 × 200 g + 5 % = 8,4 kg
+    assert.match(await tekst('#ma-liste'), /Lasagne <b> Trenger 12,6 kg 9 pakker ca\. 810 kr/);
+    await side.locator('#ma-ny-t').fill('Kaffefilter'); await side.locator('#ma-ny button').click();
+    await side.locator('#ma-liste [data-hvem="Drikke"]').fill('Kari');
+    await lagret(d => d.plan?.hvem.Drikke === "Kari" && d.plan.ekstra.length === 1);
+
+    // Pengeoversikten ligger på samme sted, og skal ikke slette menyen
+    await fane('pam'); await side.locator('#g-hent-mat').click();
+    await side.waitForFunction(() => +document.getElementById('g-mat').value > 5000, null, { timeout: VENT });
+    await side.locator('#budget button.red[type=submit]').first().click();
+    await lagret(d => d.mat > 5000 && d.plan?.per.taco.kjott === 200);
+    await apne();
+    assert.match(await vare('kjott'), /21 pakker/); assert.ok(await side.locator('#ma-k-storpizza').isChecked());
+    assert.match(await tekst('#ma-liste'), /Kaffefilter/); assert.equal(await side.locator('#ma-liste [data-hvem="Drikke"]').inputValue(), 'Kari');
+    await side.locator('#t-mat [data-sort="rett"]').click(); assert.match(await tekst('#ma-liste'), /Brukes til flere måltider/);
+    await side.locator('#t-mat [data-sort="hylle"]').click();
+    assert.ok(await side.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Siden er for bred');
+
+    // Etter LANet: 11 av 21 pakker kjøttdeig til overs gir 100 g per person, og brusen tok slutt
+    await side.locator('#t-mat [data-vis="etter"]').click();
+    await side.locator('#ma-r-kjott').fill('11'); await side.locator('#ma-t-brus').check();
+    assert.match(await tekst('#ma-ny-kjott'), /^100 g nå 200 g$/);
+    await bilde('4-etter', '#ma-etter');
+    await lagret(d => d.plan?.tomt.brus && d.plan.rest.kjott === 11);
+    await fane('slutt'); await side.locator('#avslutt').click();
+    await side.locator('#mo-yes').click();
+    await side.waitForFunction(() => !AFK.S.adm.deltakere.length, null, { timeout: VENT });
+    await fane('mat'); await side.locator('#ma-ingen').waitFor();
+    await bilde('5-tom');
+    await vis('plan'); await side.locator('#ma-minst').fill('40');
+    assert.equal(await side.locator('#ma-i-fre-kjott').inputValue(), '100'); assert.equal(await side.locator('#ma-i-helg-brus').inputValue(), '0.862');
+    assert.equal(await side.locator('#ma-rn-sonM').inputValue(), 'Lasagne');
+    await vis('liste'); assert.ok(!await side.locator('#ma-k-storpizza').isChecked() && !/Kaffefilter/.test(await tekst('#ma-liste')), 'Avkrysningene gjelder bare ett LAN');
+  }));
+
   // Kalenderknappen: riktig dato og sted, på forsiden og «Jeg er påmeldt», og borte når LANet er i gang eller over
   test(`legg i kalenderen på ${enhet}`, async t => {
     const KAL = ':is(#h-card .kal,#mi-kal):visible [data-kal]';

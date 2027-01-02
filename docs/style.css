@@ -908,3 +908,49 @@ body.rediger :is(#reg-form-wrap,#reg-done,#h-steps,#ti-stengt,#ti-form,#ti-takk,
 .va-rad>div:first-child{flex:1 1 190px;display:grid;gap:2px;overflow-wrap:anywhere}.va-rad small{color:var(--mut)}.va-rad.feil small{color:var(--warn)}.va-rad .actions{margin:0;align-items:center}.va-steg{flex:1 1 100%;padding-top:12px;border-top:1px solid var(--line)}.va-steg .how{margin-bottom:14px}
 .va-merke{display:inline-block;margin-left:6px;padding:2px 9px;border-radius:99px;background:var(--warnbg);color:var(--warn);font-size:12px;font-weight:700}.va-merke.ok{background:var(--okbg);color:var(--ok)}#va-bytte{margin-bottom:14px}#va-bytte .how{margin-top:12px}
 #va-innhold>.how{margin-bottom:16px}#va-innhold>label+.actions{margin-top:12px}
+
+/* ---------- Mat og handleliste ---------- */
+#t-mat .spiser{display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;align-items:center;background:var(--glow)}
+#t-mat .stor{text-align:center;padding:0 12px}#t-mat .stor b{display:block;font:italic 400 clamp(64px,9vw,96px)/1 "Archivo Black",Impact,sans-serif}#t-mat .stor span{font-weight:600}
+#t-mat .tell{display:grid;gap:8px}
+#t-mat .tell>div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 8px 8px 14px;border-radius:12px;background:oklch(14% .01 20/.55);font-weight:600}
+#t-mat .tell small{display:block;color:var(--mut);font-weight:400;font-size:13px}
+#t-mat .pm{display:flex;align-items:center;gap:4px;flex:none}#t-mat .pm button{width:44px;min-height:44px;padding:0;font-size:22px}#t-mat .pm output{min-width:2.2em;text-align:center;font-weight:800;font-size:18px}
+#t-mat .penger{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-bottom:16px}
+#t-mat .penger .panel{margin:0;padding:16px 20px}
+#t-mat .penger p{margin:0;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}#t-mat .penger strong{font-size:18px}
+#t-mat .stolpe{height:12px;border-radius:99px;background:var(--sec);margin:10px 0 8px;overflow:hidden}#t-mat .stolpe i{display:block;height:100%;background:var(--ok);border-radius:99px}#t-mat .over .stolpe i{background:var(--bad)}#t-mat .over .rest-t{color:var(--bad)}
+#t-mat .to{display:grid;gap:8px 20px;align-items:start}
+@media(min-width:1100px){#t-mat .to{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+#t-mat .sub{margin:18px 0 10px}
+#ma-meny .panel,#ma-liste .panel{padding:14px 16px;margin-bottom:10px}
+#t-mat .maltid{display:flex;align-items:center;justify-content:space-between;gap:10px}#t-mat .maltid b{flex:none}
+#t-mat .maltid select{width:auto;max-width:60%;flex:0 1 230px;min-height:44px;padding:8px 12px}
+#ma-meny details{margin-top:8px}#ma-meny summary{cursor:pointer;color:var(--mut);font-size:14px;padding:8px 0;min-height:36px}
+#t-mat .ing{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:15px;font-weight:500}
+#t-mat .ing small{display:block;color:var(--mut);font-weight:400;font-size:13px}
+#t-mat .ing span.inn{display:grid;grid-template-columns:5.5rem 4.6rem;align-items:center;gap:8px;font-size:13px;color:var(--mut);font-weight:400}#t-mat .ing input{min-height:44px;padding:8px 10px;text-align:right}
+#t-mat .ing.to-inn span.inn{grid-template-columns:5.5rem 5.5rem}
+#t-mat .hl-topp{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+#t-mat .hylle{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px}#t-mat .hylle h4{margin:0;font-size:16px}
+#t-mat .hylle input{max-width:170px;min-height:44px;padding:6px 12px;font-size:16px}
+#t-mat .vare{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:15px;font-weight:500;cursor:pointer;min-height:44px}
+#t-mat .vare input{width:22px;height:22px;min-height:22px;accent-color:var(--red)}
+#t-mat .vare small{display:block;color:var(--mut);font-size:13px;font-weight:400}#t-mat .vare .ant{text-align:right;font-weight:700;white-space:nowrap}
+#t-mat .vare.ok .navn b{text-decoration:line-through;color:var(--mut)}#t-mat .vare b{font-weight:600}
+#t-mat .vare.mer{background:var(--warnbg);margin:0 -16px;padding-inline:16px}#t-mat .vare.mer small.m{color:var(--warn);font-weight:600}
+#ma-ny{margin-top:12px;display:flex}#ma-ny input{flex:1 1 180px}
+#t-mat .rest{display:grid;grid-template-columns:minmax(0,1.6fr) 6rem 5rem minmax(0,1.2fr);gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+#t-mat .rest.hode{border:0;color:var(--mut);font-size:13px;padding-top:0}#t-mat .rest small{display:block;color:var(--mut);font-size:13px}
+#t-mat .rest input[type=number]{min-height:44px;padding:8px 10px}#t-mat .rest input[type=checkbox]{width:24px;height:24px;min-height:24px;accent-color:var(--red);justify-self:start}
+#t-mat .opp{color:var(--warn)}#t-mat .ned{color:var(--ok)}
+@media(max-width:600px){#t-mat .spiser{grid-template-columns:minmax(0,1fr);gap:14px;padding:16px}#t-mat .stor{display:flex;align-items:baseline;justify-content:center;gap:10px}#t-mat .stor b{font-size:60px}#t-mat .rest{grid-template-columns:minmax(0,1fr) 5rem 3.6rem;gap:4px 10px}#t-mat .rest>:nth-child(4){grid-column:1/-1}#t-mat .rest.hode>:nth-child(4){display:none}}
+#t-mat .tell>label{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 8px 8px 14px;border-radius:12px;background:oklch(14% .01 20/.55);font-size:16px}
+#t-mat .tell>label input{flex:none;width:96px;text-align:right}#t-mat .tell .n{padding:0 14px;font-size:18px}
+#t-mat .fordel{width:100%}#t-mat .fordel th{font-size:13px;color:var(--mut);font-weight:400}#t-mat .fordel :is(td,th):not(:first-child){text-align:right;white-space:nowrap}#t-mat .fordel .venter td{color:var(--warn);font-weight:600}
+#t-mat .visning{margin:4px 0}#t-mat .ing label{display:block;font-size:15px;font-weight:500}#t-mat .ing:has([data-fjern]) .inn{grid-template-columns:5.5rem 2rem auto}
+#t-mat .egen-navn{margin-top:12px}#t-mat .ny-vare{display:block;margin-top:12px;padding:14px;border-radius:12px;background:var(--soft)}#t-mat .ny-felt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}#t-mat .ny-felt label:first-child{grid-column:1/-1}#t-mat .ny-felt :is(input,select){background:var(--card)}
+#ma-liste .vare label.navn{display:block;cursor:pointer}
+/* På mobil er handlelista for seg selv, så den er lett å bruke i butikken */
+@media(min-width:1100px){#t-mat .smal{display:none}}
+@media(max-width:1099px){#t-mat .vid,#t-mat[data-visning=plan] .to>div:last-child,#t-mat[data-visning=liste] :is(.to>div:first-child,.penger,#ma-fordel-boks,.tell){display:none}#t-mat[data-visning=liste] .spiser{grid-template-columns:1fr;padding:8px}}

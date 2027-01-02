@@ -219,7 +219,9 @@ const PENGER = ["mat", "premier", "annet"];
 let penger = null;
 watch("budget", "Pengeoversikt", "pam", $("budget"), PENGER.map(k => "g-" + k), async () => {
   const v = {}; for (const k of PENGER) v[k] = Math.max(0, +$("g-" + k).value || 0);
-  await put("budsjett", v); penger = v;
+  // Menyen og handlelista (mat.js) ligger i samme nøkkel, så bare beløpene byttes ut
+  const alt = { ...(await get("budsjett") || {}), ...v };
+  await put("budsjett", alt); penger = alt;
 }).after = renderPenger;
 function renderPenger() {
   const P = S.adm?.deltakere || [], b = P.filter(p => p.betalt).length, u = P.length - b, pris = +S.ev.pris || 0;
@@ -234,6 +236,14 @@ $("g-hent").addEventListener("click", async () => {
     const l = (await get("premier"))?.liste || [], sum = l.reduce((n, p) => n + (+p.verdi || 0), 0);
     if (!sum) { toast("Ingen premier har verdi ennå. Legg det inn under Premier og storskjerm."); return; }
     $("g-premier").value = sum; check(); renderPenger();
+  } catch (err) { toast(err.message); }
+});
+
+$("g-hent-mat").addEventListener("click", async () => {
+  try {
+    const s = await window.AFK_MAT.sum(), sum = Math.round(s.mat + s.good);
+    if (!sum) { toast("Handlelisten er tom ennå. Åpne fanen Mat."); return; }
+    $("g-mat").value = sum; check(); renderPenger(); toast("Mat " + kr(Math.round(s.mat)) + " og goodiebags " + kr(Math.round(s.good)) + " er lagt inn. Husk å lagre.");
   } catch (err) { toast(err.message); }
 });
 
@@ -274,6 +284,7 @@ function renderHusk() {
   const om = n => n <= 0 ? "i dag" : n === 1 ? "i morgen" : "om " + n + " dager", add = (t, tab) => l.push([t, tab]), ubet = P.filter(p => !pa(p)).length, sier = sierBetalt().length;
   if (sier) add(sier + " sier at de har betalt. Sjekk Vipps-kassa, og kryss av «Betalt».", "del");
   if (ph === "ingen") {
+    if (P.length && penger?.plan) add("Skriv inn maten som ble til overs, før dere avslutter LANet.", "mat");
     if (P.length) add("LANet er over. Avslutt det når alle har betalt og vasket.", "slutt");
     else add("Neste LAN har ingen dato. Legg den inn, eller velg et LAN dere har planlagt.", S.lan.some(x => x.status === "kommende") ? "lan" : "neste");
   } else {
@@ -322,11 +333,11 @@ $("avslutt").addEventListener("click", async e => {
   const tidlig = S.ev.til && today() < S.ev.til ? "LANet er ikke over ennå. " : "";
   if (!await ask("Avslutte " + S.ev.navn + "?", tidlig + (ubet ? ubet + " venter fortsatt på betaling. " : "") + "Det tas en sikkerhetskopi først. Så flyttes deltakerne til arkivet uten telefonnumre, foresatte og allergier, og påmeldingen stenges.")) return;
   let vinnere;
-  try { vinnere = await window.AFK_N.vinnere(); } catch (err) { $("avslutt-msg").textContent = err.message; return; }
+  try { vinnere = await window.AFK_N.vinnere(); await window.AFK_MAT.taVarePaa(); } catch (err) { $("avslutt-msg").textContent = err.message; return; }
   b.disabled = true; $("avslutt-msg").textContent = "Avslutter …";
   const ferdig = async n => {
     for (const k of ["settings", "signup", "budget"]) G[k].saved = null;
-    lastet = false; window.AFK_T?.glem(); window.AFK_N?.glem(); if (S.ev.fra || S.adm.deltakere.length) await loadAdmin(); else render(); await window.AFK.loadPublic(); // vinnerne i Hall of fame
+    lastet = false; window.AFK_T?.glem(); window.AFK_N?.glem(); window.AFK_MAT?.glem(); if (S.ev.fra || S.adm.deltakere.length) await loadAdmin(); else render(); await window.AFK.loadPublic(); // vinnerne i Hall of fame
     $("avslutt-msg").textContent = "LANet er avsluttet, og " + n + " deltakere er arkivert. Legg inn neste LAN i fanen «Neste LAN».";
   };
   try {
